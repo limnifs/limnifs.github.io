@@ -1,0 +1,206 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "Metadata — LimniFS Spec"
+description: "Layer 2 of the .lim format: inodes, deterministic Merkle B-tree directory, xattrs, slice maps, Seine per-class records. LimniFS Spec §4."
+---
+
+import SpecNav from '../../components/SpecNav.astro'
+
+
+
+  <SpecNav current="metadata" />
+
+  <section class="pt-12 pb-24">
+    <div class="mx-auto max-w-3xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.spec · wire-format · §4</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Filesystem metadata.</h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Layer 2 — the POSIX-ish metadata: inodes, directory tree, xattrs, slice → drop maps. The
+        directory tree is a <strong class="text-[var(--lm-text-1)]">deterministic Merkle B-tree</strong>:
+        every node content-addressed, structural sharing built in for deltas.
+      </p>
+
+      <figure class="mt-12 mb-8">
+        <svg viewBox="0 0 480 460" class="w-full h-auto" role="img" aria-label="Deterministic Merkle B-tree directory structure">
+          <defs>
+            <linearGradient id="md-node" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#84b6c4" />
+              <stop offset="100%" stop-color="#3e8399" />
+            </linearGradient>
+            <linearGradient id="md-leaf" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f0b883" />
+              <stop offset="100%" stop-color="#d38370" />
+            </linearGradient>
+            <linearGradient id="md-inode" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#062430" />
+              <stop offset="100%" stop-color="#1a5870" />
+            </linearGradient>
+          </defs>
+
+          <g transform="translate(180, 20)">
+            <rect width="120" height="50" rx="6" fill="url(#md-node)" stroke="var(--color-current)" stroke-width="1" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">ROOT NODE</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white">b3:1a4f...</text>
+            <text x="60" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">3 entries: m, s, z</text>
+          </g>
+
+          <line x1="220" y1="70" x2="100" y2="120" stroke="var(--lm-divider-strong)" stroke-width="0.8" />
+          <line x1="240" y1="70" x2="240" y2="120" stroke="var(--lm-divider-strong)" stroke-width="0.8" />
+          <line x1="260" y1="70" x2="380" y2="120" stroke="var(--lm-divider-strong)" stroke-width="0.8" />
+
+          <g transform="translate(40, 120)">
+            <rect width="120" height="50" rx="5" fill="url(#md-node)" stroke="var(--color-current)" stroke-width="0.8" opacity="0.92" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">INTERNAL · [a–m]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:9bc1...</text>
+            <text x="60" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">4 child refs</text>
+          </g>
+
+          <g transform="translate(180, 120)">
+            <rect width="120" height="50" rx="5" fill="url(#md-node)" stroke="var(--color-current)" stroke-width="0.8" opacity="0.92" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">INTERNAL · [n–s]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:7e3a...</text>
+            <text x="60" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">4 child refs</text>
+          </g>
+
+          <g transform="translate(320, 120)">
+            <rect width="120" height="50" rx="5" fill="url(#md-node)" stroke="var(--color-current)" stroke-width="0.8" opacity="0.92" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">INTERNAL · [t–z]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:c2f8...</text>
+            <text x="60" y="46" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">3 child refs</text>
+          </g>
+
+          {[100, 240, 380].map((x) => (
+            <line x1={x} y1="170" x2={x} y2="220" stroke="var(--lm-divider-strong)" stroke-width="0.8" />
+          ))}
+
+          <g transform="translate(40, 220)">
+            <rect width="120" height="60" rx="5" fill="url(#md-leaf)" stroke="var(--color-amber)" stroke-width="0.8" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">LEAF · [a–c]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:5d12...</text>
+            <text x="60" y="48" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">3 inodes</text>
+            <text x="60" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.65)">app.rb, bin/, config/</text>
+          </g>
+
+          <g transform="translate(180, 220)">
+            <rect width="120" height="60" rx="5" fill="url(#md-leaf)" stroke="var(--color-amber)" stroke-width="0.8" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">LEAF · [n–p]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:8ab7...</text>
+            <text x="60" y="48" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">3 inodes</text>
+            <text x="60" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.65)">notes.md, lib/, ...</text>
+          </g>
+
+          <g transform="translate(320, 220)">
+            <rect width="120" height="60" rx="5" fill="url(#md-leaf)" stroke="var(--color-amber)" stroke-width="0.8" />
+            <text x="60" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="2">LEAF · [t–z]</text>
+            <text x="60" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">b3:3e91...</text>
+            <text x="60" y="48" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">3 inodes</text>
+            <text x="60" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.65)">test/, tmp/, ...</text>
+          </g>
+
+          <line x1="100" y1="280" x2="100" y2="320" stroke="var(--lm-divider-strong)" stroke-width="0.8" stroke-dasharray="3 3" />
+
+          <g transform="translate(20, 320)">
+            <rect width="440" height="120" rx="6" fill="var(--lm-card)" stroke="var(--lm-divider)" stroke-width="1" />
+            <text x="220" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)" letter-spacing="2">INODE (one of N in a leaf)</text>
+
+            <g transform="translate(20, 30)">
+              <rect width="400" height="80" rx="4" fill="url(#md-inode)" stroke="var(--color-current)" stroke-width="0.5" />
+              <text x="200" y="16" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.85)" letter-spacing="1">§4.1 INODE FIELDS</text>
+              <line x1="20" y1="24" x2="380" y2="24" stroke="rgba(255,255,255,0.2)" />
+              <text x="200" y="42" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">number · mode · uid · gid · mtime · ctime · atime · nlink</text>
+              <text x="200" y="58" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">xattrs[] · content_handle</text>
+              <text x="200" y="74" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.65)">→ slice_map → drop_id → (slab, offset, len, representation)</text>
+            </g>
+          </g>
+        </svg>
+        <figcaption class="mt-3 text-center text-xs text-[var(--lm-text-3)]">
+          A deterministic Merkle B-tree. Each node is content-addressed by <code>BLAKE3</code> of its sorted children. Delta that touches one leaf writes only <code>O(log N)</code> new nodes along the changed path.
+        </figcaption>
+      </figure>
+
+      <div class="mt-8 lm-prose">
+        <h2>§4.1 — Inode</h2>
+        <p>
+          An inode represents a filesystem object. Every entry in the directory tree references an
+          inode. Fields (all exact-width):
+        </p>
+        <table class="lm-byte-table">
+          <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>number</code></td><td>u64 LE</td><td class="meaning">inode number, unique within image</td></tr>
+            <tr><td><code>mode</code></td><td>u32 LE</td><td class="meaning">POSIX mode bits (file type + permissions)</td></tr>
+            <tr><td><code>uid</code>, <code>gid</code></td><td>u32 LE each</td><td class="meaning">owner user / group IDs</td></tr>
+            <tr><td><code>mtime_ns</code>, <code>ctime_ns</code>, <code>atime_ns</code></td><td>u64 LE each</td><td class="meaning">times in ns since Unix epoch</td></tr>
+            <tr><td><code>nlink</code></td><td>u32 LE</td><td class="meaning">hard-link count</td></tr>
+            <tr><td><code>xattrs</code></td><td>[XAttr]</td><td class="meaning">§4.4 extended attributes</td></tr>
+            <tr><td><code>content_handle</code></td><td>ContentHandle</td><td class="meaning">§4.3 — slice map, redirect, or special</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§4.2 — Directory representation</h2>
+        <p>
+          A directory inode's <code>content_handle</code> is a Merkle B-tree node. The directory
+          tree is a deterministic Merkle B-tree (not Prolly Tree proper, which uses
+          content-defined chunking for boundaries — conflicts with §1.4 determinism). Split
+          decisions are spec-pinned: split when a node has N entries.
+        </p>
+
+        <div class="lm-card p-4 my-6">
+          <p class="lm-eyebrow mb-2">Why a Merkle B-tree?</p>
+          <ul class="text-sm space-y-1 m-0">
+            <li><strong>Content-addressed structural sharing.</strong> Delta touching one file writes O(log N) new nodes — unchanged subtrees are referenced, not copied.</li>
+            <li><strong>Multihash-compatible.</strong> Node hashes are BLAKE3-256; display form <code>b3:&lt;base32&gt;</code> maps to IPFS/IPLD CIDs directly.</li>
+            <li><strong>Stable boundaries across versions.</strong> Same content = same hash = same node, regardless of where in the tree the change happened.</li>
+          </ul>
+        </div>
+
+        <h2>§4.3 — Content handles and slice maps</h2>
+        <p>
+          A regular file inode's <code>content_handle</code> is a slice map. For files above the
+          inline-data threshold, <code>inline_data</code> is absent and <code>slices</code>
+          contains the file's chunks in byte order. A <code>slice_id</code> resolves to a
+          <code>(byte_range_in_slice, DropId)</code> mapping; readers follow the chain to fetch
+          drops.
+        </p>
+        <p>
+          Symlink inodes carry a <code>redirect</code> field with the target path. Special inodes
+          (block, char, fifo, socket) carry the device number or pipe identifier.
+        </p>
+
+        <h2>§4.4 — xattrs</h2>
+        <p>Extended attributes are <code>(namespace, key, value)</code> triples. Namespaces:</p>
+        <ul>
+          <li><code>0x00</code> — user</li>
+          <li><code>0x01</code> — trusted</li>
+          <li><code>0x02</code> — system</li>
+          <li><code>0x03</code> — security</li>
+        </ul>
+        <p>Readers MUST enforce the namespace policy of the host OS (e.g., <code>security.SELinux</code> requires privilege).</p>
+
+        <h2>§4.5 — atime omission</h2>
+        <p>
+          Some images omit <code>atime</code> to save space. When omitted, readers MUST treat
+          <code>atime</code> reads as returning <code>mtime_ns</code> and MUST NOT report the
+          omission as an error.
+        </p>
+
+        <h2>§4.6 — Per-class records (Seine)</h2>
+        <p>
+          For each drop in the image, the metadata records the Seine classification
+          (<a href="/spec/registries/">§13</a>) so deepening (§8.4) is reproducible: same drop
+          head bytes + same classifier registry ⇒ same class.
+        </p>
+      </div>
+
+      <div class="mt-16 flex justify-between gap-6">
+        <a href="/spec/drop-store/" class="lm-card lm-card-hover group p-5 flex-1">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">← Drop store (§3)</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Drop store</h3>
+        </a>
+        <a href="/spec/manifest/" class="lm-card lm-card-hover group p-5 flex-1 text-right">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">Next →</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Manifest (§5)</h3>
+        </a>
+      </div>
+    </div>
+  </section>

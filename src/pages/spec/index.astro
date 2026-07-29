@@ -1,0 +1,153 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const layers = [
+  {
+    name: 'Layer 0 — Orientation',
+    desc: 'Start here if you\'re new.',
+    files: [
+      { name: 'README', href: '/spec/', desc: 'Entry point + how-to-read + TOC.' },
+      { name: 'Glossary', href: '/spec/identity/', desc: 'Limnologic vocabulary + semantic types (DropId, SlabId, ManifestRoot, Tier, Representation).' },
+    ],
+  },
+  {
+    name: 'Layer 1 — Concepts',
+    desc: 'Read this to understand the design.',
+    files: [
+      { name: 'Identity & invariants', href: '/spec/identity/', desc: 'DropId = BLAKE3(plaintext); representation plane separation; determinism; image identity.' },
+    ],
+  },
+  {
+    name: 'Layer 2 — Wire format',
+    desc: 'Section-level structure of a .lim file.',
+    files: [
+      { name: 'Drop store', href: '/spec/drop-store/', desc: 'Slabs (4–64 MiB), drop records, solid windows, Reed-Solomon shards.' },
+      { name: 'Metadata', href: '/spec/metadata/', desc: 'Inodes, deterministic Merkle B-tree directory, xattrs, slice → drop maps.' },
+      { name: 'Manifest', href: '/spec/manifest/', desc: '16-byte header, nine sections, Merkle root construction.' },
+    ],
+  },
+  {
+    name: 'Layer 4 — Algorithms',
+    desc: 'Read this to implement a reader/writer.',
+    files: [
+      { name: 'Addressing', href: 'https://github.com/limnifs/spec/blob/main/algorithms/40-addressing.md', desc: 'Slice → drop → slab extent resolution.', external: true },
+      { name: 'Overlays', href: 'https://github.com/limnifs/spec/blob/main/algorithms/41-overlays.md', desc: 'Chain resolution, depth limits, cycle detection.', external: true },
+      { name: 'Derivations', href: 'https://github.com/limnifs/spec/blob/main/algorithms/42-derivations.md', desc: 'Delta, flatten, turnover, deepen.', external: true },
+    ],
+  },
+  {
+    name: 'Layer 5 — Conformance',
+    desc: 'Vectors, test format, oracle.',
+    files: [
+      { name: 'Conformance', href: 'https://github.com/limnifs/spec/blob/main/conformance/19-conformance.md', desc: 'Ten vector classes; Python reference reader as spec-sufficiency oracle.', external: true },
+    ],
+  },
+  {
+    name: 'Layer 6 — Reference',
+    desc: 'Lookup material.',
+    files: [
+      { name: 'Registries', href: '/spec/registries/', desc: 'AEAD, codec, locator, classifier, feature flags. OCP backbone.' },
+      { name: 'Crypto', href: 'https://github.com/limnifs/spec/blob/main/crypto/15-crypto.md', desc: 'Image key, AEAD application, signatures.', external: true },
+      { name: 'Erasure coding', href: 'https://github.com/limnifs/spec/blob/main/crypto/16-ec.md', desc: 'Reed-Solomon layout, reconstruction trigger.', external: true },
+      { name: 'Versioning', href: 'https://github.com/limnifs/spec/blob/main/versioning/17-versioning.md', desc: 'Per-layer versions, compatibility rules.', external: true },
+      { name: 'Unknown-flag policy', href: 'https://github.com/limnifs/spec/blob/main/versioning/18-unknown-flag.md', desc: 'Required-unknown ⇒ reject; optional-unknown ⇒ ignore.', external: true },
+      { name: 'Decisions', href: 'https://github.com/limnifs/spec/blob/main/decisions/20-resolved.md', desc: 'Solid blocks, rename semantics (resolved in v0.1).', external: true },
+      { name: 'Deferred', href: 'https://github.com/limnifs/spec/blob/main/decisions/21-deferred.md', desc: 'FastCDC params → 04; time-lock calibration → 05.', external: true },
+    ],
+  },
+]
+---
+
+<BaseLayout
+  title="Spec — LimniFS"
+  description="The LimniFS .lim format specification, onion-layered. Orientation, concepts, wire format, algorithms, conformance, reference. Mirrors limnifs/spec."
+>
+  <section class="pt-32 pb-12">
+    <div class="mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.spec · v0.1</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">The format,<br /><span class="lm-text-gradient italic">onion-layered.</span></h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        The authoritative LimniFS specification, rendered for the web. Read at the depth you need —
+        Layer 0 for "what is it?", Layer 2 for "how is a <code>.lim</code> file structured?", Layer 4
+        for "how do I implement a reader?".
+      </p>
+      <p class="mt-4 text-sm text-[var(--lm-text-3)]">
+        The source of truth is
+        <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>;
+        this page renders it. Where they diverge, the spec repo wins.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 pb-12">
+    <div class="lm-card p-6 mb-12">
+      <p class="lm-eyebrow mb-2">.invariants</p>
+      <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+        LimniFS is <strong class="text-[var(--lm-text-1)]">layered</strong>, <strong class="text-[var(--lm-text-1)]">immutable</strong>,
+        <strong class="text-[var(--lm-text-1)]">Merkle-rooted</strong>, <strong class="text-[var(--lm-text-1)]">network-native</strong>,
+        <strong class="text-[var(--lm-text-1)]">spec-first</strong>, and <strong class="text-[var(--lm-text-1)]">custom-wire-format</strong>.
+        Identity is <code>DropId = BLAKE3(plaintext)</code>; everything else (codec, AEAD, EC, locator)
+        is a representation. File extension <code>.lim</code>. Wire format owned end-to-end.
+      </p>
+    </div>
+
+    <div class="space-y-12">
+      {layers.map((layer) => (
+        <div>
+          <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+            <h2 class="text-xl font-semibold">{layer.name}</h2>
+            <p class="text-sm text-[var(--lm-text-3)]">{layer.desc}</p>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {layer.files.map((file) => (
+              <a
+                href={file.href}
+                target={file.external ? '_blank' : undefined}
+                rel={file.external ? 'noopener' : undefined}
+                class="lm-card lm-card-hover group p-5 flex flex-col"
+              >
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+                    {file.name}
+                  </h3>
+                  {file.external && (
+                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[var(--lm-text-3)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                      <polyline points="15 3 21 3 21 9"></polyline>
+                      <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                  )}
+                </div>
+                <p class="text-xs leading-relaxed text-[var(--lm-text-2)]">{file.desc}</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-16">
+    <div
+      class="relative overflow-hidden rounded-[var(--radius-3xl)] border border-[var(--lm-divider-strong)] p-12 text-center"
+      style="background: linear-gradient(135deg, var(--color-deep), var(--color-abyss));"
+    >
+      <span class="pointer-events-none absolute inset-0 flex items-center justify-center font-[var(--lm-greek)] italic text-[18rem] leading-none text-[var(--color-gold)] opacity-5" aria-hidden="true">λ</span>
+      <div class="relative">
+        <p class="lm-eyebrow mb-3" style="color: var(--color-gold);">.implement-from-spec</p>
+        <h2 class="text-[var(--color-mist-pale)]">Write a reader.</h2>
+        <p class="mx-auto mt-4 max-w-md text-lg text-[var(--color-mist)]">
+          The Python reference reader is the spec-sufficiency oracle — written from spec alone, no Rust peeking.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-4">
+          <a href="/spec/identity/" class="lm-btn lm-btn-primary">Start with identity</a>
+          <a
+            href="https://github.com/limnifs/spec"
+            class="lm-btn lm-btn-ghost"
+            style="color: var(--color-paper); border-color: rgba(245, 243, 232, 0.3);"
+          >Spec on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

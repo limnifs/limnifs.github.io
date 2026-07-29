@@ -1,0 +1,194 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "Registries — LimniFS Spec"
+description: "LimniFS variation points as data: AEAD, codec, locator, classifier, feature flags. OCP backbone — adding an algorithm = adding a row + regenerating bindings. LimniFS Spec §9–§14."
+---
+
+import SpecNav from '../../components/SpecNav.astro'
+
+
+
+  <SpecNav current="registries" />
+
+  <section class="pt-12 pb-24">
+    <div class="mx-auto max-w-3xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.spec · reference · §9–§14</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Registries.</h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Every variation point in LimniFS is a registry, never a <code>match</code> arm in core
+        code. This is the OCP backbone: adding a new algorithm, locator, classifier, or feature
+        is a row in a data file, not a code change.
+      </p>
+
+      <figure class="mt-12 mb-8">
+        <svg viewBox="0 0 480 220" class="w-full h-auto" role="img" aria-label="Registry concept — data row drives codegen">
+          <defs>
+            <linearGradient id="rg-data" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f0b883" />
+              <stop offset="100%" stop-color="#d38370" />
+            </linearGradient>
+            <linearGradient id="rg-codegen" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#84b6c4" />
+              <stop offset="100%" stop-color="#3e8399" />
+            </linearGradient>
+            <linearGradient id="rg-runtime" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#c36242" />
+              <stop offset="100%" stop-color="#a14432" />
+            </linearGradient>
+          </defs>
+
+          <g transform="translate(20, 40)">
+            <rect width="120" height="140" rx="6" fill="url(#rg-data)" stroke="var(--color-amber)" stroke-width="0.5" />
+            <text x="60" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">REGISTRIES/*.TOML</text>
+            <line x1="10" y1="28" x2="110" y2="28" stroke="rgba(255,255,255,0.25)" />
+            <text x="60" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">[[aead]]</text>
+            <text x="60" y="56" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">id = 0x05</text>
+            <text x="60" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">name = "ascon-128"</text>
+            <text x="60" y="84" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">...</text>
+            <text x="60" y="110" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="white">one row per</text>
+            <text x="60" y="122" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="white">algorithm</text>
+          </g>
+
+          <line x1="140" y1="110" x2="180" y2="110" stroke="var(--lm-accent)" stroke-width="1.5" />
+          <text x="160" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--lm-accent)">codegen</text>
+
+          <g transform="translate(180, 40)">
+            <rect width="120" height="140" rx="6" fill="url(#rg-codegen)" stroke="var(--color-current)" stroke-width="0.5" />
+            <text x="60" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">BINDINGS (RUST)</text>
+            <line x1="10" y1="28" x2="110" y2="28" stroke="rgba(255,255,255,0.25)" />
+            <text x="60" y="44" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">pub enum Aead &#123;</text>
+            <text x="60" y="56" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">  XChaCha20Poly1305,</text>
+            <text x="60" y="68" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">  // ...</text>
+            <text x="60" y="80" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="white">  Ascon128, // ← NEW</text>
+            <text x="60" y="92" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">&#125;</text>
+            <text x="60" y="120" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="white">no consumer</text>
+            <text x="60" y="132" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="white">code change</text>
+          </g>
+
+          <line x1="300" y1="110" x2="340" y2="110" stroke="var(--lm-accent)" stroke-width="1.5" />
+          <text x="320" y="100" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--lm-accent)">use</text>
+
+          <g transform="translate(340, 40)">
+            <rect width="120" height="140" rx="6" fill="url(#rg-runtime)" stroke="var(--color-vermillion-deep)" stroke-width="0.5" />
+            <text x="60" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">CORE RUNTIME</text>
+            <line x1="10" y1="28" x2="110" y2="28" stroke="rgba(255,255,255,0.25)" />
+            <text x="60" y="50" text-anchor="middle" font-family="var(--font-sans)" font-size="9" fill="white">unchanged</text>
+            <text x="60" y="68" text-anchor="middle" font-family="var(--font-sans)" font-size="9" fill="white">reader</text>
+            <text x="60" y="86" text-anchor="middle" font-family="var(--font-sans)" font-size="9" fill="white">writer</text>
+            <text x="60" y="104" text-anchor="middle" font-family="var(--font-sans)" font-size="9" fill="white">conformance</text>
+            <text x="60" y="130" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.85)">zero code edit</text>
+          </g>
+
+          <text x="240" y="200" text-anchor="middle" font-family="var(--font-sans)" font-size="11" fill="var(--lm-text-3)">
+            Add a row → regenerate → done. OCP enforced mechanically.
+          </text>
+        </svg>
+      </figure>
+
+      <div class="mt-8 lm-prose">
+        <h2>§9 — Registry format</h2>
+        <p>
+          Every registry is a single TOML data file under <code>registries/&lt;name&gt;.toml</code>.
+          Each row has: <code>id</code> (numeric, stable, never reused), <code>mnemonic</code>
+          (kebab-case string), <code>reference</code> (RFC/paper), <code>status</code> (standard
+          / experimental / deprecated), <code>params</code> (algorithm-specific), and a human
+          <code>description</code>.
+        </p>
+
+        <h2>§10 — AEAD registry</h2>
+        <p>Authenticated encryption algorithms. <code>0x01 XChaCha20-Poly1305</code> is mandatory baseline.</p>
+        <table class="lm-byte-table">
+          <thead><tr><th>ID</th><th>Algorithm</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x00</code></td><td>(none)</td><td>plaintext — no AEAD</td></tr>
+            <tr><td><code>0x01</code></td><td>XChaCha20-Poly1305</td><td>standard (mandatory)</td></tr>
+            <tr><td><code>0x02</code></td><td>AES-128-OCB</td><td>standard</td></tr>
+            <tr><td><code>0x03</code></td><td>AES-256-GCM</td><td>standard</td></tr>
+            <tr><td><code>0x04</code></td><td>Ascon-128a</td><td>standard (embedded)</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§11 — Codec registry</h2>
+        <p>Compression / transformation codecs. <code>0x00 store</code> and <code>0x01 lz4</code> are mandatory for v0.1 conformance.</p>
+        <table class="lm-byte-table">
+          <thead><tr><th>ID</th><th>Codec</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x00</code></td><td>store</td><td>standard (mandatory) — identity, no transform</td></tr>
+            <tr><td><code>0x01</code></td><td>lz4</td><td>standard (mandatory)</td></tr>
+            <tr><td><code>0x02</code></td><td>zstd</td><td>standard</td></tr>
+            <tr><td><code>0x03</code></td><td>lzma</td><td>experimental</td></tr>
+            <tr><td><code>0x04</code></td><td>brotli</td><td>experimental</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§12 — Locator scheme registry</h2>
+        <p>Where slabs live. <code>file:</code> is mandatory for v0.1 conformance; others are optional.</p>
+        <table class="lm-byte-table">
+          <thead><tr><th>Scheme</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>file:</code></td><td>standard (mandatory)</td><td>local filesystem; no range streaming</td></tr>
+            <tr><td><code>http:</code> / <code>https:</code></td><td>standard</td><td>range requests</td></tr>
+            <tr><td><code>s3:</code></td><td>standard</td><td>multipart + conditional PUT</td></tr>
+            <tr><td><code>ipfs:</code></td><td>standard</td><td>CAR interop; multihash-compatible</td></tr>
+            <tr><td><code>limni-p2p:</code></td><td>experimental</td><td>peer-to-peer</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§13 — Classifier class registry (Seine)</h2>
+        <p>Drops are classified for codec selection. <code>0x00 binary</code> is the fallback.</p>
+        <table class="lm-byte-table">
+          <thead><tr><th>ID</th><th>Class</th><th>Detection rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>0x00</code></td><td>binary (fallback)</td><td>entropy8 &lt; 7.99 AND not sparse</td></tr>
+            <tr><td><code>0x01</code></td><td>already-compressed</td><td>magic ∈ &#123;gzip, xz, zstd, ...&#125; OR entropy8 ≥ 7.99</td></tr>
+            <tr><td><code>0x02</code></td><td>sparse</td><td>nul_ratio ≥ 0.99 over full drop</td></tr>
+            <tr><td><code>0x03</code></td><td>text/code</td><td>printable_ratio ≥ 0.95 AND nul_ratio ≈ 0</td></tr>
+            <tr><td><code>0x04</code></td><td>media</td><td>magic ∈ &#123;wav, flac, raw image, ...&#125;</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§14 — Feature-flag registry</h2>
+        <p>
+          Negotiates post-version capabilities. Required-flag-unknown ⇒
+          <code>UnsupportedFeature(flag)</code>; optional-flag-unknown ⇒ ignore. ID ranges:
+          <code>0x0000</code> reserved; <code>0x0001–0x00FF</code> standard;
+          <code>0x0100–0x01FF</code> experimental; <code>0x0200–0xFFFF</code> reserved.
+        </p>
+        <table class="lm-byte-table">
+          <thead><tr><th>Flag</th><th>ID</th><th>Status</th><th>Reference</th></tr></thead>
+          <tbody>
+            <tr><td>EC</td><td><code>0x0001</code></td><td>standard / optional</td><td>§16</td></tr>
+            <tr><td>DMS</td><td><code>0x0002</code></td><td>standard / optional</td><td>§15</td></tr>
+            <tr><td><code>file:</code> locator</td><td><code>0x0010</code></td><td>standard / optional</td><td>§12</td></tr>
+            <tr><td><code>http:</code> / <code>https:</code> locator</td><td><code>0x0011</code> / <code>0x0012</code></td><td>standard / optional</td><td>§12</td></tr>
+            <tr><td><code>s3:</code> / <code>ipfs:</code> locator</td><td><code>0x0013</code> / <code>0x0014</code></td><td>standard / optional</td><td>§12</td></tr>
+            <tr><td><code>zstd</code> / <code>lzma</code> / <code>brotli</code> codec</td><td><code>0x0020</code> / <code>0x0021</code> / <code>0x0022</code></td><td>standard / experimental / experimental</td><td>§11</td></tr>
+            <tr><td><code>solid-blocks-v2</code></td><td><code>0x0100</code></td><td>experimental / optional</td><td>§20.1 (deferred)</td></tr>
+            <tr><td><code>rename-ops</code></td><td><code>0x0101</code></td><td>experimental / optional</td><td>§20.2 (deferred)</td></tr>
+            <tr><td><code>dms-time-lock</code></td><td><code>0x0102</code></td><td>experimental / optional</td><td>§21.2 (deferred)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-12 lm-card p-6" style="background: color-mix(in srgb, var(--color-current) 8%, var(--lm-card)); border-color: color-mix(in srgb, var(--color-current) 25%, var(--lm-card-border));">
+        <p class="lm-eyebrow mb-2">.worked-example</p>
+        <p class="text-sm m-0 leading-relaxed text-[var(--lm-text-2)]">
+          Adding a new AEAD "Ascon-128" with id <code>0x05</code> requires <strong>only</strong>:
+          one new row in <code>registries/aead.toml</code>; one regenerated Rust binding in
+          <code>limnifs-format</code>. The <code>05-crypto</code> crate's registry module picks
+          up the new algorithm at link time. Zero consumer code changes.
+        </p>
+      </div>
+
+      <div class="mt-16 flex justify-between gap-6">
+        <a href="/spec/manifest/" class="lm-card lm-card-hover group p-5 flex-1">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">← Manifest (§5)</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Manifest</h3>
+        </a>
+        <a href="/spec/" class="lm-card lm-card-hover group p-5 flex-1 text-right">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">Up →</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Spec index</h3>
+        </a>
+      </div>
+    </div>
+  </section>

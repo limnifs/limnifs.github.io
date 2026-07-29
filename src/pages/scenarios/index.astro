@@ -5,27 +5,27 @@ const scenarios = [
   {
     num: '01',
     id: 'packaging',
-    name: 'Filesystem format for packaging tools',
-    tag: 'tebako · .lim as the image format',
+    name: 'Software packaging',
+    tag: '.lim images for packaging tools',
     problem:
-      'Packaging tools like tebako need a filesystem image format that is content-addressed, compressed, and supports deltas. DwarFS (the current option) is GPL-3, monolithic, and has no crypto or distribution story. Packaging tools need a format they can embed, extend, and distribute without licensing risk.',
+      'Packaging tools need a filesystem image format that is content-addressed, compressed, delta-friendly, and GPL-free. Existing options (DwarFS, SquashFS) are either GPL-3 locked, monolithic, or lack crypto, deltas, and distribution. Tools need a format they can adopt without licensing or architectural compromise.',
     solution: [
-      'LimniFS defines the **<code>.lim</code> wire format** — content-addressed drops, staged compression, Merkle-rooted manifest. The format is spec-first; any tool can implement it.',
-      '**Tebako** (and similar tools) press apps into <code>.lim</code> images via the limnifs-write pipeline, or via the standalone <code>limni</code> CLI. At runtime, the packaging tool mounts the <code>.lim</code> image through limnifs-core (via libtfs or directly).',
-      'LimniFS plugs into tebako\'s <strong class="text-[var(--lm-text-1)]">libtfs</strong> adapter layer alongside the legacy DwarFS Frozen2 reader (component 09). Same libtfs <code>FileSystem</code> interface; different backend.',
-      'Apache-2.0 / MIT licensed. No GPL-3 anywhere. Packaging tools can embed LimniFS without licensing risk — unlike DwarFS.',
+      'LimniFS is a **standalone filesystem format** — the <code>.lim</code> wire format. It has its own spec, its own CLI (<code>limni</code>), its own reader and writer. No dependency on any specific packaging tool.',
+      'Any packaging tool can adopt <code>.lim</code> as its image format. <strong class="text-[var(--lm-text-1)]">Tebako</strong> is one example — it adopts LimniFS as a backend in its libtfs adapter layer, alongside the legacy DwarFS reader.',
+      'Identity is content-addressed — the same app tree, pressed twice, produces the same <code>ManifestRoot</code>. Reproducible builds are structural.',
+      'Apache-2.0 / MIT licensed. No GPL-3 anywhere. Tools can embed, fork, or reimplement without licensing risk.',
     ],
-    code: `# tebako presses the app (calls limnifs-write via libtfs)
-tebako press ./my-app -o my-app
-
-# or create a .lim image standalone
+    code: `# create a .lim image with LimniFS's own CLI
 limni limn ./my-app -o my-app.lim
 
 # verify content-addressed identity
 limni verify my-app.lim
 
-# mount for local use (or tebako mounts at runtime)
-limni mount my-app.lim /mnt/app`,
+# mount for local use
+limni mount my-app.lim /mnt/app
+
+# downstream tools (e.g. tebako) consume .lim images
+# via their own adapter layers — LimniFS is format, not pipeline`,
   },
   {
     num: '02',
@@ -201,7 +201,7 @@ limni pin --ipfs my-app.lim`,
 
               <!-- Arrow 1 -->
               <line x1="140" y1="150" x2="180" y2="150" stroke="var(--lm-accent)" stroke-width="1.5" marker-end="url(#pkg-arrow)" />
-              <text x="160" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--lm-accent)">tebako press</text>
+              <text x="160" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--lm-accent)">limni limn</text>
 
               <!-- .lim file -->
               <g transform="translate(190, 80)">
@@ -217,7 +217,7 @@ limni pin --ipfs my-app.lim`,
 
               <!-- Arrow 2 -->
               <line x1="300" y1="150" x2="340" y2="150" stroke="var(--lm-accent)" stroke-width="1.5" marker-end="url(#pkg-arrow)" />
-              <text x="320" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--lm-accent)">tebako mount</text>
+              <text x="320" y="138" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="var(--lm-accent)">mount / run</text>
 
               <!-- Run -->
               <g transform="translate(350, 60)">
@@ -233,7 +233,7 @@ limni pin --ipfs my-app.lim`,
               </g>
 
               <text x="240" y="290" text-anchor="middle" font-family="var(--font-sans)" font-size="12" fill="var(--lm-text-3)">
-                LimniFS defines the .lim format. Tebako presses and mounts it via libtfs.
+                LimniFS is independent. Downstream tools (e.g. tebako) adopt .lim as their image format.
               </text>
             </svg>
           )}

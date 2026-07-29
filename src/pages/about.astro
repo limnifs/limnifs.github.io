@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { SITE } from '../config/site'
+
+const kanji = [
+  { glyph: 'λ', ro: 'lí', en: 'lake' },
+  { glyph: 'μ', ro: 'mn', en: 'layer, depth' },
+  { glyph: 'ν', ro: 'n', en: 'content, identity' },
+]
+
+const principles = [
+  { num: '01', name: 'Layered', body: 'Three independent layers — drop store, metadata, manifest. Each versioned, byte-addressable, independently parsed.' },
+  { num: '02', name: 'Immutable', body: 'A .lim image never changes. Mutation is derivation: delta, flatten, turnover. Each derivation is a new image with a new ManifestRoot.' },
+  { num: '03', name: 'Merkle-rooted', body: 'The signed Merkle root is the image identity. Every byte is reachable from it; every claim is verifiable from it.' },
+  { num: '04', name: 'Network-native', body: 'The manifest detaches from the drop store. Slabs live behind any locator: file, HTTP, S3, IPFS, P2P. Mirror racing fetches in parallel.' },
+  { num: '05', name: 'Spec-first', body: 'The wire format is the spec. No FlatBuffers IDL, no Avro schema, no external serialization runtime. Python and Ruby adapters implement from the spec alone.' },
+  { num: '06', name: 'Custom', body: 'Owned wire format. No vtable overhead, no per-record schema tags, no external dependencies. Every byte is determined by SPEC.md.' },
+]
+
+const colors = [
+  { name: 'Abyss',    hex: '#03161f', role: 'The cold deep — primary background, depth',     text: 'light' },
+  { name: 'Deep',     hex: '#062430', role: 'Hypolimnion — section backgrounds, cards',      text: 'light' },
+  { name: 'Surface',  hex: '#5a9aab', role: 'Epilimnion — highlights, links on dark',        text: 'light' },
+  { name: 'Mist',     hex: '#c5d8df', role: 'Lapping waves — borders, subtle UI',             text: 'dark' },
+  { name: 'Paper',    hex: '#f7f3e8', role: 'The air above — light theme background',         text: 'dark' },
+  { name: 'Vermillion', hex: '#c36242', role: 'Last light — primary accent, identity',        text: 'light' },
+  { name: 'Gold',     hex: '#f0b883', role: 'Sun on water — highlights, warm gradient end',   text: 'dark' },
+  { name: 'Amber',    hex: '#d38370', role: 'Warm halo — secondary accent',                   text: 'dark' },
+]
+---
+
+<BaseLayout
+  title="About — LimniFS"
+  description="LimniFS (λιμνη) — the lake. A content-addressed, compressed, immutable filesystem image format, named for the layered structure of a lake."
+>
+  <section class="relative overflow-hidden pt-32 pb-16">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >λιμνη</span>
+    </div>
+
+    <div class="relative mx-auto max-w-4xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">λιμνη · ABOUT</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">
+        The lake, the layer,<br /><span class="lm-text-gradient italic">the format.</span>
+      </h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 max-w-2xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        <strong class="text-[var(--lm-text-1)]">LimniFS</strong> is Greek and English at once:
+        <em>λιμνη</em> (limnē) is "lake"; <strong class="text-[var(--lm-text-1)]">L</strong>ayered,
+        <strong class="text-[var(--lm-text-1)]">I</strong>mmutable,
+        <strong class="text-[var(--lm-text-1)]">M</strong>erkle-rooted,
+        <strong class="text-[var(--lm-text-1)]">N</strong>etwork
+        <strong class="text-[var(--lm-text-1)]">I</strong>mage File<span class="text-[var(--lm-text-3)]">[system]</span>.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="lm-eyebrow mb-3">THE NAME</p>
+    <h2 class="mb-6">Why a lake?</h2>
+    <div class="space-y-4 text-lg leading-relaxed text-[var(--lm-text-2)]">
+      <p>
+        A lake is not a puddle. It is a layered body of water, held within definite shores,
+        whose physical structure shapes the life within. From top to bottom:
+      </p>
+
+      <div class="my-8 grid gap-4 sm:grid-cols-3 not-prose">
+        <div class="lm-card relative p-6 text-center">
+          <p class="font-[var(--lm-greek)] italic text-5xl text-[var(--lm-accent)]">επι</p>
+          <p class="mt-2 font-[var(--lm-mono)] text-sm text-[var(--lm-text-3)]">epi · on top</p>
+          <p class="mt-1 text-sm">The warm, sun-lit surface. Where bytes land first, fast and uncompressed.</p>
+        </div>
+        <div class="lm-card relative p-6 text-center">
+          <p class="font-[var(--lm-greek)] italic text-5xl text-[var(--lm-accent)]">μετα</p>
+          <p class="mt-2 font-[var(--lm-mono)] text-sm text-[var(--lm-text-3)]">meta · between</p>
+          <p class="mt-1 text-sm">The thermocline. The transition zone where deepening happens.</p>
+        </div>
+        <div class="lm-card relative p-6 text-center">
+          <p class="font-[var(--lm-greek)] italic text-5xl text-[var(--lm-accent)]">υπο</p>
+          <p class="mt-2 font-[var(--lm-mono)] text-sm text-[var(--lm-text-3)]">hypo · below</p>
+          <p class="mt-1 text-sm">The cold, dense deep. Where bytes rest, compressed, waiting.</p>
+        </div>
+      </div>
+
+      <p>
+        Limnology (the study of lakes) gave us this vocabulary and we adopt it without
+        apology. The terms are load-bearing, not decorative:
+      </p>
+
+      <ul class="space-y-3 not-prose">
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">drop</strong> — content-addressed chunk; the atom of storage and the unit of identity.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">slab</strong> — a contiguous byte object (4–64 MiB) holding many drops. Slab packing is the Taobao TFS lesson.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">epilimnion</strong> — the hot tier. Freshly written, fast codec (LZ4), unconsolidated slabs.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">metalimnion</strong> — the transition tier. The thermocline is the moving boundary where background re-compression happens.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">hypolimnion</strong> — the cold tier. Deep-compressed (zstd, lzma, brotli per class), consolidated slabs.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">turnover</strong> — a derivation that mixes layers: flatten, defragment, re-encode. Produces a new image, leaves the old valid.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">meromictic</strong> — an overlay chain that is never flattened. A valid long-term state; readers MUST NOT require flattening. (From limnology: a meromictic lake never fully mixes.)</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span><strong class="text-[var(--lm-text-1)]">limn</strong> — to sketch a lake. The CLI verb for building: <code>limni limn ./my-app -o my-app.lim</code>.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="lm-eyebrow mb-3">THE PRINCIPLES</p>
+    <h2 class="mb-8">Six invariants of the lake.</h2>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      {principles.map((p) => (
+        <div class="lm-card p-6">
+          <p class="font-[var(--lm-mono)] text-3xl text-[var(--lm-accent)]">{p.num}</p>
+          <h3 class="mt-2 text-lg font-semibold">{p.name}</h3>
+          <p class="mt-2 text-sm text-[var(--lm-text-2)] leading-relaxed">{p.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="lm-eyebrow mb-3">THE PALETTE</p>
+    <h2 class="mb-6">Eight colors from a lake at dusk.</h2>
+    <p class="mb-8 text-lg leading-relaxed text-[var(--lm-text-2)]">
+      Every LimniFS color is drawn from the layer cake illustration: the cold deep of hypolimnion,
+      the warm surface of epilimnion, the vermillion of last light on the water, the gold of the sun.
+    </p>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {colors.map((c) => (
+        <div class="overflow-hidden rounded-2xl border border-[var(--lm-divider)]">
+          <div class="flex h-24 items-end p-4" style={`background: ${c.hex};`}>
+            <span
+              class="font-[var(--lm-mono)] text-sm font-medium"
+              style={`color: ${c.text === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.7)'};`}
+            >{c.hex}</span>
+          </div>
+          <div class="bg-[var(--lm-card)] p-4">
+            <p class="font-[var(--lm-display)] text-lg font-medium text-[var(--lm-text-1)]">{c.name}</p>
+            <p class="mt-1 text-xs text-[var(--lm-text-3)]">{c.role}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <p class="lm-eyebrow mb-3">THE FORMAT EXTENSION</p>
+    <h2 class="mb-6">Why <code class="text-[var(--lm-accent)] bg-transparent" style="background: none; padding: 0;">.lim</code>?</h2>
+    <div class="space-y-4 text-lg leading-relaxed text-[var(--lm-text-2)]">
+      <p>
+        Three characters. Distinctive enough that file(1) and MIME registries can adopt it
+        without conflict. Short enough to type. Carries the name.
+      </p>
+      <p>
+        Byte-level identification is independent of extension: every <code>.lim</code> file
+        begins with the magic bytes <code>LMFS</code> (manifest) or <code>LIM1</code> (slab).
+        The extension is for humans; the magic is for machines.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-4xl px-6 py-16">
+    <div
+      class="relative overflow-hidden rounded-[var(--radius-3xl)] border border-[var(--lm-divider-strong)] p-12 text-center"
+      style="background: linear-gradient(135deg, var(--color-deep), var(--color-abyss));"
+    >
+      <span class="pointer-events-none absolute inset-0 flex items-center justify-center font-[var(--lm-greek)] italic text-[18rem] leading-none text-[var(--color-gold)] opacity-5" aria-hidden="true">λιμνη</span>
+      <div class="relative">
+        <h2 class="text-[var(--color-mist-pale)]">Ready to wade in?</h2>
+        <p class="mx-auto mt-4 max-w-md text-lg text-[var(--color-mist)]">
+          The format is dissected bit by bit in the Format section.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-4">
+          <a href="/format/" class="lm-btn lm-btn-primary">Read the format</a>
+          <a
+            href={SITE.specRepo}
+            class="lm-btn lm-btn-ghost"
+            style="color: var(--color-paper); border-color: rgba(245, 243, 232, 0.3);"
+          >Spec on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

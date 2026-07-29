@@ -1,0 +1,189 @@
+---
+// LayerCake — the central visualization of LimniFS's three-layer architecture.
+// A lake cross-section: warm epilimnion at the top, thermocline in the middle,
+// cold hypolimnion at the bottom. Each layer is a format layer.
+---
+
+<div class="lm-layer-cake relative">
+  <svg
+    viewBox="0 0 480 560"
+    class="w-full h-auto"
+    role="img"
+    aria-label="Three-layer LimniFS architecture diagram"
+  >
+    <defs>
+      <linearGradient id="lm-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fdfaef" />
+        <stop offset="100%" stop-color="#f0b883" stop-opacity="0.6" />
+      </linearGradient>
+
+      <linearGradient id="lm-epilimnion" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f0b883" />
+        <stop offset="100%" stop-color="#d38370" />
+      </linearGradient>
+
+      <linearGradient id="lm-metalimnion" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#84b6c4" />
+        <stop offset="100%" stop-color="#3e8399" />
+      </linearGradient>
+
+      <linearGradient id="lm-hypolimnion" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2d6e87" />
+        <stop offset="100%" stop-color="#062430" />
+      </linearGradient>
+
+      <pattern id="lm-waves" x="0" y="0" width="40" height="8" patternUnits="userSpaceOnUse">
+        <path d="M 0 4 Q 10 0, 20 4 T 40 4" stroke="rgba(255,255,255,0.18)" stroke-width="0.6" fill="none" />
+      </pattern>
+
+      <pattern id="lm-waves-deep" x="0" y="0" width="40" height="10" patternUnits="userSpaceOnUse">
+        <path d="M 0 5 Q 10 1, 20 5 T 40 5" stroke="rgba(255,255,255,0.08)" stroke-width="0.5" fill="none" />
+      </pattern>
+
+      <filter id="lm-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- Sky / paper -->
+    <rect x="0" y="0" width="480" height="80" fill="url(#lm-sky)" />
+
+    <!-- Sun -->
+    <circle cx="420" cy="50" r="14" fill="#f0b883" opacity="0.5" filter="url(#lm-glow)" />
+
+    <!-- Layer 3: MANIFEST (top of water) -->
+    <g>
+      <rect x="40" y="80" width="400" height="100" fill="url(#lm-epilimnion)" rx="4" />
+      <rect x="40" y="80" width="400" height="100" fill="url(#lm-waves)" rx="4" />
+
+      <text x="60" y="108" font-family="var(--font-mono)" font-size="11" fill="rgba(255,255,255,0.85)" letter-spacing="2">
+        LAYER 3 · MANIFEST
+      </text>
+      <text x="60" y="134" font-family="var(--font-display)" font-size="20" font-weight="600" fill="white">
+        The signed identity.
+      </text>
+      <text x="60" y="158" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
+        magic · versions · feature flags · slab index · crypto
+      </text>
+      <text x="60" y="172" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
+        params · EC params · DMS · delta · history · Merkle root
+      </text>
+
+      <!-- Sun reflection on manifest layer -->
+      <line x1="420" y1="100" x2="420" y2="170" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 3" />
+    </g>
+
+    <!-- Thermocline line -->
+    <line x1="40" y1="180" x2="440" y2="180" stroke="rgba(255,255,255,0.3)" stroke-width="0.5" stroke-dasharray="4 4" />
+    <text x="444" y="184" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.5)">
+      thermocline
+    </text>
+
+    <!-- Layer 2: METADATA -->
+    <g>
+      <rect x="40" y="190" width="400" height="140" fill="url(#lm-metalimnion)" rx="4" />
+      <rect x="40" y="190" width="400" height="140" fill="url(#lm-waves)" rx="4" />
+
+      <text x="60" y="218" font-family="var(--font-mono)" font-size="11" fill="rgba(255,255,255,0.85)" letter-spacing="2">
+        LAYER 2 · FILESYSTEM METADATA
+      </text>
+      <text x="60" y="244" font-family="var(--font-display)" font-size="20" font-weight="600" fill="white">
+        The Merkle B-tree.
+      </text>
+      <text x="60" y="268" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
+        inodes · directory tree · xattrs · slice → drop maps
+      </text>
+      <text x="60" y="282" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
+        per-class Seine records
+      </text>
+      <text x="60" y="310" font-family="var(--font-mono)" font-size="10" fill="rgba(255,255,255,0.6)">
+        deterministic · content-addressed · delta-friendly
+      </text>
+
+      <!-- B-tree node glyphs -->
+      <g transform="translate(310, 220)" opacity="0.85">
+        <circle cx="0" cy="10" r="6" fill="white" opacity="0.85" />
+        <circle cx="22" cy="10" r="6" fill="white" opacity="0.7" />
+        <circle cx="44" cy="10" r="6" fill="white" opacity="0.55" />
+        <line x1="6" y1="14" x2="16" y2="22" stroke="white" stroke-width="0.5" opacity="0.5" />
+        <line x1="22" y1="16" x2="22" y2="22" stroke="white" stroke-width="0.5" opacity="0.5" />
+        <line x1="38" y1="14" x2="28" y2="22" stroke="white" stroke-width="0.5" opacity="0.5" />
+        <circle cx="16" cy="28" r="4" fill="white" opacity="0.4" />
+        <circle cx="22" cy="28" r="4" fill="white" opacity="0.4" />
+        <circle cx="28" cy="28" r="4" fill="white" opacity="0.4" />
+      </g>
+    </g>
+
+    <!-- Thermocline line -->
+    <line x1="40" y1="330" x2="440" y2="330" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" stroke-dasharray="4 4" />
+
+    <!-- Layer 1: DROP STORE -->
+    <g>
+      <rect x="40" y="340" width="400" height="180" fill="url(#lm-hypolimnion)" rx="4" />
+      <rect x="40" y="340" width="400" height="180" fill="url(#lm-waves-deep)" rx="4" />
+
+      <text x="60" y="368" font-family="var(--font-mono)" font-size="11" fill="rgba(255,255,255,0.85)" letter-spacing="2">
+        LAYER 1 · DROP STORE
+      </text>
+      <text x="60" y="394" font-family="var(--font-display)" font-size="20" font-weight="600" fill="white">
+        The bulk bytes.
+      </text>
+      <text x="60" y="418" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
+        slabs (4–64 MiB) · drops · solid windows · Reed-Solomon shards
+      </text>
+
+      <!-- Slab glyphs at the bottom -->
+      <g transform="translate(60, 440)" opacity="0.7">
+        <rect x="0" y="0" width="80" height="40" rx="2" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" />
+        <text x="40" y="24" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.65)" text-anchor="middle">slab 0</text>
+
+        <rect x="90" y="0" width="80" height="40" rx="2" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" />
+        <text x="130" y="24" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.65)" text-anchor="middle">slab 1</text>
+
+        <rect x="180" y="0" width="80" height="40" rx="2" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" />
+        <text x="220" y="24" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.65)" text-anchor="middle">slab 2</text>
+
+        <rect x="270" y="0" width="80" height="40" rx="2" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" />
+        <text x="310" y="24" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.65)" text-anchor="middle">slab 3</text>
+
+        <!-- Reed-Solomon shard hint -->
+        <g transform="translate(0, 52)">
+          <rect x="0" y="0" width="40" height="20" rx="1" fill="rgba(195,98,66,0.18)" stroke="rgba(195,98,66,0.4)" stroke-width="0.5" />
+          <rect x="42" y="0" width="40" height="20" rx="1" fill="rgba(195,98,66,0.18)" stroke="rgba(195,98,66,0.4)" stroke-width="0.5" />
+          <text x="92" y="14" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.55)">+ Reed-Solomon shards (optional)</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Drop ID glow markers — scattered through the layers -->
+    <g opacity="0.6">
+      <circle cx="120" cy="200" r="1.5" fill="#f0b883" filter="url(#lm-glow)" />
+      <circle cx="240" cy="250" r="1.5" fill="#f0b883" filter="url(#lm-glow)" />
+      <circle cx="360" cy="290" r="1.5" fill="#f0b883" filter="url(#lm-glow)" />
+      <circle cx="180" cy="460" r="1.5" fill="#f0b883" filter="url(#lm-glow)" />
+      <circle cx="300" cy="480" r="1.5" fill="#f0b883" filter="url(#lm-glow)" />
+    </g>
+
+    <!-- Side labels -->
+    <text x="20" y="135" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)" transform="rotate(-90 20 135)" text-anchor="middle">SURFACE</text>
+    <text x="20" y="265" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)" transform="rotate(-90 20 265)" text-anchor="middle">THERMOCLINE</text>
+    <text x="20" y="430" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)" transform="rotate(-90 20 430)" text-anchor="middle">DEEP</text>
+  </svg>
+
+  <p class="mt-4 text-center font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+    DropId = BLAKE3(plaintext) · the same drop lives in many representations across all three layers
+  </p>
+</div>
+
+<style>
+  .lm-layer-cake svg {
+    filter: drop-shadow(0 12px 32px rgba(6, 36, 48, 0.18));
+  }
+  :global(.dark) .lm-layer-cake svg {
+    filter: drop-shadow(0 12px 40px rgba(0, 0, 0, 0.4));
+  }
+</style>

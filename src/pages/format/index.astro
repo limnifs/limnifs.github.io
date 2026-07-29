@@ -1,0 +1,139 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import LayerCake from '../../components/LayerCake.astro'
+
+const sections = [
+  {
+    num: '01',
+    name: 'Drop store',
+    layer: 'Layer 1',
+    desc: 'The bulk bytes. Slabs of 4–64 MiB holding many drops, packed for small-file efficiency. Solid windows compress consecutive drops. Optional Reed-Solomon shards.',
+    href: '/format/drop-store/',
+    color: 'hypolimnion',
+  },
+  {
+    num: '02',
+    name: 'Filesystem metadata',
+    layer: 'Layer 2',
+    desc: 'Inodes, xattrs, slice→drop maps. The directory tree is a deterministic Merkle B-tree — every node content-addressed, structural sharing built in.',
+    href: '/format/metadata/',
+    color: 'metalimnion',
+  },
+  {
+    num: '03',
+    name: 'Manifest',
+    layer: 'Layer 3',
+    desc: 'The small signed head of the image. Magic + versions + feature flags + slab index + crypto + EC + DMS + delta + history + Merkle root. 16-byte header, dissected bit by bit.',
+    href: '/format/manifest/',
+    color: 'epilimnion',
+  },
+  {
+    num: '04',
+    name: 'Identity & Merkle',
+    layer: 'Cross-cutting',
+    desc: 'DropId = BLAKE3(plaintext). ManifestRoot = BLAKE3 of the Merkle hash list. Representation plane (codec, AEAD, EC, locator) never affects identity.',
+    href: '/format/identity/',
+    color: 'cross',
+  },
+  {
+    num: '05',
+    name: 'Locators & distribution',
+    layer: 'Cross-cutting',
+    desc: 'Manifest detaches from drop store. Slabs live behind file://, https://, s3://, ipfs://, limni-p2p://. Mirror racing fetches in parallel; lying locators are demoted.',
+    href: '/format/locators/',
+    color: 'cross',
+  },
+  {
+    num: '06',
+    name: 'Derivations',
+    layer: 'Operations',
+    desc: 'Delta (base_root + tree_ops). Flatten (metadata-only compaction). Turnover (full repack + GC). Deepen (representation upgrade; identity preserved). Each appends to history.',
+    href: '/format/derivations/',
+    color: 'cross',
+  },
+]
+---
+
+<BaseLayout
+  title="Format — LimniFS"
+  description="The .lim image format, dissected. Three layers, six sections, every byte specified down to bit position."
+>
+  <section class="relative overflow-hidden pt-32 pb-16">
+    <div class="mx-auto max-w-7xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.format · the .lim spec</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Every byte,<br /><span class="lm-text-gradient italic">dissected.</span></h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 max-w-2xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        The LimniFS wire format is owned end-to-end. No FlatBuffers, no Avro, no Cap'n Proto.
+        Every fixed-width type is specified to bit position; every optional section carries
+        an explicit presence bit; every byte is determined by SPEC.md.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-6 pb-16">
+    <div class="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+      <div>
+        <h2 class="mb-6">A lake, in three layers.</h2>
+        <div class="space-y-4 text-base leading-relaxed text-[var(--lm-text-2)]">
+          <p>
+            A <code>.lim</code> image is structured like a body of water. The manifest floats on
+            the surface — small, signed, identity. The metadata extends through the thermocline —
+            a Merkle B-tree whose nodes are content-addressed, whose every level shares structure
+            with prior versions. The drop store lies below the thermocline — cold, dense, packed.
+          </p>
+          <p>
+            Each layer is independently versioned (per-section version bytes, not per-record
+            vtables). Each layer is independently parsed (no layer reaches into another's bytes).
+            Each layer is independently addressable (HTTP range fetches the section you need).
+          </p>
+          <p class="pt-4 font-[var(--lm-mono)] text-sm text-[var(--lm-text-3)]">
+            → Start with the <a href="/format/manifest/" class="text-[var(--lm-accent)] font-medium">manifest dissect</a> — it is the smallest, most concrete, most signed.
+          </p>
+        </div>
+      </div>
+      <div>
+        <LayerCake />
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-6 py-16">
+    <p class="lm-eyebrow mb-3">.sections</p>
+    <h2 class="mb-8">Six sections. Read in order, or jump.</h2>
+
+    <div class="grid gap-4 md:grid-cols-2">
+      {sections.map((s) => (
+        <a href={s.href} class="lm-card lm-card-hover group p-6 flex flex-col gap-3">
+          <div class="flex items-baseline justify-between gap-4">
+            <p class="font-[var(--lm-mono)] text-2xl text-[var(--lm-accent)]">{s.num}</p>
+            <span class={`lm-layer lm-layer-${s.color} text-xs`}>{s.layer}</span>
+          </div>
+          <h3 class="font-[var(--lm-display)] text-xl font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+            {s.name}
+          </h3>
+          <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">{s.desc}</p>
+          <div class="mt-auto pt-2 flex items-center gap-2 text-sm font-medium text-[var(--lm-accent)]">
+            Read the dissect
+            <svg viewBox="0 0 24 24" class="h-4 w-4 transition-all group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-7xl px-6 py-16">
+    <div class="lm-card p-8 lg:p-10">
+      <p class="lm-eyebrow mb-3">.format-invariants</p>
+      <h2 class="mb-6">Five things every reader MUST honor.</h2>
+      <ol class="space-y-4 text-base leading-relaxed text-[var(--lm-text-2)] list-decimal pl-6">
+        <li><strong class="text-[var(--lm-text-1)]">Identity rule.</strong> <code>DropId = BLAKE3(plaintext)</code>. Codec, AEAD, EC, locator are representations — never identity.</li>
+        <li><strong class="text-[var(--lm-text-1)]">Merkle root = image identity.</strong> The signed root over the metadata blob and manifest sections. Two images with the same root are byte-equivalent.</li>
+        <li><strong class="text-[var(--lm-text-1)]">Two-level addressing.</strong> Slice → drop → (slab, offset, len, representation). Small drops never map to scattered storage.</li>
+        <li><strong class="text-[var(--lm-text-1)]">Determinism.</strong> Same input + same parameters ⇒ byte-identical image. Nondeterminism is a tracked bug class.</li>
+        <li><strong class="text-[var(--lm-text-1)]">Per-section versioning.</strong> Within a version byte, every field is fixed-width and order-pinned. Cross-version: forward compatible, backward explicit-reject.</li>
+      </ol>
+    </div>
+  </section>
+</BaseLayout>

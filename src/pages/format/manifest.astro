@@ -1,0 +1,271 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+// Manifest header byte layout — the most-examined structure in the format.
+const magicHeader = [
+  { offset: '0',   size: '4',  field: 'magic',              meaning: 'The bytes 0x4C 0x4D 0x46 0x53 ("LMFS"). Lets readers reject misidentified bytes before parsing the rest.' },
+  { offset: '4',   size: '2',  field: 'drop_store_version', meaning: 'u16 LE. Drop store layer version. Bumped on wire-format-breaking changes to §3 (slabs, drop records, solid windows, EC shards).' },
+  { offset: '6',   size: '2',  field: 'metadata_version',   meaning: 'u16 LE. Metadata layer version. Bumped on wire-format-breaking changes to §4 (inodes, Merkle B-tree nodes, slice maps).' },
+  { offset: '8',   size: '2',  field: 'manifest_version',   meaning: 'u16 LE. Manifest layer version. Bumped on changes to the section layout or the Merkle root construction.' },
+  { offset: '10',  size: '4',  field: 'reserved',           meaning: '4 bytes, MUST be zero. Reserved for future header fields. Readers MUST reject non-zero reserved bytes.' },
+]
+
+const sections = [
+  { id: '5.2', name: 'Feature flags',         optional: false, desc: 'List of (flag_id: u16, required: bool). Each flag references the feature-flag registry. Required-unknown ⇒ UnsupportedFeature; optional-unknown ⇒ ignore.' },
+  { id: '5.3', name: 'Metadata reference',    optional: false, desc: 'BLAKE3(metadata blob) + locator. Merkle root commits to this hash directly so an attacker cannot swap the metadata blob.' },
+  { id: '5.4', name: 'Slab index',            optional: false, desc: 'Every slab referenced by the image, with mirror lists of locator entries. Slabs in the index MUST be referenced by ≥1 drop.' },
+  { id: '5.5', name: 'Crypto params',         optional: false, desc: 'image_key_id (0x00 = plaintext; else AEAD id) + image_key + recipients[] (HPKE envelopes) + optional sigstore signature_bundle.' },
+  { id: '5.6', name: 'EC params',             optional: true,  desc: 'k, m, polynomial (default 0x011D for GF(2^8)), per_slab_overrides. Absent ⇒ no EC.' },
+  { id: '5.7', name: 'DMS policy',            optional: true,  desc: 'Dead Man\'s Switch / key escrow. v0.1 supports Shamir k-of-n only (time-lock deferred). Absent ⇒ no escrow.' },
+  { id: '5.8', name: 'Delta linkage',         optional: true,  desc: 'base_root (parent image\'s ManifestRoot) + tree_ops[]. Absent for non-delta images; readers detect deltas by section presence.' },
+  { id: '5.9', name: 'History',               optional: false, desc: 'Append-only log of operations: build, delta, flatten, turnover, deepen. Each entry: op, timestamp, inputs[], params.' },
+  { id: '5.10',name: 'Merkle root',           optional: false, desc: 'BLAKE3 of the Merkle hash list (see below). The image\'s identity.' },
+]
+---
+
+<BaseLayout
+  title="Manifest — LimniFS Format"
+  description="The manifest dissected: 16-byte header, nine sections, Merkle root construction. Every byte specified."
+>
+  <section class="pt-32 pb-12">
+    <div class="mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">.format · §5</p>
+      <h1 class="mt-3">Manifest.</h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
+        The manifest is the small signed head of a <code>.lim</code> image. 16-byte header, nine sections,
+        Merkle root. The <code>ManifestRoot</code> it produces is the image's identity — every URL, container ID,
+        content hash, and IPFS CID that references the image resolves to it.
+      </p>
+
+      <nav class="mt-8 flex flex-wrap gap-2 text-sm">
+        <a href="#header" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">Header (16 B)</a>
+        <a href="#sections" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">9 sections</a>
+        <a href="#merkle" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">Merkle root</a>
+        <a href="#ascii" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">ASCII diagram</a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- HEADER -->
+  <section id="header" class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">§5.1 · MAGIC + FORMAT HEADER</p>
+    <h2 class="mb-4">The 16-byte header.</h2>
+    <p class="mb-8 max-w-2xl text-base leading-relaxed text-[var(--lm-text-2)]">
+      The first 16 bytes of every <code>.lim</code> manifest. Three independent per-layer version numbers
+      (<code>u16 LE</code> each) and 4 reserved bytes that MUST be zero. The magic <code>LMFS</code>
+      (0x4C 0x4D 0x46 0x53) lets readers reject misidentified bytes before parsing anything else.
+    </p>
+
+    <!-- ASCII byte diagram -->
+    <div class="lm-card overflow-x-auto p-6 mb-8">
+      <pre class="m-0 p-0 border-0 rounded-none bg-transparent" style="font-size: 0.8rem; line-height: 1.5;"><code>
+        Byte offset →   0    1    2    3    4    5    6    7    8    9   10   11   12   13   14   15
+                        ┌────┴────┬────┴────┬────┴────┬────┴────┬────┴────┬────┴────┬────┴────┬────┴────┐
+        Field         │  magic ("LMFS")     │ drop_store_  │ metadata_   │ manifest_   │   reserved     │
+                      │                     │  version     │  version    │  version    │   (4 bytes)    │
+                      │                     │   (u16 LE)   │  (u16 LE)   │  (u16 LE)   │   MUST be 0    │
+                      └─────────────────────┴──────────────┴─────────────┴─────────────┴────────────────┘
+        Bytes          4                    2              2              2              4
+
+        Total: 16 bytes (128 bits).
+      </code></pre>
+    </div>
+
+    <table class="lm-byte-table">
+      <thead>
+        <tr>
+          <th>Offset</th>
+          <th>Size (B)</th>
+          <th>Field</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        {magicHeader.map((row) => (
+          <tr>
+            <td class="offset">{row.offset}</td>
+            <td class="size">{row.size}</td>
+            <td><code>{row.field}</code></td>
+            <td class="meaning">{row.meaning}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <div class="mt-8 lm-card p-6" style="background: color-mix(in srgb, var(--lm-accent) 6%, var(--lm-card)); border-color: color-mix(in srgb, var(--lm-accent) 25%, var(--lm-card-border));">
+      <p class="lm-eyebrow mb-2">Compatibility rule</p>
+      <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+        A reader declaring spec vX.Y MUST accept any image whose <code>drop_store_version</code>,
+        <code>metadata_version</code>, and <code>manifest_version</code> are each ≤ the reader's
+        declared maximum for that layer. If any version exceeds the reader's limit, the reader
+        returns <code>UnsupportedVersion &#123; layer, version, max &#125;</code>.
+      </p>
+    </div>
+  </section>
+
+  <!-- SECTIONS -->
+  <section id="sections" class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">§5.2 – §5.10 · THE NINE SECTIONS</p>
+    <h2 class="mb-4">After the header.</h2>
+    <p class="mb-8 max-w-2xl text-base leading-relaxed text-[var(--lm-text-2)]">
+      Sections appear in the order they're hashed into the Merkle root (see below). Optional sections
+      are FlatBuffers-equivalent tables that may be absent — readers detect presence by section ID.
+      Each section is independently versioned by the manifest header's per-layer versions.
+    </p>
+
+    <div class="space-y-3">
+      {sections.map((s) => (
+        <div class="lm-card p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 mb-2">
+            <div class="flex items-baseline gap-3">
+              <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">§{s.id}</span>
+              <h3 class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">{s.name}</h3>
+            </div>
+            <span class:list={[
+              'font-[var(--lm-mono)] text-[10px] uppercase tracking-widest px-2 py-0.5 rounded',
+              s.optional
+                ? 'bg-[color-mix(in_srgb,var(--color-gold)_15%,transparent)] text-[var(--color-amber)]'
+                : 'bg-[color-mix(in_srgb,var(--lm-accent)_15%,transparent)] text-[var(--lm-accent)]',
+            ]}>{s.optional ? 'optional' : 'required'}</span>
+          </div>
+          <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">{s.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- MERKLE -->
+  <section id="merkle" class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">§5.10 · MERKLE ROOT CONSTRUCTION</p>
+    <h2 class="mb-4">How identity is computed.</h2>
+    <p class="mb-8 max-w-2xl text-base leading-relaxed text-[var(--lm-text-2)]">
+      The Merkle root is a flat construction (not a deep tree) over the metadata blob hash and the
+      section hashes. A flat construction lets each section be verified individually without loading
+      siblings — important for HTTP range streaming and partial verification.
+    </p>
+
+    <div class="lm-card overflow-x-auto p-6 mb-8">
+      <pre class="m-0 p-0 border-0 rounded-none bg-transparent" style="font-size: 0.85rem;"><code>
+ManifestRoot = BLAKE3(
+  "limnifs/v1"                       // domain separator; prevents cross-protocol confusion
+  || H(metadata)                     // the layer-2 metadata blob's BLAKE3
+  || H(format_header)                // the 16-byte header
+  || H(feature_flags)
+  || H(metadata_reference)
+  || H(slab_index)
+  || H(crypto_params)
+  || H(ec_params)                    // empty hash if section absent
+  || H(dms_policy)                   // empty hash if section absent
+  || H(delta_linkage)                // empty hash if section absent (non-delta image)
+  || H(history)
+)
+      </code></pre>
+    </div>
+
+    <p class="max-w-2xl text-base leading-relaxed text-[var(--lm-text-2)]">
+      The domain separator <code>"limnifs/v1"</code> prevents cross-protocol confusion — the same
+      bytes hashed under a different prefix produce a different root, so LimniFS roots can never be
+      confused with another system's hashes. The metadata hash appears directly in the hash list
+      so an attacker cannot swap the metadata blob without invalidating the root.
+    </p>
+
+    <div class="mt-8 lm-card p-6">
+      <p class="lm-eyebrow mb-2">Why flat, not deep?</p>
+      <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+        A deep Merkle tree over sections would require loading sibling hashes to verify any one
+        section. A flat construction (hash of section hashes) lets each section be verified with
+        just its own bytes plus the root. The trade-off is that updating one section invalidates
+        the root — but LimniFS images are immutable, so that's not a cost we pay.
+      </p>
+    </div>
+  </section>
+
+  <!-- ASCII FULL LAYOUT -->
+  <section id="ascii" class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">FULL LAYOUT</p>
+    <h2 class="mb-4">The whole manifest, ASCII.</h2>
+    <div class="lm-card overflow-x-auto p-6">
+      <pre class="m-0 p-0 border-0 rounded-none bg-transparent" style="font-size: 0.78rem; line-height: 1.55;"><code>
+   ┌──────────────────────────────────────────────────────────────────────────────┐
+   │ .lim image — manifest section                                                │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐  ← offset 0                     │
+   │   │ §5.1  MagicHeader (16 B)               │                                 │
+   │   │  "LMFS"  │  drop_store_v  │  metadata_v │  manifest_v  │   reserved      │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐  ← offset 16                    │
+   │   │ §5.2  Feature flags section            │                                 │
+   │   │   flag_count: u32 LE                   │                                 │
+   │   │   flags[]: (flag_id: u16, req: u8)[]   │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐                                 │
+   │   │ §5.3  Metadata reference section       │                                 │
+   │   │   H(metadata): 32 B                    │                                 │
+   │   │   locator_scheme: u8                   │                                 │
+   │   │   locator_data: varint-length string   │                                 │
+   │   │   inline_blob: varint-length bytes     │ (when scheme = inline)          │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐                                 │
+   │   │ §5.4  Slab index section               │                                 │
+   │   │   slab_count: u32 LE                   │                                 │
+   │   │   slabs[]: (slab_id: 40 B, locators[]) │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐                                 │
+   │   │ §5.5  Crypto params section            │                                 │
+   │   │   image_key_id: u8                     │                                 │
+   │   │   image_key: 32 B (iff key_id != 0)    │                                 │
+   │   │   recipients[]: HPKEEnvelope[]         │                                 │
+   │   │   signature_bundle: SignatureBundle?   │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐  (optional — present iff EC)   │
+   │   │ §5.6  EC params                        │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐  (optional — present iff DMS)  │
+   │   │ §5.7  DMS policy                       │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐  (optional — present iff delta)│
+   │   │ §5.8  Delta linkage                    │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐                                 │
+   │   │ §5.9  History                          │                                 │
+   │   │   entry_count: u32 LE                 │                                 │
+   │   │   entries[]: HistoryEntry[]            │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   ┌────────────────────────────────────────┐                                 │
+   │   │ §5.10 ManifestRoot (32 B)              │                                 │
+   │   │   BLAKE3 of the Merkle hash list above │                                 │
+   │   └────────────────────────────────────────┘                                 │
+   │                                                                              │
+   │   Optionally: sigstore signature bundle over ManifestRoot (§15.3)            │
+   └──────────────────────────────────────────────────────────────────────────────┘
+      </code></pre>
+    </div>
+
+    <p class="mt-8 text-sm text-[var(--lm-text-3)]">
+      See <a href="https://github.com/limnifs/spec" class="text-[var(--lm-accent)] font-medium">limnifs/spec</a>
+      for the full multi-file spec (concepts → wire-format → bit-level → algorithms → conformance → adapters).
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-16">
+    <div class="flex flex-wrap justify-between gap-6">
+      <a href="/format/" class="lm-card lm-card-hover group p-6 flex-1 min-w-[260px]">
+        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">← Previous</p>
+        <h3 class="mt-1 font-[var(--lm-display)] text-lg font-semibold group-hover:text-[var(--lm-accent)]">Format overview</h3>
+      </a>
+      <a href="/format/drop-store/" class="lm-card lm-card-hover group p-6 flex-1 min-w-[260px] text-right">
+        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">Next →</p>
+        <h3 class="mt-1 font-[var(--lm-display)] text-lg font-semibold group-hover:text-[var(--lm-accent)]">Drop store (§3)</h3>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const placeholders = [
+  { name: 'Drop store (§3)',         status: 'drafting',   href: '/format/drop-store/' },
+  { name: 'Metadata (§4)',           status: 'drafting',   href: '/format/metadata/' },
+  { name: 'Manifest (§5)',           status: 'live',       href: '/format/manifest/' },
+  { name: 'Identity & Merkle',       status: 'drafting',   href: '/format/identity/' },
+  { name: 'Locators & distribution', status: 'planned',    href: '/format/locators/' },
+  { name: 'Derivations',             status: 'planned',    href: '/format/derivations/' },
+]
+
+const statuses: Record<string, string> = {
+  live: 'bg-[color-mix(in_srgb,var(--lm-accent)_15%,transparent)] text-[var(--lm-accent)]',
+  drafting: 'bg-[color-mix(in_srgb,var(--color-gold)_15%,transparent)] text-[var(--color-amber)]',
+  planned: 'bg-[var(--lm-bg-soft)] text-[var(--lm-text-3)]',
+}
+---
+
+<BaseLayout
+  title="Docs — LimniFS"
+  description="LimniFS documentation index. Start with the format overview; every section is dissected down to bit position."
+>
+  <section class="pt-32 pb-12">
+    <div class="mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">.docs</p>
+      <h1 class="mt-3">Documentation.</h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
+        Start with the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format overview</a>;
+        every section is dissected down to bit position. For the authoritative multi-file spec, see
+        <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 pb-16">
+    <p class="lm-eyebrow mb-3">.format-sections</p>
+    <h2 class="mb-6">Six sections.</h2>
+
+    <div class="space-y-3">
+      {placeholders.map((p) => (
+        <a href={p.href} class:list={['lm-card lm-card-hover group p-5 flex flex-wrap items-center justify-between gap-4', p.status === 'planned' && 'opacity-60 pointer-events-none']}>
+          <div class="flex items-baseline gap-4">
+            <h3 class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{p.name}</h3>
+          </div>
+          <span class:list={['font-[var(--lm-mono)] text-[10px] uppercase tracking-widest px-2 py-0.5 rounded', statuses[p.status]]}>
+            {p.status}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 pb-24">
+    <div class="lm-card p-8">
+      <p class="lm-eyebrow mb-3">.external-resources</p>
+      <h2 class="mb-4">Where to go next.</h2>
+      <ul class="space-y-3 text-base">
+        <li><a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a> — the authoritative multi-file spec (concepts → wire-format → bit-level → algorithms → conformance → adapters).</li>
+        <li><a href="https://github.com/limnifs/limnifs" class="font-medium text-[var(--lm-accent)]">limnifs/limnifs</a> — Rust workspace (core reader, writer, crypto, locators, CLI, FUSE).</li>
+        <li><a href="https://github.com/limnifs/limnifs-py" class="font-medium text-[var(--lm-accent)]">limnifs/limnifs-py</a> — Python reference reader (the spec-sufficiency oracle, written from spec alone).</li>
+        <li><a href="/adapters/" class="font-medium text-[var(--lm-accent)]">Multi-language adapters</a> — Ruby, TypeScript, and others.</li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

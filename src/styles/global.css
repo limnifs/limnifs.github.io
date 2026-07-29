@@ -375,23 +375,155 @@ pre code {
 .lm-byte-table .size { color: var(--lm-text-3); }
 .lm-byte-table .meaning { color: var(--lm-text-2); font-family: var(--font-sans); }
 
-/* Prose — MDX content */
+/* Prose — MDX content and spec pages */
 .lm-prose {
   max-width: 72ch;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--lm-text-2);
 }
-.lm-prose h2 { margin-top: 2.5rem; margin-bottom: 1rem; }
-.lm-prose h3 { margin-top: 2rem; margin-bottom: 0.75rem; }
-.lm-prose p { margin-bottom: 1rem; font-size: 1.0625rem; }
-.lm-prose ul, .lm-prose ol { margin: 1rem 0 1rem 1.5rem; }
+
+.lm-prose > * + *:not(div):not(section):not(figure):not(svg):not(pre) {
+  margin-top: 1.25rem;
+}
+
+.lm-prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--lm-text-1);
+  margin-top: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.lm-prose h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--lm-text-1);
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.lm-prose h4 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--lm-text-1);
+  margin-top: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.lm-prose p {
+  margin: 0;
+  color: var(--lm-text-2);
+}
+
+.lm-prose ul,
+.lm-prose ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
 .lm-prose ul { list-style: disc; }
 .lm-prose ol { list-style: decimal; }
-.lm-prose li { margin: 0.5rem 0; color: var(--lm-text-2); }
+
+.lm-prose li {
+  margin: 0.375rem 0;
+  color: var(--lm-text-2);
+}
+
+.lm-prose li::marker {
+  color: var(--lm-accent);
+}
+
+.lm-prose dl {
+  margin: 0;
+}
+
+.lm-prose dt {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--lm-text-1);
+  margin-top: 1.25rem;
+}
+
+.lm-prose dd {
+  margin-left: 1.5rem;
+  margin-top: 0.25rem;
+  color: var(--lm-text-2);
+}
+
+.lm-prose a {
+  color: var(--lm-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.lm-prose a:hover {
+  color: var(--lm-accent-soft);
+}
+
+.lm-prose strong {
+  color: var(--lm-text-1);
+  font-weight: 600;
+}
+
+.lm-prose em {
+  font-style: italic;
+}
+
 .lm-prose blockquote {
   border-left: 3px solid var(--lm-accent);
-  padding: 0.5rem 0 0.5rem 1.5rem;
+  padding: 0.25rem 0 0.25rem 1.25rem;
   margin: 1.5rem 0;
   color: var(--lm-text-1);
   font-style: italic;
+}
+
+.lm-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+  font-family: var(--font-mono);
+}
+
+.lm-prose th,
+.lm-prose td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--lm-divider);
+  text-align: left;
+}
+
+.lm-prose th {
+  background: var(--lm-bg-soft);
+  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--lm-text-3);
+}
+
+.lm-prose td {
+  color: var(--lm-text-2);
+}
+
+.lm-prose pre {
+  margin: 1.25rem 0;
+}
+
+.lm-prose hr {
+  border: none;
+  border-top: 1px solid var(--lm-divider);
+  margin: 2.5rem 0;
 }
 
 /* Scrollbar */

@@ -1,0 +1,54 @@
+---
+// SpecNav — breadcrumb + sibling navigation shown at the top of each spec page.
+const path = Astro.url.pathname
+
+interface Props {
+  current?: string
+}
+
+const { current } = Astro.props
+
+const items = [
+  { id: 'index',       label: 'Index',       href: '/spec/' },
+  { id: 'identity',    label: 'Identity',    href: '/spec/identity/' },
+  { id: 'drop-store',  label: 'Drop store',  href: '/spec/drop-store/' },
+  { id: 'metadata',    label: 'Metadata',    href: '/spec/metadata/' },
+  { id: 'manifest',    label: 'Manifest',    href: '/spec/manifest/' },
+  { id: 'registries',  label: 'Registries',  href: '/spec/registries/' },
+]
+---
+
+<nav class="border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)]" aria-label="Spec sections">
+  <div class="mx-auto max-w-7xl px-6">
+    <div class="flex items-center gap-2 overflow-x-auto py-3 text-sm">
+      <a
+        href="/spec/"
+        class:list={[
+          'flex-shrink-0 rounded-md px-2.5 py-1 font-[var(--lm-mono)] text-xs transition-colors',
+          current === 'index' || (!current && path === '/spec/')
+            ? 'bg-[color-mix(in_srgb,var(--lm-accent)_15%,transparent)] text-[var(--lm-accent)]'
+            : 'text-[var(--lm-text-3)] hover:text-[var(--lm-text-1)]',
+        ]}
+      >
+        SPEC v0.1
+      </a>
+      <span class="text-[var(--lm-text-3)]">/</span>
+      {items.slice(1).map((item) => (
+        <>
+          <a
+            href={item.href}
+            class:list={[
+              'flex-shrink-0 rounded-md px-2.5 py-1 transition-colors',
+              current === item.id
+                ? 'bg-[color-mix(in_srgb,var(--lm-accent)_15%,transparent)] text-[var(--lm-accent)] font-medium'
+                : 'text-[var(--lm-text-2)] hover:text-[var(--lm-accent)]',
+            ]}
+          >
+            {item.label}
+          </a>
+          {item.id !== 'registries' && <span class="text-[var(--lm-text-3)]">·</span>}
+        </>
+      ))}
+    </div>
+  </div>
+</nav>

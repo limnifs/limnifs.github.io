@@ -1,0 +1,173 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "Manifest — LimniFS Spec"
+description: "Layer 3 of the .lim format: the 16-byte header, nine sections (feature flags, metadata reference, slab index, crypto, EC, DMS, delta, history), Merkle root construction. LimniFS Spec §5."
+---
+
+import SpecNav from '../../components/SpecNav.astro'
+
+
+
+  <SpecNav current="manifest" />
+
+  <section class="pt-12 pb-24">
+    <div class="mx-auto max-w-3xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.spec · wire-format · §5</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Manifest.</h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">
+        The small, signed head of a <code>.lim</code> image. 16-byte header, nine sections, Merkle
+        root. The <code>ManifestRoot</code> it produces is the image's identity — every URL,
+        container ID, content hash, and IPFS CID that references the image resolves to it.
+      </p>
+
+      <figure class="mt-12 mb-8">
+        <svg viewBox="0 0 480 580" class="w-full h-auto" role="img" aria-label="Manifest sections and their hashes feeding into the Merkle root">
+          <defs>
+            <linearGradient id="man-section" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#84b6c4" />
+              <stop offset="100%" stop-color="#3e8399" />
+            </linearGradient>
+            <linearGradient id="man-optional" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#5d747e" />
+              <stop offset="100%" stop-color="#405969" />
+            </linearGradient>
+            <linearGradient id="man-meta" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f0b883" />
+              <stop offset="100%" stop-color="#c36242" />
+            </linearGradient>
+            <linearGradient id="man-root" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c36242" />
+              <stop offset="100%" stop-color="#062430" />
+            </linearGradient>
+          </defs>
+
+          <g transform="translate(20, 20)">
+            <rect width="180" height="44" rx="4" fill="url(#man-meta)" stroke="var(--color-vermillion-deep)" stroke-width="0.5" />
+            <text x="90" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">METADATA BLOB</text>
+            <text x="90" y="34" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.85)">H(metadata) = b3:...</text>
+          </g>
+
+          <text x="240" y="86" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="var(--lm-text-3)" letter-spacing="2">MANIFEST SECTIONS</text>
+
+          {[
+            { id: '5.1',  name: 'Magic + format header',         req: true,  y: 96 },
+            { id: '5.2',  name: 'Feature flags',                  req: true,  y: 132 },
+            { id: '5.3',  name: 'Metadata reference',             req: true,  y: 168 },
+            { id: '5.4',  name: 'Slab index',                     req: true,  y: 204 },
+            { id: '5.5',  name: 'Crypto params',                  req: true,  y: 240 },
+            { id: '5.6',  name: 'EC params',                      req: false, y: 276 },
+            { id: '5.7',  name: 'DMS policy',                     req: false, y: 312 },
+            { id: '5.8',  name: 'Delta linkage',                  req: false, y: 348 },
+            { id: '5.9',  name: 'History',                        req: true,  y: 384 },
+          ].map((s) => (
+            <g transform={`translate(40, ${s.y})`}>
+              <rect width="240" height="28" rx="3" fill={s.req ? 'url(#man-section)' : 'url(#man-optional)'} stroke={s.req ? 'var(--color-current)' : 'var(--color-slate)'} stroke-width="0.5" opacity="0.92" />
+              <text x="10" y="18" font-family="var(--font-mono)" font-size="8" fill="white" letter-spacing="1">§{s.id}</text>
+              <text x="60" y="18" font-family="var(--font-sans)" font-size="10" fill="white">{s.name}</text>
+              {!s.req && <text x="230" y="18" text-anchor="end" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.65)">opt</text>}
+            </g>
+          ))}
+
+          {[96, 132, 168, 204, 240, 276, 312, 348, 384].map((y) => (
+            <g transform={`translate(280, ${y + 14})`}>
+              <line x1="0" y1="0" x2="60" y2="0" stroke="var(--lm-divider-strong)" stroke-width="0.5" />
+              <line x1="60" y1="0" x2="80" y2="60" stroke="var(--lm-divider-strong)" stroke-width="0.5" />
+            </g>
+          ))}
+
+          <g transform="translate(360, 100)">
+            <rect width="100" height="290" rx="4" fill="var(--lm-card)" stroke="var(--lm-divider)" stroke-width="1" stroke-dasharray="3 3" />
+            <text x="50" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--lm-text-3)" letter-spacing="2">HASH LIST</text>
+            <line x1="10" y1="28" x2="90" y2="28" stroke="var(--lm-divider)" />
+            {['H(metadata)', 'H(§5.1)', 'H(§5.2)', 'H(§5.3)', 'H(§5.4)', 'H(§5.5)', 'H(§5.6)', 'H(§5.7)', 'H(§5.8)', 'H(§5.9)'].map((label, i) => (
+              <text x="50" y={48 + i * 24} text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="var(--lm-text-2)">{label}</text>
+            ))}
+          </g>
+
+          <line x1="410" y1="395" x2="410" y2="430" stroke="var(--lm-accent)" stroke-width="1.5" />
+          <text x="460" y="416" font-family="var(--font-mono)" font-size="8" fill="var(--lm-accent)">||</text>
+
+          <g transform="translate(280, 430)">
+            <rect width="180" height="40" rx="4" fill="url(#man-section)" stroke="var(--color-current)" stroke-width="0.5" />
+            <text x="90" y="18" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white">"limnifs/v1" || hash list</text>
+            <text x="90" y="32" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.85)">→ BLAKE3</text>
+          </g>
+
+          <line x1="370" y1="475" x2="370" y2="500" stroke="var(--lm-accent)" stroke-width="1.5" />
+
+          <g transform="translate(260, 500)">
+            <rect width="220" height="60" rx="6" fill="url(#man-root)" stroke="var(--color-vermillion-deep)" stroke-width="1" />
+            <text x="110" y="20" text-anchor="middle" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">§5.10 MANIFESTROOT</text>
+            <text x="110" y="38" text-anchor="middle" font-family="var(--font-mono)" font-size="10" fill="white" font-weight="600">b3:def158...</text>
+            <text x="110" y="52" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">= image identity</text>
+          </g>
+        </svg>
+        <figcaption class="mt-3 text-center text-xs text-[var(--lm-text-3)]">
+          Each section is hashed individually; the section hashes plus <code>H(metadata)</code> are concatenated with a domain separator and BLAKE3'd into the Merkle root.
+        </figcaption>
+      </figure>
+
+      <div class="mt-8 lm-prose">
+        <h2>§5.1 — Magic + format header (16 bytes)</h2>
+        <p>The first 16 bytes of every <code>.lim</code> manifest:</p>
+        <pre><code>{`offset  size  field                  meaning
+0       4     magic                  'LMFS' (0x4C 0x4D 0x46 0x53)
+4       2     drop_store_version     u16 LE — drop store layer version
+6       2     metadata_version       u16 LE — metadata layer version
+8       2     manifest_version       u16 LE — manifest layer version
+10      4     reserved               MUST be zero`}</code></pre>
+        <p>
+          The three version fields are independent (per-layer versioning). A reader declaring spec
+          vX.Y MUST accept any image whose versions are each ≤ its declared maximum for that layer.
+        </p>
+
+        <h2>§5.2 – §5.9 — The nine sections</h2>
+        <p>
+          Sections appear in the order they're hashed into the Merkle root. Optional sections
+          (EC params, DMS policy, delta linkage) may be absent; readers detect by section
+          presence. Required sections MUST be present.
+        </p>
+
+        <h2>§5.10 — Merkle root construction</h2>
+        <p>
+          Flat construction (not a deep tree). Each section is verifiable individually without
+          loading siblings — important for HTTP range streaming and partial verification.
+        </p>
+        <pre><code>{`ManifestRoot = BLAKE3(
+  "limnifs/v1"                // domain separator
+  || H(metadata)              // layer-2 metadata blob hash
+  || H(format_header)         // §5.1
+  || H(feature_flags)         // §5.2
+  || H(metadata_reference)    // §5.3
+  || H(slab_index)            // §5.4
+  || H(crypto_params)         // §5.5
+  || H(ec_params)             // §5.6 (or empty hash if absent)
+  || H(dms_policy)            // §5.7 (or empty hash if absent)
+  || H(delta_linkage)         // §5.8 (or empty hash if absent)
+  || H(history)               // §5.9
+)`}</code></pre>
+
+        <div class="lm-card p-4 my-6" style="background: color-mix(in srgb, var(--lm-accent) 6%, var(--lm-card)); border-color: color-mix(in srgb, var(--lm-accent) 25%, var(--lm-card-border));">
+          <p class="lm-eyebrow mb-2">Why flat, not deep?</p>
+          <p class="text-sm m-0">
+            A deep Merkle tree over sections would require loading sibling hashes to verify any
+            one section. A flat construction (hash of section hashes) lets each section be
+            verified with just its own bytes plus the root. Trade-off: updating one section
+            invalidates the root — but <code>.lim</code> images are immutable, so we don't pay
+            that cost.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-16 flex justify-between gap-6">
+        <a href="/spec/metadata/" class="lm-card lm-card-hover group p-5 flex-1">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">← Metadata (§4)</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Metadata</h3>
+        </a>
+        <a href="/spec/registries/" class="lm-card lm-card-hover group p-5 flex-1 text-right">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">Next →</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Registries (§9–14)</h3>
+        </a>
+      </div>
+    </div>
+  </section>

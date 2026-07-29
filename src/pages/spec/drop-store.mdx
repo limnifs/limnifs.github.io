@@ -1,0 +1,174 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "Drop store — LimniFS Spec"
+description: "Layer 1 of the .lim format: slabs (4–64 MiB), drop records, solid windows, Reed-Solomon shards. LimniFS Spec §3."
+---
+
+import SpecNav from '../../components/SpecNav.astro'
+
+
+
+  <SpecNav current="drop-store" />
+
+  <section class="pt-12 pb-24">
+    <div class="mx-auto max-w-3xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.spec · wire-format · §3</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Drop store.</h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Layer 1 — the bulk bytes. Slabs are the unit of locator addressing; drops are the atoms of
+        storage and identity. Solid windows let drops share a codec stream for better ratio.
+        Optional Reed-Solomon shards add availability insurance.
+      </p>
+
+      <figure class="mt-12 mb-8">
+        <svg viewBox="0 0 480 460" class="w-full h-auto" role="img" aria-label="Slab structure: header, drop records, solid windows, EC shards">
+          <defs>
+            <linearGradient id="ds-header" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#c36242" />
+              <stop offset="100%" stop-color="#a14432" />
+            </linearGradient>
+            <linearGradient id="ds-record" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#84b6c4" />
+              <stop offset="100%" stop-color="#5a9aab" />
+            </linearGradient>
+            <linearGradient id="ds-window" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3e8399" />
+              <stop offset="100%" stop-color="#1a5870" />
+            </linearGradient>
+            <linearGradient id="ds-shard" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f0b883" />
+              <stop offset="100%" stop-color="#d38370" />
+            </linearGradient>
+            <pattern id="ds-window-stripes" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+              <path d="M 0 0 L 8 8 M -2 6 L 2 10 M 6 -2 L 10 2" stroke="rgba(255,255,255,0.08)" stroke-width="0.5" />
+            </pattern>
+          </defs>
+
+          <rect x="40" y="20" width="400" height="420" rx="8" fill="none" stroke="var(--lm-divider-strong)" stroke-width="1" stroke-dasharray="4 4" />
+          <text x="50" y="14" font-family="var(--font-mono)" font-size="10" fill="var(--lm-text-3)" letter-spacing="2">SLAB</text>
+          <text x="430" y="14" text-anchor="end" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)">4–64 MiB</text>
+
+          <rect x="50" y="30" width="380" height="56" rx="4" fill="url(#ds-header)" stroke="var(--color-vermillion-deep)" stroke-width="0.5" />
+          <text x="60" y="48" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">§3.2 SLABHEADER (FIXED)</text>
+          <text x="60" y="68" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.85)">'LIM1' magic · version · SlabId · length · ec_descriptor · crypto_hint</text>
+          <text x="60" y="80" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">≈ 60 bytes</text>
+
+          <rect x="50" y="96" width="380" height="100" rx="4" fill="url(#ds-record)" stroke="var(--color-current)" stroke-width="0.5" opacity="0.9" />
+          <text x="60" y="114" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">§3.3 DROP RECORDS</text>
+          <g transform="translate(60, 124)">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <g transform={`translate(${i * 70}, 0)`}>
+                <rect width="64" height="60" rx="2" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.3)" stroke-width="0.5" />
+                <text x="32" y="16" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">drop {i}</text>
+                <line x1="4" y1="22" x2="60" y2="22" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" />
+                <text x="4" y="34" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">id: 32 B</text>
+                <text x="4" y="42" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">len: u32</text>
+                <text x="4" y="50" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">rep: 3 B</text>
+                <text x="4" y="58" font-family="var(--font-mono)" font-size="6" fill="rgba(255,255,255,0.7)">off: u32</text>
+              </g>
+            ))}
+            <text x="180" y="80" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">≈ 47 B per drop</text>
+          </g>
+
+          <rect x="50" y="206" width="380" height="160" rx="4" fill="url(#ds-window)" stroke="var(--color-thermocline)" stroke-width="0.5" />
+          <rect x="50" y="206" width="380" height="160" rx="4" fill="url(#ds-window-stripes)" />
+          <text x="60" y="224" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">§3.4 SOLID WINDOWS (CODEC OUTPUT)</text>
+          <text x="60" y="242" font-family="var(--font-sans)" font-size="10" fill="rgba(255,255,255,0.85)">consecutive drops compressed as one stream (per §20.1)</text>
+
+          <g transform="translate(60, 252)">
+            <rect width="170" height="100" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" stroke-dasharray="2 2" />
+            <text x="85" y="16" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">SOLID WINDOW 0</text>
+            <text x="85" y="32" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">codec: lz4</text>
+            <text x="85" y="56" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="rgba(255,255,255,0.7)">drops 0, 1, 2</text>
+            <text x="85" y="74" text-anchor="middle" font-family="var(--font-sans)" font-size="7" fill="rgba(255,255,255,0.5)">decompressed once,</text>
+            <text x="85" y="84" text-anchor="middle" font-family="var(--font-sans)" font-size="7" fill="rgba(255,255,255,0.5)">indexed by offset</text>
+          </g>
+
+          <g transform="translate(250, 252)">
+            <rect width="170" height="100" rx="3" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="0.5" stroke-dasharray="2 2" />
+            <text x="85" y="16" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.85)">SOLID WINDOW 1</text>
+            <text x="85" y="32" text-anchor="middle" font-family="var(--font-mono)" font-size="8" fill="white">codec: store</text>
+            <text x="85" y="56" text-anchor="middle" font-family="var(--font-sans)" font-size="8" fill="rgba(255,255,255,0.7)">drops 3, 4</text>
+            <text x="85" y="74" text-anchor="middle" font-family="var(--font-sans)" font-size="7" fill="rgba(255,255,255,0.5)">no compression;</text>
+            <text x="85" y="84" text-anchor="middle" font-family="var(--font-sans)" font-size="7" fill="rgba(255,255,255,0.5)">just concatenated</text>
+          </g>
+
+          <rect x="50" y="376" width="380" height="56" rx="4" fill="url(#ds-shard)" stroke="var(--color-amber)" stroke-width="0.5" opacity="0.85" />
+          <text x="60" y="394" font-family="var(--font-mono)" font-size="9" fill="white" letter-spacing="2">§3.5 EC SHARDS (OPTIONAL)</text>
+          <text x="60" y="414" font-family="var(--font-mono)" font-size="8" fill="rgba(255,255,255,0.85)">k+m Reed-Solomon over GF(2^8) — only fetched when &lt; k data shards available</text>
+          <text x="60" y="426" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">availability insurance, not integrity (BLAKE3 verifies integrity)</text>
+        </svg>
+        <figcaption class="mt-3 text-center text-xs text-[var(--lm-text-3)]">
+          A slab is header + drop records + solid windows + optional EC shards. Total: 4–64 MiB.
+        </figcaption>
+      </figure>
+
+      <div class="mt-8 lm-prose">
+        <h2>§3.1 — Slab format</h2>
+        <p>
+          A slab is a contiguous byte object in the drop store. It is the unit of locator
+          addressing for Layer 1. Slabs MUST be between 4 MiB and 64 MiB inclusive unless the
+          manifest's parameters section overrides. Slabs MUST NOT span locator entries — one slab
+          maps to one primary locator plus optional mirror entries.
+        </p>
+
+        <h2>§3.2 — SlabHeader</h2>
+        <p>
+          The slab header is a fixed-size prefix at offset 0. Layout (every field exact-width):
+        </p>
+        <table class="lm-byte-table">
+          <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>magic</code></td><td>4 bytes</td><td class="meaning"><code>LIM1</code> (0x4C 0x49 0x4D 0x31)</td></tr>
+            <tr><td><code>format_version</code></td><td>u16 LE</td><td class="meaning">bump-incompatible layout changes</td></tr>
+            <tr><td><code>slab_id</code></td><td>SlabId (40 B)</td><td class="meaning">§2.2 — ordinal + content hash</td></tr>
+            <tr><td><code>total_length</code></td><td>u64 LE</td><td class="meaning">bytes including header</td></tr>
+            <tr><td><code>ec_descriptor</code></td><td>u8</td><td class="meaning">0 = no EC; 1..N = EC id; 255 = extended (post-v1)</td></tr>
+            <tr><td><code>crypto_hint</code></td><td>u8</td><td class="meaning">0 = plaintext; N = AEAD id (key lives in manifest §5.5)</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§3.3 — Drop records</h2>
+        <p>Each drop within a slab has a <code>DropRecord</code> describing where its bytes live:</p>
+        <table class="lm-byte-table">
+          <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>drop_id</code></td><td>DropId (32 B)</td><td class="meaning">§1.1</td></tr>
+            <tr><td><code>plaintext_len</code></td><td>u32 LE</td><td class="meaning">after codec/AEAD inverse; reader sizes destination buffer</td></tr>
+            <tr><td><code>representation</code></td><td>3 bytes</td><td class="meaning">§2.2 (codec, aead, ec); 0 = none allowed for plaintext</td></tr>
+            <tr><td><code>solid_window_index</code></td><td>u8</td><td class="meaning">which window contains this drop's bytes</td></tr>
+            <tr><td><code>offset_in_window</code></td><td>u32 LE</td><td class="meaning">byte offset within the decompressed solid window</td></tr>
+            <tr><td><code>len_in_window</code></td><td>u32 LE</td><td class="meaning">byte length within the decompressed solid window</td></tr>
+          </tbody>
+        </table>
+
+        <h2>§3.4 — Solid windows</h2>
+        <p>
+          Per <a href="/spec/manifest/">§20.1</a>: per-slab solid windows only (cross-slab class
+          groups deferred to <code>solid-blocks-v2</code> feature flag). When
+          <code>codec = 0</code> (store), the window's bytes are the literal concatenation of drop
+          plaintexts, no framing. When <code>codec != 0</code>, the window is compressed; readers
+          decompress once per window and index by <code>(offset_in_window, len_in_window)</code>.
+        </p>
+
+        <h2>§3.5 — EC shards (optional)</h2>
+        <p>
+          When <code>ec_descriptor != 0</code> and <code>!= 255</code>, the slab's last
+          <code>m</code> blocks of size <code>ceil(|payload| / k)</code> are Reed-Solomon parity
+          shards (<code>k+m</code> total). See <a href="/spec/manifest/">§16</a> for the
+          exact shard field layout and reconstruction procedure.
+        </p>
+      </div>
+
+      <div class="mt-16 flex justify-between gap-6">
+        <a href="/spec/identity/" class="lm-card lm-card-hover group p-5 flex-1">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">← Identity (§1)</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Identity</h3>
+        </a>
+        <a href="/spec/metadata/" class="lm-card lm-card-hover group p-5 flex-1 text-right">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">Next →</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-sm font-semibold group-hover:text-[var(--lm-accent)]">Metadata (§4)</h3>
+        </a>
+      </div>
+    </div>
+  </section>

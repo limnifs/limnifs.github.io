@@ -27,6 +27,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Format', href: '/format/' },
   { label: 'Scenarios', href: '/scenarios/' },
+  { label: 'Spec', href: '/spec/' },
   { label: 'Docs', href: '/docs/' },
   { label: 'Adapters', href: '/adapters/' },
   { label: 'Blog', href: '/blog/' },

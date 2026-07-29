@@ -1,0 +1,343 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "LimniFS Format Specification — v0.1"
+description: "The authoritative specification for the .lim wire format: a content-addressed, compressed, immutable filesystem image format. Layered, Merkle-rooted, network-native."
+---
+
+import SpecNav from '../../components/SpecNav.astro';
+import LayerCake from '../../components/LayerCake.astro';
+
+<SpecNav current="index" />
+
+<section class="pt-12 pb-8">
+  <div class="mx-auto max-w-3xl px-6">
+
+    <p class="lm-eyebrow lm-animate-rise">specification · v0.1 · draft</p>
+
+    <h1 class="lm-animate-rise lm-delay-1 mt-3">LimniFS Format<br /><span class="lm-text-gradient italic">Specification.</span></h1>
+
+    <div class="mt-8 lm-card p-6 text-sm leading-relaxed">
+      <div class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">spec version:</span> <strong>0.1</strong></div>
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">file extension:</span> <strong><code>.lim</code></strong></div>
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">wire format:</span> <strong>custom binary (owned)</strong></div>
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">status:</span> <strong>draft — self-sufficient</strong></div>
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">identity:</span> <strong><code>DropId = BLAKE3(plaintext)</code></strong></div>
+        <div><span class="text-[var(--lm-text-3)] font-[var(--lm-mono)]">license:</span> <strong>Apache-2.0 OR MIT</strong></div>
+      </div>
+    </div>
+
+    {/* Introduction */}
+    <h2 class="mt-16">1. Introduction</h2>
+
+    <p>
+      LimniFS (<em>λιμνη</em>, Greek "lake") is a content-addressed, compressed, immutable
+      filesystem image format. A <code>.lim</code> image is a <em>file</em> (or a set of objects)
+      that lives on a host filesystem, object store, or content-addressed network — never directly
+      on a block device. It adds everything a block filesystem cannot: content addressing, staged
+      compression, authenticated encryption, erasure coding, first-class deltas, and
+      locator-agnostic distribution.
+    </p>
+
+    <p>
+      The format is designed for five workloads — software packaging, CI/build artifact
+      distribution, container-adjacent images, archival/compliance, and IPFS/decentralized
+      distribution — without optimizing for any single one at the expense of the others. The
+      same <code>.lim</code> image serves all five; the format doesn't pick a winner.
+    </p>
+
+    <p>LimniFS addresses these challenges:</p>
+
+    <ul>
+      <li><strong>Content-addressed identity</strong> — <code>DropId = BLAKE3(plaintext)</code>; codec, encryption, and erasure coding are representations, never identity. Dedup survives re-encryption, re-compression, re-encoding.</li>
+      <li><strong>Layered format</strong> — three independently versioned layers (drop store, metadata, manifest); each byte-addressable; each independently parsed.</li>
+      <li><strong>Staged compression</strong> — write fast with LZ4 (epilimnion); deepen in the background with zstd, lzma, or brotli per class (hypolimnion). Identity never changes.</li>
+      <li><strong>First-class deltas</strong> — a delta is a normal image with a <code>base_root</code>. Stack as overlays; flatten for metadata-only compaction; turnover for full repack.</li>
+      <li><strong>Locator-agnostic distribution</strong> — slabs behind <code>file:</code>, <code>http:</code>, <code>s3:</code>, <code>ipfs:</code>, or <code>limni-p2p:</code>. Mirror racing fetches in parallel.</li>
+      <li><strong>Spec-first, custom wire format</strong> — no FlatBuffers, no Avro, no Cap'n Proto. The spec IS the wire format. Multiple implementations (Rust, Python, Ruby, TypeScript) are writeable from spec alone.</li>
+    </ul>
+
+    {/* Scope */}
+    <h2 class="mt-16">2. Scope</h2>
+
+    <p>
+      This specification defines the wire format of <code>.lim</code> images — the on-disk
+      structure of the drop store (Layer 1), filesystem metadata (Layer 2), and manifest
+      (Layer 3). It defines the semantic types, the registry formats, the versioning policy,
+      and the conformance model.
+    </p>
+
+    <p>This specification does <strong>NOT</strong> define:</p>
+
+    <ul>
+      <li><strong>Reader behavior</strong> (component 03) — how a reader implements the read path, caching, or streaming.</li>
+      <li><strong>Writer behavior</strong> (component 04) — how a writer chunks, classifies, packs, or deepens.</li>
+      <li><strong>Crypto implementations</strong> (component 05) — how AEAD, HPKE, or DMS primitives are implemented in code.</li>
+      <li><strong>Conformance test content</strong> (component 02) — the specific test vectors that verify conformance.</li>
+      <li><strong>CLI UX</strong> (component 10) — the <code>limni</code> command-line interface.</li>
+      <li><strong>FUSE / kernel mount</strong> (component 11) — how images are mounted as read-only filesystems.</li>
+    </ul>
+
+    <p>
+      Where this specification and any implementation diverge, <strong>this specification is
+      correct</strong>. Where this specification and <code>00-architecture</code> (in
+      <code>limnifs/limnifs</code>) diverge, <code>00-architecture</code> wins for interface
+      contracts; this specification wins for wire bytes.
+    </p>
+
+    {/* Terms and definitions */}
+    <h2 class="mt-16">3. Terms and definitions</h2>
+
+    <p>For the purposes of this document, the following terms and definitions apply.</p>
+
+    <dl class="mt-6 space-y-4">
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">drop</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Content-addressed chunk; the atom of storage and the unit of identity. Named by <code>DropId = BLAKE3(plaintext)</code>.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">slab</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Contiguous byte object (4–64 MiB target) holding many drops. Slab packing is the Taobao TFS lesson: small drops never map to scattered storage.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">slice</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Unit of user content presented to the writer pipeline (file or file fragment).</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">manifest</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">The small, signed head of a <code>.lim</code> image: versions, feature flags, slab index, crypto params, Merkle root. The <code>ManifestRoot</code> is the image's identity.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">representation</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">The stored form of a drop's bytes: codec, AEAD, erasure coding, locator placement. Representations never affect identity.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">epilimnion</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Hot tier: freshly written, fast codec (LZ4/store), unconsolidated slabs.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">metalimnion</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Transition tier: drops being re-encoded by a background compactor. The thermocline is the moving boundary.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">hypolimnion</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Cold tier: deep-compressed (zstd/lzma/brotli per class), consolidated slabs.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">turnover</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Derivation that mixes layers: flatten, defragment, re-encode, garbage-collect. Produces a standalone image.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">meromictic</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">An overlay chain that is never flattened. Valid long-term state; readers MUST NOT require flattening.</dd>
+      </div>
+    </dl>
+
+    {/* Principles */}
+    <h2 class="mt-16">4. Principles and requirements</h2>
+
+    <h3 class="mt-8">4.1 Purpose</h3>
+
+    <p>
+      A <code>.lim</code> image serves as the foundation for consistent, verifiable, efficient
+      distribution of filesystem content. Its primary purpose is to enable:
+    </p>
+
+    <ul>
+      <li><strong>Precise identity</strong> through content-addressed drops and Merkle-rooted manifests</li>
+      <li><strong>Efficient distribution</strong> through HTTP range streaming, locator racing, and delta chains</li>
+      <li><strong>Long-term durability</strong> through erasure coding, DMS escrow, and deep compression</li>
+      <li><strong>Multi-language implementation</strong> through a spec-first, custom wire format with no external serialization dependency</li>
+    </ul>
+
+    <h3 class="mt-8">4.2 Principles</h3>
+
+    <p>LimniFS follows these fundamental design principles:</p>
+
+    <dl class="mt-4 space-y-4">
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Identity and representation separation</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Identity (<code>DropId = BLAKE3(plaintext)</code>) is separate from representation (codec, AEAD, EC, locator). These concerns must be separable for dedup, deepening, and re-encryption to compose.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Three-layer encapsulation</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Drop store, metadata, and manifest are independently versioned and independently parsed. No layer reaches into another's bytes.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Open/closed via registries</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Every variation point (AEAD, codec, locator, classifier, feature flag) is a registry row, not a <code>match</code> arm. Adding an algorithm = adding a row + regenerating bindings. No consumer code changes.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Spec-first, custom wire format</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">The specification is the wire format. No external IDL (FlatBuffers, Avro, Cap'n Proto). Implementations derive from the spec; the Python reference reader is the spec-sufficiency oracle.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Determinism</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">Same input tree + same parameters ⇒ byte-identical <code>.lim</code> image. Reproducible builds are structural, not coincidental.</dd>
+      </div>
+      <div>
+        <dt class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]">Immutability</dt>
+        <dd class="mt-1 text-[var(--lm-text-2)]">A <code>.lim</code> image never changes. All mutation is derivation (delta, flatten, turnover). Each derivation is a new image with a new <code>ManifestRoot</code>.</dd>
+      </div>
+    </dl>
+
+    <h3 class="mt-8">4.3 Runtime requirements</h3>
+
+    <p>A LimniFS-conformant reader runtime is responsible for:</p>
+
+    <ul>
+      <li>Parsing the manifest and verifying the Merkle root against the metadata hash and section hashes</li>
+      <li>Resolving two-level addressing: slice → drop → (slab, offset, len, representation)</li>
+      <li>Verifying <code>BLAKE3(decoded_plaintext) == DropId</code> after all representation inversions (codec⁻¹ ∘ AEAD open ∘ EC repair)</li>
+      <li>Handling unknown feature flags per §18 (required-unknown ⇒ reject; optional-unknown ⇒ ignore)</li>
+      <li>Handling per-layer version numbers per §17 (forward compatible; backward explicit-reject)</li>
+    </ul>
+
+    {/* Architecture */}
+    <h2 class="mt-16">5. Architecture</h2>
+
+    <p>
+      A <code>.lim</code> image is structured like a body of water: the manifest floats on the
+      surface — small, signed, identity. The metadata extends through the thermocline — a
+      deterministic Merkle B-tree whose nodes are content-addressed. The drop store lies below
+      the thermocline — cold, dense, packed slabs.
+    </p>
+
+    <div class="my-10">
+      <LayerCake />
+    </div>
+
+    <p>
+      Each layer is independently versioned (per-section version bytes, not per-record vtables).
+      Each layer is independently parsed (no layer reaches into another's bytes). Each layer is
+      independently addressable (HTTP range fetches the section you need). The manifest may live
+      detached from the drop store — cloud assembly and IPFS pinning become the same operation
+      as local mounting.
+    </p>
+
+    {/* How to read */}
+    <h2 class="mt-16">6. How to read this specification</h2>
+
+    <p>
+      The spec is <strong>onion-layered</strong>: read at the depth you need.
+    </p>
+
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 0 — Orientation</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">This page. Read to understand what LimniFS is and what it covers.</p>
+      </div>
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 1 — Concepts</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Identity model. Read to understand the design.</p>
+      </div>
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 2 — Wire format</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Drop store, metadata, manifest. Read to navigate a <code>.lim</code> file.</p>
+      </div>
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 4 — Algorithms</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Addressing, overlays, derivations. Read to implement a reader.</p>
+      </div>
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 5 — Conformance</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Vector classes, test format, oracle contract. Read to run conformance.</p>
+      </div>
+      <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 6 — Reference</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Registries, crypto/EC refs, versioning, decisions, appendices.</p>
+      </div>
+    </div>
+
+    {/* File map */}
+    <h2 class="mt-16">7. File map</h2>
+
+    <p>The spec section pages below mirror the multi-file structure in <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>. Pages marked with an external-link icon link to the spec repo directly.</p>
+
+  </div>
+</section>
+
+{/* TOC grid — from the old index.astro, with README self-link removed */}
+<section class="mx-auto max-w-5xl px-6 pb-12">
+  {/* Layer 1 — Concepts */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 1 — Concepts</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Read this to understand the design.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/identity/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Identity & invariants</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">DropId = BLAKE3(plaintext); representation plane; determinism.</p>
+      </a>
+    </div>
+  </div>
+
+  {/* Layer 2 — Wire format */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 2 — Wire format</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Section-level structure of a .lim file.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/drop-store/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Drop store</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Slabs (4–64 MiB), drop records, solid windows, Reed-Solomon shards.</p>
+      </a>
+      <a href="/spec/metadata/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Metadata</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Inodes, deterministic Merkle B-tree directory, xattrs, slice maps.</p>
+      </a>
+      <a href="/spec/manifest/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Manifest</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">16-byte header, nine sections, Merkle root construction.</p>
+      </a>
+    </div>
+  </div>
+
+  {/* Layer 6 — Reference */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 6 — Reference</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Lookup material.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/registries/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Registries</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">AEAD, codec, locator, classifier, feature flags. OCP backbone.</p>
+      </a>
+      <a href="https://github.com/limnifs/spec/blob/main/crypto/15-crypto.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Crypto ↗</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Image key, AEAD application, signatures.</p>
+      </a>
+      <a href="https://github.com/limnifs/spec/blob/main/crypto/16-ec.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Erasure coding ↗</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Reed-Solomon layout, reconstruction trigger.</p>
+      </a>
+      <a href="https://github.com/limnifs/spec/blob/main/versioning/17-versioning.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Versioning ↗</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Per-layer versions, compatibility rules.</p>
+      </a>
+      <a href="https://github.com/limnifs/spec/blob/main/decisions/20-resolved.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Decisions ↗</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Solid blocks, rename semantics (resolved in v0.1).</p>
+      </a>
+      <a href="https://github.com/limnifs/spec/blob/main/conformance/19-conformance.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Conformance ↗</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Ten vector classes; Python reference reader as oracle.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+{/* CTA */}
+<section class="mx-auto max-w-3xl px-6 py-16">
+  <div class="lm-card p-6" style="background: color-mix(in srgb, var(--color-current) 8%, var(--lm-card)); border-color: color-mix(in srgb, var(--color-current) 25%, var(--lm-card-border));">
+    <p class="lm-eyebrow mb-2">.source-of-truth</p>
+    <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The authoritative multi-file spec lives at
+      <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>.
+      This page renders it. When they diverge, the spec repo wins.
+    </p>
+  </div>
+</section>

@@ -12,11 +12,6 @@
     aria-label="Three-layer LimniFS architecture diagram"
   >
     <defs>
-      <linearGradient id="lm-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#fdfaef" />
-        <stop offset="100%" stop-color="#f0b883" stop-opacity="0.6" />
-      </linearGradient>
-
       <linearGradient id="lm-epilimnion" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#f0b883" />
         <stop offset="100%" stop-color="#d38370" />
@@ -49,13 +44,7 @@
       </filter>
     </defs>
 
-    <!-- Sky / paper -->
-    <rect x="0" y="0" width="480" height="80" fill="url(#lm-sky)" />
-
-    <!-- Sun -->
-    <circle cx="420" cy="50" r="14" fill="#f0b883" opacity="0.5" filter="url(#lm-glow)" />
-
-    <!-- Layer 3: MANIFEST (top of water) -->
+    <!-- Layer 3: MANIFEST (the surface — warm sun-lit water) -->
     <g>
       <rect x="40" y="80" width="400" height="100" fill="url(#lm-epilimnion)" rx="4" />
       <rect x="40" y="80" width="400" height="100" fill="url(#lm-waves)" rx="4" />
@@ -72,14 +61,11 @@
       <text x="60" y="172" font-family="var(--font-sans)" font-size="11" fill="rgba(255,255,255,0.78)">
         params · EC params · DMS · delta · history · Merkle root
       </text>
-
-      <!-- Sun reflection on manifest layer -->
-      <line x1="420" y1="100" x2="420" y2="170" stroke="rgba(255,255,255,0.4)" stroke-width="1" stroke-dasharray="2 3" />
     </g>
 
     <!-- Thermocline line -->
     <line x1="40" y1="180" x2="440" y2="180" stroke="rgba(255,255,255,0.3)" stroke-width="0.5" stroke-dasharray="4 4" />
-    <text x="444" y="184" font-family="var(--font-mono)" font-size="9" fill="rgba(255,255,255,0.5)">
+    <text x="444" y="184" font-family="var(--font-mono)" font-size="9" fill="var(--lm-text-3)">
       thermocline
     </text>
 

@@ -1,0 +1,189 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "Comparison — LimniFS Spec"
+description: "How LimniFS compares to DwarFS, SquashFS, EROFS, composefs, OCI, casync, borg/restic, git, IPFS/UnixFS, Taobao TFS, ZFS/btrfs, plus research formats (CDMT, Prolly Trees, SolFS, HydraFS)."
+---
+
+import SpecNav from '../../components/SpecNav.astro';
+
+<SpecNav current="comparison" />
+
+<section class="pt-12 pb-24">
+  <div class="mx-auto max-w-4xl px-6">
+
+    <p class="lm-eyebrow">.spec · comparison</p>
+    <h1 class="mt-3">Comparison with<br /><span class="lm-text-gradient italic">extant formats.</span></h1>
+    <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
+      How LimniFS differs from what already exists, and precisely which ideas are taken from where.
+      Two axes matter: (1) LimniFS is an <strong class="text-[var(--lm-text-1)]">image-format VFS</strong>
+      — images live on filesystems/object stores, not on block devices; (2) LimniFS treats compression,
+      encryption, redundancy, and distribution as <strong class="text-[var(--lm-text-1)]">representations
+      over a content-addressed identity plane</strong>, not as baked-in layout.
+    </p>
+
+    {/* Classification grid */}
+    <h2 class="mt-12">Classification</h2>
+
+    <div class="lm-card overflow-x-auto p-6 my-6">
+      <pre class="m-0 p-0 border-0 rounded-none bg-transparent text-xs leading-relaxed" set:html={`                 mutable, on block device        immutable image, on any byte store
+                 ──────────────────────────      ──────────────────────────────────
+local            ext4, XFS, APFS, ZFS, btrfs     SquashFS, EROFS, DwarFS, LimniFS
+distributed      Ceph, GlusterFS, Taobao TFS*    OCI layers, IPFS/UnixFS, casync
+                                                  composefs (hybrid: EROFS + CAS store)
+
+* Taobao TFS is a distributed service with its own block layer — included
+  because its slab-packing idea is adopted, but it is not an image format.`} />
+    </div>
+
+    <p>
+      LimniFS competes in the bottom-right quadrant and borrows selectively from the others. It is
+      <em>not</em> a POSIX read-write filesystem, not a block allocator, not a cluster service.
+    </p>
+
+    {/* Feature matrix */}
+    <h2 class="mt-12">Feature matrix</h2>
+
+    <div class="lm-card overflow-x-auto p-6 my-6">
+      <table class="lm-byte-table" style="min-width: 800px;">
+        <thead>
+          <tr>
+            <th></th>
+            <th>dedup</th>
+            <th>per-class<br />compression</th>
+            <th>staged<br />compression</th>
+            <th>deltas /<br />overlays</th>
+            <th>AEAD<br />crypto</th>
+            <th>signatures</th>
+            <th>erasure<br />coding</th>
+            <th>streaming<br />/ HTTP</th>
+            <th>spec indep.<br />of impl</th>
+            <th>license</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="background: color-mix(in srgb, var(--lm-accent) 8%, transparent);">
+            <td><strong>LimniFS</strong></td>
+            <td>✓ BLAKE3(pt)</td>
+            <td>✓ registry</td>
+            <td>✓ tiers</td>
+            <td>✓ 3 merge tiers</td>
+            <td>✓ registry</td>
+            <td>✓ sigstore</td>
+            <td>✓ per-slab RS</td>
+            <td>✓ locator reg.</td>
+            <td>✓ spec-first</td>
+            <td>Apache/MIT</td>
+          </tr>
+          <tr><td>DwarFS</td><td>✓</td><td>✓ categories</td><td>✗ build-time</td><td>✗ history</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✗ impl-is-spec</td><td>GPL-3</td></tr>
+          <tr><td>SquashFS</td><td>✗</td><td>✗ one codec</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>~ kernel docs</td><td>tools GPL</td></tr>
+          <tr><td>EROFS</td><td>✗</td><td>~ per-file</td><td>✗</td><td>✗</td><td>✗</td><td>~ fs-verity</td><td>✗</td><td>✗</td><td>~ kernel UAPI</td><td>GPL-2</td></tr>
+          <tr><td>composefs</td><td>✓ CAS</td><td>✗</td><td>✗</td><td>✗ overlayfs</td><td>✗</td><td>~ fs-verity</td><td>✗</td><td>~ ostree</td><td>~</td><td>GPL-2</td></tr>
+          <tr><td>OCI layers</td><td>~ layer-level</td><td>✗ tar+gzip</td><td>✗</td><td>~ ordered</td><td>✗</td><td>~ cosign</td><td>✗</td><td>✓ registry</td><td>✓ spec</td><td>Apache</td></tr>
+          <tr><td>casync</td><td>✓ chunks</td><td>✗ one codec</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✓ HTTP</td><td>~ blog+impl</td><td>LGPL</td></tr>
+          <tr><td>borg/restic</td><td>✓</td><td>✗</td><td>✗</td><td>~ snapshots</td><td>✓</td><td>✗</td><td>✗</td><td>~ repo proto</td><td>~</td><td>BSD/GPL</td></tr>
+          <tr><td>git</td><td>✓</td><td>✗ zlib</td><td>✗</td><td>✓ packs/deltas</td><td>✗</td><td>~ commit sigs</td><td>✗</td><td>✓ smart HTTP</td><td>✓ docs+impl</td><td>GPL-2</td></tr>
+          <tr><td>IPFS/UnixFS</td><td>✓ per-block</td><td>✗</td><td>✗</td><td>~ DAG</td><td>✗</td><td>✗</td><td>✗ replication</td><td>✓ gateways</td><td>✓ spec</td><td>Apache/MIT</td></tr>
+          <tr><td>Taobao TFS</td><td>n/a service</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>✓ replication</td><td>✓</td><td>✗</td><td>GPL-2</td></tr>
+          <tr><td>ZFS/btrfs</td><td>✓ (ZFS)</td><td>✗ one codec</td><td>✗</td><td>snapshots</td><td>~ ZFS native</td><td>✗</td><td>✓ raidz</td><td>✗</td><td>✗</td><td>CDDL/GPL</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    {/* System-by-system */}
+    <h2 class="mt-12">System-by-system: what we take, what we reject</h2>
+
+    <div class="mt-6 space-y-6 lm-prose">
+      <div>
+        <h3>DwarFS / dwarfs-t (closest relative)</h3>
+        <p><strong>Take:</strong> per-class compression via heuristics, fragment packing, strong dedup, fast random access. <strong>Reject:</strong> build-time-only compression decisions (LimniFS deepens in the background); implementation-as-spec monolith (LimniFS is spec-first with two readers); GPL-3; no crypto/signatures; no deltas or locators. dwarfs-t already proved the C++ stack can be modernized (folly/thrift removal) — LimniFS carries that instinct into a Rust rewrite with a stable format boundary.</p>
+      </div>
+      <div>
+        <h3>SquashFS</h3>
+        <p><strong>Take:</strong> simplicity, ubiquity, kernel mountability. <strong>Reject:</strong> one codec per image, no dedup, no distribution story. SquashFS is the baseline LimniFS must beat on ratio (trivial) and on mount convenience (the FUSE + composefs paths exist for this).</p>
+      </div>
+      <div>
+        <h3>EROFS</h3>
+        <p><strong>Take:</strong> kernel-native read performance, per-file compression choice. <strong>Reject:</strong> kernel-coupled metadata evolution, no identity plane (fs-verity is external), no crypto/deltas. LimniFS's composefs-style path borrows EROFS <em>as a component</em> rather than competing with it.</p>
+      </div>
+      <div>
+        <h3>composefs</h3>
+        <p><strong>Take:</strong> the split of metadata (EROFS) from a content-addressed object store; kernel-verified mounting. <strong>Reject:</strong> no compression pipeline of its own, no delta semantics, no crypto in the store, Linux-only. LimniFS generalizes the same idea to be locator-agnostic and distribution-native.</p>
+      </div>
+      <div>
+        <h3>OCI images</h3>
+        <p><strong>Take:</strong> registry UX, content-addressed blobs, cosign-style signing (sigstore). <strong>Reject:</strong> tar-layer granularity (ordered, poor dedup, whole-layer pull for one file). LimniFS deltas + range streaming are the direct answer to OCI's two worst properties.</p>
+      </div>
+      <div>
+        <h3>casync</h3>
+        <p><strong>Take:</strong> chunk store + index separation, HTTP chunk serving. <strong>Reject:</strong> single codec, no fs-metadata sophistication, no crypto. LimniFS's slab index is casync's .caibx idea with an identity plane and a real VFS on top.</p>
+      </div>
+      <div>
+        <h3>borg / restic</h3>
+        <p><strong>Take:</strong> authenticated encryption done right (they are the proof the audience wants it). <strong>Reject:</strong> backup-repo semantics (mutable stores, lock files), not mountable-first, no staged compression.</p>
+      </div>
+      <div>
+        <h3>git</h3>
+        <p><strong>Take:</strong> delta chains, DAG versioning, content addressing as identity. <strong>Reject:</strong> per-object granularity at storage, zlib-only, no range streaming.</p>
+      </div>
+      <div>
+        <h3>IPFS / UnixFS</h3>
+        <p><strong>Take:</strong> multihash identity (LimniFS DropIds are multihash-compatible), CAR transport, DAG pinning. <strong>Reject:</strong> per-block object overhead (LimniFS batches into slabs — the Taobao TFS lesson applied to IPFS-scale distribution).</p>
+      </div>
+      <div>
+        <h3>Taobao TFS</h3>
+        <p><strong>Take:</strong> slab packing of small files into large objects with two-level addressing — the single most important storage-layout idea outside DwarFS. <strong>Reject:</strong> master-server service architecture; LimniFS is a format, not a cluster.</p>
+      </div>
+      <div>
+        <h3>ZFS / btrfs (contrast class)</h3>
+        <p><strong>Take:</strong> checksumming everything, snapshots as first-class derivations (LimniFS deltas are the immutable-image analog). <strong>Reject:</strong> block-device coupling, mutable-state complexity — LimniFS deliberately has no volume layer.</p>
+      </div>
+    </div>
+
+    {/* Research formats */}
+    <h2 class="mt-12">Research formats</h2>
+    <p class="mt-4">Academic and experimental formats investigated during the LimniFS wire-format research (2024–2026):</p>
+
+    <div class="mt-6 space-y-4 lm-prose">
+      <div>
+        <h3>Content-Defined Merkle Trees (CDMT)</h3>
+        <p>Nakamura et al. 2021. Combines content-defined chunking with Merkle trees for efficient, deduplication-friendly container delivery. Solves the chunk-shift problem; 40% network savings vs. conventional Merkle trees. <strong>LimniFS takes:</strong> the principle that chunk-stable Merkle boundaries compose with delta chains. <strong>Applied as:</strong> deterministic Merkle B-tree for the directory (per pivot decision D2).</p>
+      </div>
+      <div>
+        <h3>Prolly Trees (Dolt)</h3>
+        <p>Probabilistic B-trees built by recursively applying content-defined chunking. Production at Dolt (SQL database with Git-like versioning). <strong>LimniFS takes:</strong> content-addressed structural sharing, multihash-compatible node hashes. <strong>Differs:</strong> LimniFS uses deterministic splits (not probabilistic CDC) for §1.4 determinism compliance.</p>
+      </div>
+      <div>
+        <h3>SolFS (USENIX ATC '25)</h3>
+        <p>Operation-log versioning filesystem for mobile cloud backup. Hash-free dedup. <strong>LimniFS takes:</strong> validates that "replay until squeezed" (overlay → flatten → turnover) is a viable production model. <strong>Differs:</strong> LimniFS uses hash-based identity (required for distribution); SolFS avoids hashing for mobile CPU efficiency.</p>
+      </div>
+      <div>
+        <h3>HydraFS (FAST '10)</h3>
+        <p>High-throughput CAS filesystem for the HYDRAstor content-addressable storage system. <strong>LimniFS takes:</strong> CAS as a first-class paradigm; two-level addressing (slice → drop → slab extent). <strong>Differs:</strong> HydraFS is a service with its own block layer; LimniFS is an image format.</p>
+      </div>
+      <div>
+        <h3>Lite2 / Lite3 (2024–2025)</h3>
+        <p>Schemaless zero-copy serialization format. <strong>LimniFS takes:</strong> validates schemaless + zero-copy as a viable combination. <strong>Differs:</strong> LimniFS is schema-driven (spec-first) with byte-addressability — the spec IS the schema.</p>
+      </div>
+    </div>
+
+    {/* Five differentiators */}
+    <h2 class="mt-12">The five differentiators (why LimniFS exists at all)</h2>
+    <ol class="mt-6 space-y-4 lm-prose list-decimal pl-6">
+      <li><strong class="text-[var(--lm-text-1)]">Identity/representation partition.</strong> No extant image format separates "what the bytes are" from "how they are stored" this strictly. It is what makes every other differentiator composable.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Staged compression.</strong> DwarFS-class ratios with tar-class write latency. Nobody else re-compresses in the background while keeping identity stable.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Metadata-only flatten.</strong> Folding a delta chain costs O(metadata) with zero data movement. OCI, git, and DwarFS all move bytes to merge.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Crypto/redundancy/DMS in the format.</strong> AEAD registry, per-recipient HPKE, per-slab RS, dead man's switch — as registry-gated representations, not bolt-ons. borg/restic prove demand; no mountable image format has it.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Locator-agnostic distribution.</strong> The same image mounts from a file, an HTTP static host, S3, or IPFS with mirror racing — streaming-native, no full download, lying mirrors detected by construction.</li>
+    </ol>
+
+    {/* Honest weaknesses */}
+    <h2 class="mt-12">Honest weaknesses (what others do better)</h2>
+    <ul class="mt-6 space-y-3 lm-prose list-disc pl-6">
+      <li><strong class="text-[var(--lm-text-1)]">Kernel-native random read:</strong> EROFS beats any FUSE path; our composefs path closes most of the gap on Linux only.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Ecosystem/tooling:</strong> SquashFS and OCI are everywhere; LimniFS starts with one CLI and one consumer (tebako).</li>
+      <li><strong class="text-[var(--lm-text-1)]">Mutable workloads:</strong> anyone needing read-write needs ZFS/btrfs/ext4, full stop. LimniFS will never serve them — that is positioning, not a bug.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Maturity of threat model:</strong> borg/restic have years of adversarial review; LimniFS's crypto is new and must earn trust via the conformance/fuzz program and external audit before Phase 2 ships encrypted images broadly.</li>
+    </ul>
+
+  </div>
+</section>

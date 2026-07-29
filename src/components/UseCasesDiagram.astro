@@ -1,0 +1,48 @@
+---
+// UseCasesDiagram — five scenarios arranged around a central .lim icon.
+---
+
+<svg viewBox="0 0 480 360" class="w-full h-auto" role="img" aria-label="Five LimniFS use cases around a central .lim image">
+  <defs>
+    <linearGradient id="uc-center" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0b883" />
+      <stop offset="50%" stop-color="#84b6c4" />
+      <stop offset="100%" stop-color="#062430" />
+    </linearGradient>
+    <radialGradient id="uc-glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#f0b883" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#f0b883" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  {/* Central .lim */}
+  <circle cx="240" cy="180" r="60" fill="url(#uc-glow)" />
+  <g transform="translate(195, 140)">
+    <rect width="90" height="80" rx="8" fill="url(#uc-center)" stroke="var(--lm-accent)" stroke-width="1.5" />
+    <text x="45" y="24" text-anchor="middle" font-family="var(--font-mono)" font-size="12" fill="white" letter-spacing="2">.LIM</text>
+    <line x1="20" y1="32" x2="70" y2="32" stroke="rgba(255,255,255,0.3)" />
+    <text x="45" y="48" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">manifest</text>
+    <text x="45" y="60" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">+ metadata</text>
+    <text x="45" y="72" text-anchor="middle" font-family="var(--font-mono)" font-size="7" fill="rgba(255,255,255,0.7)">+ drops</text>
+  </g>
+
+  {/* Five scenario nodes around the center */}
+  {[
+    { x: 80,  y: 70,  label: 'Packaging',  sub: 'tebako · single-file exe', icon: '📦' },
+    { x: 400, y: 70,  label: 'CI / Builds', sub: 'tiny deltas · HTTP range', icon: '🔄' },
+    { x: 50,  y: 290, label: 'Archival',   sub: 'EC · DMS escrow', icon: '🗄' },
+    { x: 400, y: 290, label: 'IPFS',        sub: 'multihash · CAR · P2P', icon: '🌐' },
+    { x: 240, y: 330, label: 'Containers',  sub: 'composefs · signed', icon: '🐳' },
+  ].map((node) => (
+    <g>
+      {/* Connection line */}
+      <line x1="240" y1="180" x2={node.x + 45} y2={node.y + 20} stroke="var(--lm-divider-strong)" stroke-width="0.5" stroke-dasharray="3 3" />
+      {/* Node */}
+      <g transform={`translate(${node.x}, ${node.y})`}>
+        <rect width="90" height="40" rx="6" fill="var(--lm-card)" stroke="var(--lm-divider)" stroke-width="1" />
+        <text x="45" y="16" text-anchor="middle" font-family="var(--font-display)" font-size="9" fill="var(--lm-text-1)" font-weight="600">{node.label}</text>
+        <text x="45" y="30" text-anchor="middle" font-family="var(--font-mono)" font-size="6" fill="var(--lm-text-3)">{node.sub}</text>
+      </g>
+    </g>
+  ))}
+</svg>

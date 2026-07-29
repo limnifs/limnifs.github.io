@@ -6,6 +6,8 @@ description: "The authoritative specification for the .lim wire format: a conten
 
 import SpecNav from '../../components/SpecNav.astro';
 import LayerCake from '../../components/LayerCake.astro';
+import PositioningDiagram from '../../components/PositioningDiagram.astro';
+import UseCasesDiagram from '../../components/UseCasesDiagram.astro';
 
 <SpecNav current="index" />
 
@@ -215,6 +217,31 @@ import LayerCake from '../../components/LayerCake.astro';
       as local mounting.
     </p>
 
+    <h3 class="mt-10">Where LimniFS sits</h3>
+
+    <div class="my-8">
+      <PositioningDiagram />
+    </div>
+
+    <p>
+      LimniFS competes in the <strong class="text-[var(--lm-text-1)]">immutable image, distributed</strong>
+      quadrant — but it's equally useful locally. The same <code>.lim</code> file that mounts via FUSE
+      on your laptop also streams over HTTP range, pins to IPFS, and serves as a CI delta.
+    </p>
+
+    <h3 class="mt-10">What is it for?</h3>
+
+    <div class="my-8">
+      <UseCasesDiagram />
+    </div>
+
+    <p>
+      One format, five workloads. Each forces a feature into the design — together they make a
+      filesystem image that travels anywhere. See <a href="/scenarios/" class="font-medium text-[var(--lm-accent)]">Scenarios</a>
+      for detailed walkthroughs of each, or <a href="/spec/comparison/" class="font-medium text-[var(--lm-accent)]">Comparison</a>
+      for how LimniFS stacks up against DwarFS, SquashFS, EROFS, OCI, git, IPFS, and research formats.
+    </p>
+
     {/* How to read */}
     <h2 class="mt-16">6. How to read this specification</h2>
 
@@ -236,6 +263,10 @@ import LayerCake from '../../components/LayerCake.astro';
         <p class="mt-1 text-sm text-[var(--lm-text-2)]">Drop store, metadata, manifest. Read to navigate a <code>.lim</code> file.</p>
       </div>
       <div class="lm-card p-4">
+        <p class="lm-eyebrow text-xs">Layer 3 — Bit-level</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Byte offsets, field widths, bit diagrams. Embedded in the wire-format pages.</p>
+      </div>
+      <div class="lm-card p-4">
         <p class="lm-eyebrow text-xs">Layer 4 — Algorithms</p>
         <p class="mt-1 text-sm text-[var(--lm-text-2)]">Addressing, overlays, derivations. Read to implement a reader.</p>
       </div>
@@ -252,13 +283,14 @@ import LayerCake from '../../components/LayerCake.astro';
     {/* File map */}
     <h2 class="mt-16">7. File map</h2>
 
-    <p>The spec section pages below mirror the multi-file structure in <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>. Pages marked with an external-link icon link to the spec repo directly.</p>
+    <p>The spec section pages below mirror the multi-file structure in <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>. All pages are hosted on-site as MDX.</p>
 
   </div>
 </section>
 
-{/* TOC grid — from the old index.astro, with README self-link removed */}
+{/* TOC grid — all layers, all internal links, no external GitHub links */}
 <section class="mx-auto max-w-5xl px-6 pb-12">
+
   {/* Layer 1 — Concepts */}
   <div class="mb-8">
     <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
@@ -295,6 +327,64 @@ import LayerCake from '../../components/LayerCake.astro';
     </div>
   </div>
 
+  {/* Layer 3 — Bit-level */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 3 — Bit-level</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Every fixed-width type, byte by byte.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/drop-store/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Slab header & DropRecord</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Byte offsets and field widths for SlabHeader (§3.2) and DropRecord (§3.3). See the drop-store page's byte tables.</p>
+      </a>
+      <a href="/spec/metadata/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Inode fields</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Byte layout for every inode field (§4.1): number, mode, uid/gid, times, nlink, xattrs, content_handle.</p>
+      </a>
+      <a href="/spec/manifest/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Manifest header & sections</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">16-byte header byte diagram (§5.1), nine section layouts, Merkle root formula (§5.10).</p>
+      </a>
+    </div>
+  </div>
+
+  {/* Layer 4 — Algorithms */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 4 — Algorithms</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Read this to implement a reader/writer.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/addressing/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Two-level addressing</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Slice → drop → slab extent resolution; range-read invariants.</p>
+      </a>
+      <a href="/spec/overlays/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Overlay chains</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Chain resolution, depth limits, cycle detection, meromictic state.</p>
+      </a>
+      <a href="/spec/derivations/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Derivation operations</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Delta, flatten, turnover, deepen — with history append rules.</p>
+      </a>
+    </div>
+  </div>
+
+  {/* Layer 5 — Conformance */}
+  <div class="mb-8">
+    <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
+      <h3 class="text-lg font-semibold">Layer 5 — Conformance</h3>
+      <p class="text-sm text-[var(--lm-text-3)]">Vectors, test format, oracle.</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <a href="/spec/conformance/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Conformance</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Ten vector classes; Python reference reader as spec-sufficiency oracle.</p>
+      </a>
+    </div>
+  </div>
+
   {/* Layer 6 — Reference */}
   <div class="mb-8">
     <div class="flex items-baseline justify-between mb-4 border-b border-[var(--lm-divider)] pb-3">
@@ -306,25 +396,33 @@ import LayerCake from '../../components/LayerCake.astro';
         <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Registries</h4>
         <p class="mt-1 text-xs text-[var(--lm-text-2)]">AEAD, codec, locator, classifier, feature flags. OCP backbone.</p>
       </a>
-      <a href="https://github.com/limnifs/spec/blob/main/crypto/15-crypto.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Crypto ↗</h4>
+      <a href="/spec/crypto/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Cryptography</h4>
         <p class="mt-1 text-xs text-[var(--lm-text-2)]">Image key, AEAD application, signatures.</p>
       </a>
-      <a href="https://github.com/limnifs/spec/blob/main/crypto/16-ec.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Erasure coding ↗</h4>
+      <a href="/spec/erasure-coding/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Erasure coding</h4>
         <p class="mt-1 text-xs text-[var(--lm-text-2)]">Reed-Solomon layout, reconstruction trigger.</p>
       </a>
-      <a href="https://github.com/limnifs/spec/blob/main/versioning/17-versioning.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Versioning ↗</h4>
+      <a href="/spec/versioning/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Versioning policy</h4>
         <p class="mt-1 text-xs text-[var(--lm-text-2)]">Per-layer versions, compatibility rules.</p>
       </a>
-      <a href="https://github.com/limnifs/spec/blob/main/decisions/20-resolved.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Decisions ↗</h4>
-        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Solid blocks, rename semantics (resolved in v0.1).</p>
+      <a href="/spec/unknown-flag/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Unknown-flag policy</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Required-unknown ⇒ reject; optional-unknown ⇒ ignore.</p>
       </a>
-      <a href="https://github.com/limnifs/spec/blob/main/conformance/19-conformance.md" target="_blank" rel="noopener" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Conformance ↗</h4>
-        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Ten vector classes; Python reference reader as oracle.</p>
+      <a href="/spec/resolved/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Resolved decisions</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">Solid blocks (§20.1), rename semantics (§20.2) — resolved in v0.1.</p>
+      </a>
+      <a href="/spec/deferred/" class="lm-card lm-card-hover group p-5 flex flex-col">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Deferred decisions</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">FastCDC params → 04; time-lock calibration → 05.</p>
+      </a>
+      <a href="/spec/comparison/" class="lm-card lm-card-hover group p-5 flex flex-col" style="border-color: color-mix(in srgb, var(--lm-accent) 30%, var(--lm-card-border));">
+        <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-accent)]">Comparison</h4>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">DwarFS, SquashFS, EROFS, OCI, git, IPFS, + research formats.</p>
       </a>
     </div>
   </div>

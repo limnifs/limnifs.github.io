@@ -1,17 +1,52 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
+
+const posts = [
+  {
+    slug: '2026-08-05-v0.2.28-release',
+    title: 'LimniFS v0.2.28 — Read-Write Images, 18 Codecs, Multi-Profile Tournament',
+    description: 'Four weeks after v0.1.0: read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, and a state-of-the-art benchmark suite.',
+    date: '2026-08-05',
+    tags: ['release', 'performance', 'codecs'],
+  },
+  {
+    slug: '2026-08-01-v0.1.0-release',
+    title: 'LimniFS v0.1.0 — A Pure-Rust Content-Addressed Filesystem',
+    description: 'The first release of LimniFS: a Layered, Immutable, Merkle-rooted, Network Image filesystem. Pure Rust, seven codecs, BLAKE3 content addressing, faster than DwarFS.',
+    date: '2026-08-01',
+    tags: ['release', 'filesystem', 'rust'],
+  },
+]
 ---
 
 <BaseLayout title="Blog — LimniFS" description="LimniFS project blog. Design rationale, format decisions, release notes.">
   <section class="pt-32 pb-24">
-    <div class="mx-auto max-w-3xl px-6 text-center">
+    <div class="mx-auto max-w-3xl px-6">
       <p class="lm-eyebrow">.blog</p>
-      <h1 class="mt-3">Soon.</h1>
+      <h1 class="mt-3">Field notes from the lake.</h1>
       <p class="mt-6 text-lg text-[var(--lm-text-2)]">
-        The blog will host design rationale, format-deep-dives, and release notes.
-        For now, follow <a href="https://github.com/limnifs" class="font-medium text-[var(--lm-accent)]">@limnifs on GitHub</a>
-        for activity.
+        Design rationale, format-deep-dives, and release notes. For day-to-day
+        activity, follow <a href="https://github.com/limnifs" class="font-medium text-[var(--lm-accent)]">@limnifs on GitHub</a>.
       </p>
+
+      <ul class="mt-12 divide-y divide-[var(--lm-divider)]">
+        {posts.map((post) => (
+          <li class="py-6">
+            <a href={`/blog/${post.slug}`} class="group block">
+              <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{post.date}</p>
+              <h2 class="mt-1 text-xl font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+                {post.title}
+              </h2>
+              <p class="mt-2 text-sm text-[var(--lm-text-2)]">{post.description}</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                {post.tags.map((tag) => (
+                  <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">#{tag}</span>
+                ))}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 </BaseLayout>

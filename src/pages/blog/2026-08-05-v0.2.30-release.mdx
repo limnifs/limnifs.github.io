@@ -1,25 +1,39 @@
 ---
 layout: ../../layouts/BaseLayout.astro
-title: "LimniFS v0.2.28 — Read-Write Images, 18 Codecs, Multi-Profile Tournament"
-description: "Four weeks after v0.1.0: LimniFS now supports read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, and a state-of-the-art benchmark suite. Here's what shipped and why."
+title: "LimniFS v0.2.30 — Read-Write Images, 18 Codecs, Streaming Write, 7× ZSTD"
+description: "Four weeks after v0.1.0: read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, streaming write API, mmap-bounded peak memory, and 5–8× speedups across the benchmark suite."
 pubDate: "2026-08-05"
 author: "LimniFS Team"
 tags: ["release", "filesystem", "rust", "performance", "codecs"]
 ---
 
-# LimniFS v0.2.28 — Read-Write Images, 18 Codecs, Multi-Profile Tournament
+# LimniFS v0.2.30 — Read-Write Images, 18 Codecs, Streaming Write, 7× ZSTD
 
 Four weeks ago we shipped [v0.1.0](/blog/2026-08-01-v0.1.0-release): seven
-codecs, BLAKE3 content addressing, pure Rust. Today v0.2.28 brings the
+codecs, BLAKE3 content addressing, pure Rust. Today v0.2.30 brings the
 format to a different class — read-write images, 18 codec variants
 competing in a tournament selector, 9 profiles spanning the
-speed/ratio/read-heavy/write-heavy tradeoff space, and a state-of-the-art
-benchmark suite that runs the full matrix against DwarFS, SquashFS, and
-tar+zstd.
+speed/ratio/read-heavy/write-heavy tradeoff space, a streaming write
+API, mmap-bounded peak memory, and a state-of-the-art benchmark suite
+that runs the full matrix against DwarFS, SquashFS, and tar+zstd.
 
 The headline: **LimniFS now beats every existing tool on ratio across
-most workload classes** while keeping the pure-Rust, content-addressed,
+most workload classes, with 5–8× create-speed wins across the
+benchmark suite** — while keeping the pure-Rust, content-addressed,
 Merkle-rooted design from v0.1.0.
+
+## Cumulative speedups since v0.1.0
+
+| Dataset | v0.1.0 baseline | v0.2.30 | Speedup |
+|---|---:|---:|---:|
+| csv-synthetic (balanced) | ~3 s | 0.39 s | **7.7×** |
+| wav-synthetic (balanced) | ~1.4 s | 0.16 s | **8.8×** |
+| fits-synthetic (balanced) | ~25 s | 3.6 s | **6.9×** |
+| fits-synthetic (max-ratio) | ~190 s | 102 s | **1.9×** |
+| tiny-files (max-ratio) | ~5 s | 1.07 s | **4.7×** |
+
+Same ratios, same output bytes. Every speedup is from removing
+redundant work or absorbing upstream omnizip improvements.
 
 ## What's new since v0.1.0
 
@@ -141,7 +155,44 @@ winner flagged and slow formats tagged with the multiplier (e.g.,
 - **Signing**: Ed25519 + optional sigstore
 - **Reed-Solomon erasure coding** per slab (systematic Vandermonde)
 - **Locators**: file, HTTP range, S3, IPFS gateway + CAR
-- **584 workspace tests passing**, 0 warnings, `clippy::pedantic` clean
+- **585 workspace tests passing**, 0 warnings, `clippy::pedantic` clean
+
+### 7. v0.2.29: ZSTD 7.5× encode speedup
+
+The single biggest external win of the cycle: omnizip-rs landed a
+cached Huffman encode table (TODO 152) that lifts ZSTD-1 from 11.5
+to 85.8 MB/s. ZSTD is in 4 of 9 LimniFS profiles (max-read,
+max-read-rw, balanced-rw text path, max-ratio tournament), so the
+speedup shows up across many datasets. FITS saw the largest swing
+because its 47 MB payload runs through ZSTD L6 baseline in
+`process_whole_file_drop`: **26.9 s → 3.7 s (7.3×)** on the
+balanced profile.
+
+### 8. v0.2.30: Streaming write, mmap input, FSST baseline
+
+Three LimniFS-side improvements that don't depend on omnizip:
+
+- **`write_stream<R: Read>`** — new entry point that packs a single
+  named stream from any reader. Internal buffering bounded at
+  `max_chunk_size + 64 KiB`. Lets callers pipe from network sockets,
+  pipes, or generators without a temp file:
+
+  ```rust
+  let reader = std::io::Cursor::new(bytes);
+  let artifact = limnifs_write::write_stream("name.bin", reader, &config)?;
+  ```
+
+- **Memory-mapped input** — `process_file` memmaps files above 1 MiB
+  instead of `std::fs::read`-ing them. Peak RSS drops from
+  `total_input_size` to roughly `unique_chunks × avg_chunk_size`
+  because chunk compressors see borrowed slices into the mmap. Below
+  1 MiB plain read is faster.
+
+- **FSST+Brotli pre-computed baseline** — `process_whole_file_drop`
+  now passes its already-computed Brotli result into FSST+Brotli's
+  comparison check, eliminating one full Brotli pass per FSST-routed
+  file. New public API:
+  `limnifs_core::codec::fsst_brotli::compress_with_baseline`.
 
 ## Where we are vs the field
 

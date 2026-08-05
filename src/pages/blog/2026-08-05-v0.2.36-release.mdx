@@ -1,21 +1,27 @@
 ---
 layout: ../../layouts/BaseLayout.astro
-title: "LimniFS v0.2.30 — Read-Write Images, 18 Codecs, Streaming Write, 7× ZSTD"
-description: "Four weeks after v0.1.0: read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, streaming write API, mmap-bounded peak memory, and 5–8× speedups across the benchmark suite."
+title: "LimniFS v0.2.36 — Pure-Rust Codec Stack, Read-Write Images, 18 Codecs"
+description: "Four weeks after v0.1.0: read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, streaming write API, mmap-bounded peak memory, cross-file compress cache, and 5–8× speedups across the benchmark suite. Only one external codec dep remains (brotli)."
 pubDate: "2026-08-05"
 author: "LimniFS Team"
 tags: ["release", "filesystem", "rust", "performance", "codecs"]
 ---
 
-# LimniFS v0.2.30 — Read-Write Images, 18 Codecs, Streaming Write, 7× ZSTD
+# LimniFS v0.2.36 — Pure-Rust Codec Stack, Read-Write Images, 18 Codecs
 
 Four weeks ago we shipped [v0.1.0](/blog/2026-08-01-v0.1.0-release): seven
-codecs, BLAKE3 content addressing, pure Rust. Today v0.2.30 brings the
+codecs, BLAKE3 content addressing, pure Rust. Today v0.2.36 brings the
 format to a different class — read-write images, 18 codec variants
 competing in a tournament selector, 9 profiles spanning the
 speed/ratio/read-heavy/write-heavy tradeoff space, a streaming write
-API, mmap-bounded peak memory, and a state-of-the-art benchmark suite
-that runs the full matrix against DwarFS, SquashFS, and tar+zstd.
+API, mmap-bounded peak memory, cross-file compress cache, and a
+state-of-the-art benchmark suite that runs the full matrix against
+DwarFS, SquashFS, and tar+zstd.
+
+The codec stack is now **pure-Rust end-to-end** — 16 of 17 omnizip
+crates have zero external dependencies. The only remaining external
+codec dep is `brotli` (via `omnizip-brotli`, awaiting Phase C of the
+full in-house port).
 
 The headline: **LimniFS now beats every existing tool on ratio across
 most workload classes, with 5–8× create-speed wins across the
@@ -193,6 +199,51 @@ Three LimniFS-side improvements that don't depend on omnizip:
   comparison check, eliminating one full Brotli pass per FSST-routed
   file. New public API:
   `limnifs_core::codec::fsst_brotli::compress_with_baseline`.
+
+### 9. v0.2.31–v0.2.32: Snappy encoder, LZMA reusable state
+
+Two more upstream wins absorbed:
+
+- **`CODEC_SNAPPY` (0x06) gains a from-spec encoder** with full
+  wire-format compatibility (snap-compat). Previously Snappy was
+  decode-only in LimniFS — round-trip with externally produced
+  Snappy streams (Parquet, ORC, Avro, SQLite WAL) now works in both
+  directions.
+- **`XzCodec` accepts `LIMNIFS_XZ_REUSE_STATE` env var** — opt into
+  `LzmaCompressor::ResetMode::ReuseState` for ~5–10% LZMA encode
+  speedup at the cost of run-to-run byte determinism. Default
+  behaviour (deterministic `ResetMode::Full`) is unchanged.
+
+### 10. v0.2.33–v0.2.34: LimniFS-discovered LZ4 bug, fixed upstream
+
+We found a bug in omnizip-lz4 0.14.18's new from-spec encoder: it
+produced output its own decoder rejected on inputs with match/literal
+lengths exactly at the code-nibble-15 boundary. Filed upstream as
+`docs/omnizip-proposals/lz4-from-spec-broken.md`. omnizip-rs PR #115
+fixed it within one release cycle and added 5 regression tests.
+v0.2.34 absorbs the fix and removes the Cargo.lock pin.
+
+Side effect: **`lz4_flex` is no longer in the dep tree**. All
+LZ4-using paths (including `omnizip-blosc` and `omnizip-filters`)
+now use the in-house from-spec encoder.
+
+### 11. v0.2.35: libdeflate dynamic-Huffman fix
+
+omnizip-rs TODO 116: the broken package-merge in `omnizip-libdeflate`
+was replaced with correct standard Huffman + zlib CPI length
+limiting. Dynamic-Huffman path re-enabled. `CODEC_LIBDEFLATE`
+(0x14) now produces 10–20% better ratio on text and binary inputs.
+Round-trip safety verified by the existing `cross_decodes_with_deflate`
+test against the miniz_oxide-backed `CODEC_DEFLATE` (0x05).
+
+### 12. v0.2.36: Cross-file compress cache
+
+Each rayon worker thread now carries a thread-local
+`HashMap<DropId, (codec_id, compressed_bytes)>`. When two files
+share a chunk — common in source trees with vendored dependencies,
+container layer stacks, and successive build outputs — the second
+file hits the cache and skips the tournament compress pass entirely.
+Cache is bounded at 100K entries; output bytes are unchanged.
 
 ## Where we are vs the field
 

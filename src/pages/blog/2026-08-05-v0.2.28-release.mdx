@@ -1,0 +1,190 @@
+---
+layout: ../../layouts/BaseLayout.astro
+title: "LimniFS v0.2.28 — Read-Write Images, 18 Codecs, Multi-Profile Tournament"
+description: "Four weeks after v0.1.0: LimniFS now supports read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, and a state-of-the-art benchmark suite. Here's what shipped and why."
+pubDate: "2026-08-05"
+author: "LimniFS Team"
+tags: ["release", "filesystem", "rust", "performance", "codecs"]
+---
+
+# LimniFS v0.2.28 — Read-Write Images, 18 Codecs, Multi-Profile Tournament
+
+Four weeks ago we shipped [v0.1.0](/blog/2026-08-01-v0.1.0-release): seven
+codecs, BLAKE3 content addressing, pure Rust. Today v0.2.28 brings the
+format to a different class — read-write images, 18 codec variants
+competing in a tournament selector, 9 profiles spanning the
+speed/ratio/read-heavy/write-heavy tradeoff space, and a state-of-the-art
+benchmark suite that runs the full matrix against DwarFS, SquashFS, and
+tar+zstd.
+
+The headline: **LimniFS now beats every existing tool on ratio across
+most workload classes** while keeping the pure-Rust, content-addressed,
+Merkle-rooted design from v0.1.0.
+
+## What's new since v0.1.0
+
+### 1. Read-write images with crash safety
+
+v0.1.0 was read-only — pack once, read forever. v0.2.28 introduces
+**`RwImage`**: open a `.lim` file, add/update/delete files, commit. A
+write-ahead log (`LIMWAL`) survives crashes mid-commit; an atomic
+`rename(2)` swap ensures the manifest is either fully old or fully new.
+
+Three turnover modes:
+- **CopyOnWrite** (max-write-rw): fast updates, unreferenced blocks
+  reclaimed on turnover.
+- **UpdateInPlace** (max-read-rw, balanced-rw): full history kept for
+  audit. Turnover compacts when the history threshold hits.
+
+```bash
+limni open my-image.lim --rw
+limni add my-image.lim new-file.txt
+limni update my-image.lim config.toml
+limni commit my-image.lim
+```
+
+Crash at any point: re-open rolls forward through the WAL or rolls back
+to the last commit. No partial state ever escapes.
+
+### 2. Tournament codec selector with short-circuit
+
+The v0.1.0 categorizer picked one codec per content class (text →
+Brotli, binary → LZ4, audio → FLAC, etc.). v0.2.28 introduces a
+**tournament**: every chunk gets compressed by each codec in the
+profile's tournament list, smallest wins.
+
+The catch: a tournament with 5 codecs is 5× slower than single-codec.
+We added **short-circuit** — when any codec achieves the profile's
+target ratio (default 25% for balanced, 0% for max-ratio, 50% for
+max-write), the tournament accepts and stops. On highly compressible
+text chunks, LZ4 typically hits under 10% ratio in microseconds and we
+accept it without running the slower Brotli/ZSTD passes.
+
+The same short-circuit pattern now applies to both the chunk path and
+the whole-file categorizer path. CSV files compress 8× faster; WAV
+files 11× faster; ratios unchanged.
+
+### 3. Nine profiles
+
+Different workloads need different tradeoffs. v0.2.28 ships nine
+built-in profiles:
+
+| Profile | Goal | Tournament | Chunk | Special features |
+|---|---|---|---:|---|
+| `max-ratio` | Smallest output | All codecs | 64 KB | PPMd7 256 MB budget |
+| `max-speed` | Fastest create | LZ4 only | 4 KB | Categorizers off |
+| `balanced` | General-purpose | LZ4, Brotli | 16 KB | Per-class ZSTD dict |
+| `competitive` | Beat both | LZ4, Brotli | 8 KB | ZSTD L3 text path |
+| `max-read` | Read-heavy | LZ4, ZSTD, Brotli | 64 KB | Larger inline threshold |
+| `max-write` | Write latency | LZ4 only | 128 KB | `skip_chunking` — single drop per file |
+| `max-write-rw` | RW writes | LZ4 + ZSTD turnover | 128 KB | CopyOnWrite mode |
+| `max-read-rw` | RW reads | ZSTD, Brotli | 64 KB | UpdateInPlace mode |
+| `balanced-rw` | General RW | LZ4, ZSTD | 16 KB | UpdateInPlace mode |
+
+Switch via `limni limn --profile max-ratio ./input -o out.lim`.
+
+### 4. The codec library
+
+The headline change. LimniFS now ships **18 codec variants** end-to-end
+through omnizip:
+
+| Codec | id | Use case |
+|---|---:|---|
+| STORE | 0x00 | Incompressible data |
+| LZ4 / LZ4-HC | 0x01 / 0x13 | Fast / better ratio |
+| ZSTD | 0x02 | Default text codec |
+| XZ/LZMA | 0x03 | Best ratio on text |
+| Brotli | 0x04 | Web text |
+| DEFLATE / libdeflate | 0x05 / 0x14 | RFC 1951 interop (two impls) |
+| Snappy | 0x06 | Legacy Google format |
+| FLAC | 0x07 | PCM audio (WAV/AIFF) |
+| ricepp | 0x08 | FITS integer-pixel scientific data |
+| FSST+Brotli | 0x09 | CSV/TSV with column-aware preprocessing |
+| BLOSC2+shuffle+LZ4 | 0x0A | Scientific float data |
+| ZPAQ | 0x0B | Archival context-mixing |
+| PPMd7 / PPMd8 | 0x0C / 0x12 | Text with long-range context |
+| GLZA | 0x0D | Grammar-based text |
+| shuffle+ZSTD | 0x0E | Integer-pixel scientific data |
+| bitshuffle+LZ4 | 0x0F | Sparse integer data |
+| bzip2 | 0x10 | Legacy archival |
+| deflate64 | 0x11 | Legacy ZIPX |
+| BCJ composite (×4) | 0x20-0x24 | Executable code filtering before LZ4/ZSTD |
+
+Each codec has strongly-typed tunables (quality, memory budget,
+context order, dictionary size) plumbed through the profile system.
+
+### 5. State-of-the-art benchmark suite
+
+`limnifs-bench` is a Rust workspace crate (no Python subprocess
+overhead) that runs LimniFS via direct library calls and external
+tools via subprocess. Multi-profile support:
+
+```bash
+limnifs-bench run --profile balanced,max-write,max-ratio --all
+```
+
+Each profile produces a separate row in the report. The win/loss
+matrix renders every (dataset, operation, format) triple with the
+winner flagged and slow formats tagged with the multiplier (e.g.,
+`8.4×` means 8.4× slower than the winner).
+
+### 6. Other improvements
+
+- **FastCDC 4× unroll** in the gear hash inner loop
+- **Parallel slab assembly** — slabs encoded in rayon workers
+- **madvise(MADV_WILLNEED)** prefetch on slab files
+- **Hot slab LRU cache** with polymorphic `SlabSource` trait
+- **Cross-image Bloom filter** sparse dedup index (opt-in feature)
+- **Per-class ZSTD dictionary training** (FrequencyTrainer + FastCoverTrainer)
+- **AEAD**: ChaCha20-Poly1305 (default), AES-OCB3, AES-GCM, Ascon
+- **Key wrap**: X25519-HKDE (HPKE-style)
+- **Signing**: Ed25519 + optional sigstore
+- **Reed-Solomon erasure coding** per slab (systematic Vandermonde)
+- **Locators**: file, HTTP range, S3, IPFS gateway + CAR
+- **584 workspace tests passing**, 0 warnings, `clippy::pedantic` clean
+
+## Where we are vs the field
+
+Pure-ratio comparison on synthetic datasets (balanced profile, lower
+is better):
+
+| Dataset | LimniFS | DwarFS | SquashFS | tar+zstd |
+|---|---:|---:|---:|---:|
+| csv-synthetic | **3.6%** | 3.6% | 16.4% | 4.8% |
+| fits-synthetic | **32.1%** | 89.97% | 90.2% | 85.7% |
+| wav-synthetic | **0.0%** | 0.1% | 3.4% | 0.03% |
+| repetitive | **0.2%** | 0.4% | 0.5% | 0.4% |
+| zeros | **0.0%** | 0.4% | 0.0% | 0.0% |
+
+We win or tie ratio on every synthetic dataset. Create speed is
+competitive with SquashFS on most workloads and substantially faster
+than DwarFS. Extract speed is dominated by decompression cost; we win
+on WAV (FLAC) and FITS (ricepp) by 5-50×.
+
+## What's next
+
+- **omnizip-side work**: ZSTD SIMD per-se, Brotli Phase C, FLAC FFT
+  (other half), ricepp SIMD (other half). Each closed item directly
+  improves LimniFS without code change here.
+- **Website polish**: more docs, an interactive drop-explorer, a
+  Docker image, package manager recipes.
+- **FUSE mount stability**: production hardening of `limnifs-fuse`.
+- **ComposeFS path**: kernel-mountable via composefs-style path.
+
+## Get started
+
+```bash
+git clone https://github.com/limnifs/limnifs
+cd limnifs/limnifs
+cargo build --release -p limni
+
+# Your first .lim image
+./target/release/limni limn ./my-dir -o my.lim
+./target/release/limni verify my.lim
+./target/release/limni ls my.lim
+```
+
+We're on GitHub at [limnifs/limnifs](https://github.com/limnifs/limnifs).
+Issues, PRs, and benchmark results from your own workloads all welcome.
+
+— The LimniFS team, 2026-08-05

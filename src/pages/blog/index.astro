@@ -3,6 +3,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 
 const posts = [
   {
+    slug: '2026-08-26-v0.2.65-release',
+    title: 'LimniFS v0.2.65 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction',
+    description: 'Seekable drop containers in the format itself, SIEVE caches, O(1) slab lookups, and a public reader API. A cold 8 KiB window decodes one 256 KiB frame instead of the whole drop: 98× faster first reads, 83× faster cold windowed reads.',
+    date: '2026-08-26',
+    tags: ['release', 'filesystem', 'performance'],
+  },
+  {
     slug: '2026-08-22-v0.2.51-release',
     title: 'LimniFS v0.2.51 — On crates.io, Beating the Reference Brotli, and a 39× Create-Speed Week',
     description: 'First crates.io releases via trusted publishing, CSV ratio 2.99% vs the C reference 6.23%, streaming writer, 0.2 s dedup images, offline Ed25519 signing, seven-platform binaries.',

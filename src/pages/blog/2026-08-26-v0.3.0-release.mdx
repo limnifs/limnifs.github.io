@@ -1,13 +1,11 @@
 ---
-layout: ../../layouts/BaseLayout.astro
+layout: ../../layouts/BlogPost.astro
 title: "LimniFS v0.3.0 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction"
 description: "A mounted 19.5 MB file read through 8 KiB windows re-decompressed ~48 GiB. This release fixes the read path at four layers — seekable drop containers in the format itself, SIEVE caching, O(1) slab lookups, and a public reader API — and gates the whole thing in CI. A cold window now decodes one 256 KiB frame instead of the whole drop: 98× faster first reads, 83× faster cold windowed reads, at a 0.2% size cost."
 pubDate: "2026-08-26"
 author: "LimniFS Team"
 tags: ["release", "filesystem", "rust", "performance"]
 ---
-
-# LimniFS v0.3.0 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction
 
 v0.2.51 was about the write path: codecs, ratios, create speed. It
 turns out that was only half the filesystem. This release is about

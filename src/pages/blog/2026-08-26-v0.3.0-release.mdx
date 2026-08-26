@@ -1,13 +1,13 @@
 ---
 layout: ../../layouts/BaseLayout.astro
-title: "LimniFS v0.2.65 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction"
+title: "LimniFS v0.3.0 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction"
 description: "A mounted 19.5 MB file read through 8 KiB windows re-decompressed ~48 GiB. This release fixes the read path at four layers — seekable drop containers in the format itself, SIEVE caching, O(1) slab lookups, and a public reader API — and gates the whole thing in CI. A cold window now decodes one 256 KiB frame instead of the whole drop: 98× faster first reads, 83× faster cold windowed reads, at a 0.2% size cost."
 pubDate: "2026-08-26"
 author: "LimniFS Team"
 tags: ["release", "filesystem", "rust", "performance"]
 ---
 
-# LimniFS v0.2.65 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction
+# LimniFS v0.3.0 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction
 
 v0.2.51 was about the write path: codecs, ratios, create speed. It
 turns out that was only half the filesystem. This release is about
@@ -166,7 +166,8 @@ bug now has to get past three locked doors to come back.
 ## The alpha tax, paid once
 
 One format means exactly that: images written by ≤ 0.2.64 are not
-readable by 0.2.65+. If you have cached images — tebako runtimes,
+readable by 0.3.0+. We cut this as a **minor version bump** so
+downstream users see the incompatible image-format change immediately. If you have cached images — tebako runtimes,
 CI artifacts — re-pack them once and never think about it again. We'd
 rather spend our compatibility budget before 1.0 on making the
 format right than on carrying a prerelease layout nobody depends on.
@@ -180,6 +181,6 @@ drop record and the seekable container bit-for-bit.
 - [limnifs#192](https://github.com/limnifs/limnifs/issues/192) — the report that started this
 - [PR #193](https://github.com/limnifs/limnifs/pull/193) — the implementation
 
-v0.2.65 is on crates.io and the seven-platform binaries are on the
+v0.3.0 is on crates.io and the seven-platform binaries are on the
 [releases page](https://github.com/limnifs/limnifs/releases). Mount
 something big and go jump around in it.

@@ -1,0 +1,5 @@
+id: limnifs
+name: Limnifs
+base: https://www.limnifs.org
+contentDir: src/pages/blog
+outDir: dist/news-data

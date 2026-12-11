@@ -35,19 +35,34 @@ const statuses: Record<string, string> = {
 
   <section class="mx-auto max-w-5xl px-6 pb-16">
     <p class="lm-eyebrow mb-3">.format-sections</p>
-    <h2 class="mb-6">Six sections.</h2>
+    <h2 class="mb-3">Six sections.</h2>
+    <p class="mb-6 max-w-2xl text-sm leading-relaxed text-[var(--lm-text-3)]">
+      <strong class="text-[var(--lm-text-2)]">Live</strong> sections are complete;
+      <strong class="text-[var(--lm-text-2)]">drafting</strong> sections open a roadmap page;
+      <strong class="text-[var(--lm-text-2)]">planned</strong> sections are not yet written and are not links.
+    </p>
 
     <div class="space-y-3">
-      {placeholders.map((p) => (
-        <a href={p.href} class:list={['lm-card lm-card-hover group p-5 flex flex-wrap items-center justify-between gap-4', p.status === 'planned' && 'opacity-60 pointer-events-none']}>
-          <div class="flex items-baseline gap-4">
-            <h3 class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{p.name}</h3>
-          </div>
-          <span class:list={['font-[var(--lm-mono)] text-[10px] uppercase tracking-widest px-2 py-0.5 rounded', statuses[p.status]]}>
-            {p.status}
-          </span>
-        </a>
-      ))}
+      {placeholders.map((p) => {
+        const isPlanned = p.status === 'planned'
+        const Tag = isPlanned ? 'div' : 'a'
+        return (
+          <Tag
+            href={isPlanned ? undefined : p.href}
+            class:list={[
+              'lm-card p-5 flex flex-wrap items-center justify-between gap-4',
+              isPlanned ? 'opacity-60 cursor-default' : 'lm-card-hover group',
+            ]}
+          >
+            <div class="flex items-baseline gap-4">
+              <h3 class:list={['font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]', !isPlanned && 'group-hover:text-[var(--lm-accent)]']}>{p.name}</h3>
+            </div>
+            <span class:list={['font-[var(--lm-mono)] text-[10px] uppercase tracking-widest px-2 py-0.5 rounded', statuses[p.status]]}>
+              {p.status}
+            </span>
+          </Tag>
+        )
+      })}
     </div>
   </section>
 

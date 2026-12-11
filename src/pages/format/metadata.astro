@@ -1,0 +1,19 @@
+---
+import FormatRoadmap from '../../components/FormatRoadmap.astro'
+---
+
+<FormatRoadmap
+  section="§4"
+  name="Filesystem metadata"
+  description="Layer 2 of the .lim format: inodes, the deterministic Merkle B-tree directory, xattrs, and slice → drop maps. Roadmap for the bit-level dissect."
+  summary="Layer 2 — the POSIX-ish metadata: inodes, the directory tree, xattrs, and slice → drop maps. The directory tree is a deterministic Merkle B-tree; every node is content-addressed and structural sharing is built in for deltas."
+  planned={[
+    'Inode encoding and the file-type-specific records.',
+    'Deterministic Merkle B-tree node layout, fan-out, and content addressing.',
+    'Extended attributes and their ordering rules.',
+    'Slice → drop maps and their interaction with small-file packing.',
+    'Structural sharing across deltas, with worked examples.',
+  ]}
+  specHref="/spec/metadata/"
+  specLabel="§4 Filesystem metadata"
+/>

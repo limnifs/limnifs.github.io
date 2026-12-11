@@ -1,0 +1,19 @@
+---
+import FormatRoadmap from '../../components/FormatRoadmap.astro'
+---
+
+<FormatRoadmap
+  section="§3"
+  name="Drop store"
+  description="Layer 1 of the .lim format: slabs, drop records, solid windows, and erasure-coding shards. Roadmap for the bit-level dissect."
+  summary="Layer 1 — the bulk bytes. Slabs of 4–64 MiB hold many drops packed for small-file efficiency; solid windows compress consecutive drops together; optional Reed–Solomon shards add availability insurance."
+  planned={[
+    'Slab layout: header, drop records, solid windows, and EC shards.',
+    'Drop records and the slice → drop → (slab, offset, len, representation) mapping.',
+    'Solid-window compression: where a shared codec stream begins and ends.',
+    'Erasure-coding shard layout and per-slab overrides.',
+    'The bit-level field tables, in the same style as the manifest dissect.',
+  ]}
+  specHref="/spec/drop-store/"
+  specLabel="§3 Drop store"
+/>

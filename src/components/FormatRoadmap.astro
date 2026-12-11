@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+interface Props {
+  section: string
+  name: string
+  description: string
+  summary: string
+  planned: string[]
+  specHref: string
+  specLabel: string
+}
+
+const { section, name, description, summary, planned, specHref, specLabel } = Astro.props
+---
+
+<BaseLayout title={`${name} — LimniFS Format`} description={description}>
+  <section class="pt-32 pb-24">
+    <div class="mx-auto max-w-3xl px-6">
+      <p class="lm-eyebrow">.format · {section}</p>
+      <h1 class="mt-3">{name}.</h1>
+      <p class="mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">{summary}</p>
+
+      <div class="lm-card mt-10 p-6 sm:p-8">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="rounded bg-[color-mix(in_srgb,var(--color-gold)_15%,transparent)] px-2 py-0.5 font-[var(--lm-mono)] text-[10px] uppercase tracking-widest text-[var(--color-amber)]">
+            Roadmap · drafting
+          </span>
+          <p class="text-sm text-[var(--lm-text-3)]">
+            The bit-by-bit dissect for this section is still being written.
+          </p>
+        </div>
+
+        <h2 class="mt-6 text-xl">What this page will cover.</h2>
+        <ul class="mt-3 space-y-2 text-base leading-relaxed text-[var(--lm-text-2)]">
+          {planned.map((item) => (
+            <li class="flex gap-2">
+              <span class="text-[var(--lm-accent)]" aria-hidden="true">→</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href={specHref} class="lm-btn lm-btn-primary">Read {specLabel} in the spec</a>
+          <a href="/format/manifest/" class="lm-btn lm-btn-ghost">See a completed dissect</a>
+        </div>
+      </div>
+
+      <p class="mt-8 text-sm leading-relaxed text-[var(--lm-text-3)]">
+        The authoritative wire-format definition lives in
+        <a href="https://github.com/limnifs/spec" class="text-[var(--lm-accent)]">limnifs/spec</a>.
+        This page is a roadmap, not a substitute for it.
+      </p>
+    </div>
+  </section>
+</BaseLayout>

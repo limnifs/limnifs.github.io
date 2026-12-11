@@ -2,10 +2,12 @@
 import { SITE, NAV_ITEMS } from '../config/site'
 
 const path = Astro.url.pathname
+
+const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(href))
 ---
 
 <header class="sticky top-0 z-40 border-b border-[var(--lm-divider)] backdrop-blur-md" style="background: color-mix(in srgb, var(--lm-bg) 80%, transparent);">
-  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-6">
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-6">
     <a href="/" class="flex items-center gap-2.5 group" aria-label="LimniFS home">
       <svg viewBox="0 0 32 32" class="h-8 w-8" aria-hidden="true">
         <defs>
@@ -26,26 +28,23 @@ const path = Astro.url.pathname
       </span>
     </a>
 
-    <nav class="hidden md:flex items-center gap-1">
-      {NAV_ITEMS.map((item) => {
-        const isActive = path === item.href || (item.href !== '/' && path.startsWith(item.href))
-        return (
-          <a
-            href={item.href}
-            class:list={[
-              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-[color-mix(in_srgb,var(--lm-accent)_12%,transparent)] text-[var(--lm-accent)]'
-                : 'text-[var(--lm-text-2)] hover:text-[var(--lm-text-1)] hover:bg-[var(--lm-bg-soft)]',
-            ]}
-          >
-            {item.label}
-          </a>
-        )
-      })}
+    <nav class="hidden md:flex items-center gap-1" aria-label="Main">
+      {NAV_ITEMS.map((item) => (
+        <a
+          href={item.href}
+          class:list={[
+            'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+            isActive(item.href)
+              ? 'bg-[color-mix(in_srgb,var(--lm-accent)_12%,transparent)] text-[var(--lm-accent)]'
+              : 'text-[var(--lm-text-2)] hover:text-[var(--lm-text-1)] hover:bg-[var(--lm-bg-soft)]',
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
     </nav>
 
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-1 sm:gap-3">
       <a
         href={SITE.github}
         class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-[var(--lm-text-2)] hover:text-[var(--lm-accent)] transition-colors"
@@ -56,6 +55,108 @@ const path = Astro.url.pathname
         </svg>
         <span class="hidden lg:inline">GitHub</span>
       </a>
+
+      <button
+        id="lm-theme-toggle"
+        type="button"
+        class="rounded-lg p-2 text-[var(--lm-text-2)] transition-colors hover:bg-[var(--lm-bg-soft)] hover:text-[var(--lm-text-1)]"
+        aria-label="Toggle dark mode"
+        title="Toggle dark mode"
+      >
+        <svg class="h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+
+      <button
+        id="lm-menu-toggle"
+        type="button"
+        class="rounded-lg p-2 text-[var(--lm-text-2)] transition-colors hover:bg-[var(--lm-bg-soft)] hover:text-[var(--lm-text-1)] md:hidden"
+        aria-label="Open menu"
+        aria-controls="lm-mobile-nav"
+        aria-expanded="false"
+      >
+        <svg id="lm-menu-icon-open" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <svg id="lm-menu-icon-close" viewBox="0 0 24 24" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     </div>
   </div>
+
+  <nav id="lm-mobile-nav" class="hidden border-t border-[var(--lm-divider)] md:hidden" aria-label="Mobile">
+    <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4">
+      {NAV_ITEMS.map((item) => (
+        <a
+          href={item.href}
+          class:list={[
+            'rounded-lg px-3 py-2.5 text-base font-medium transition-colors',
+            isActive(item.href)
+              ? 'bg-[color-mix(in_srgb,var(--lm-accent)_12%,transparent)] text-[var(--lm-accent)]'
+              : 'text-[var(--lm-text-2)] hover:text-[var(--lm-text-1)] hover:bg-[var(--lm-bg-soft)]',
+          ]}
+        >
+          {item.label}
+        </a>
+      ))}
+      <a
+        href={SITE.github}
+        class="mt-1 rounded-lg px-3 py-2.5 text-base font-medium text-[var(--lm-text-2)] transition-colors hover:bg-[var(--lm-bg-soft)] hover:text-[var(--lm-text-1)] sm:hidden"
+      >
+        GitHub
+      </a>
+    </div>
+  </nav>
 </header>
+
+<script>
+  const menuToggle = document.getElementById('lm-menu-toggle')
+  const mobileNav = document.getElementById('lm-mobile-nav')
+
+  if (menuToggle && mobileNav) {
+    const setMenuOpen = (open: boolean) => {
+      mobileNav.classList.toggle('hidden', !open)
+      menuToggle.setAttribute('aria-expanded', String(open))
+      menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
+      document.getElementById('lm-menu-icon-open')?.classList.toggle('hidden', open)
+      document.getElementById('lm-menu-icon-close')?.classList.toggle('hidden', !open)
+    }
+
+    menuToggle.addEventListener('click', () => {
+      setMenuOpen(mobileNav.classList.contains('hidden'))
+    })
+    mobileNav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => setMenuOpen(false))
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    })
+  }
+
+  const themeToggle = document.getElementById('lm-theme-toggle')
+
+  const syncThemeToggle = () => {
+    if (!themeToggle) return
+    const dark = document.documentElement.classList.contains('dark')
+    const label = dark ? 'Switch to light theme' : 'Switch to dark theme'
+    themeToggle.setAttribute('aria-pressed', String(dark))
+    themeToggle.setAttribute('aria-label', label)
+    themeToggle.setAttribute('title', label)
+  }
+
+  syncThemeToggle()
+  themeToggle?.addEventListener('click', () => {
+    const dark = document.documentElement.classList.toggle('dark')
+    try {
+      localStorage.setItem('lm-theme', dark ? 'dark' : 'light')
+    } catch {
+      // Private-mode storage failures should not break the toggle.
+    }
+    syncThemeToggle()
+  })
+</script>

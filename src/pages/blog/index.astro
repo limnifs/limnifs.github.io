@@ -1,36 +1,26 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
 
-const posts = [
-  {
-    slug: '2026-08-26-v0.3.0-release',
-    title: 'LimniFS v0.3.0 — The Read Path Catches Up: 48 GiB of Wasted Decode, Gone by Construction',
-    description: 'Seekable drop containers in the format itself, SIEVE caches, O(1) slab lookups, and a public reader API. A cold 8 KiB window decodes one 256 KiB frame instead of the whole drop: 98× faster first reads, 83× faster cold windowed reads.',
-    date: '2026-08-26',
-    tags: ['release', 'filesystem', 'performance'],
-  },
-  {
-    slug: '2026-08-22-v0.2.51-release',
-    title: 'LimniFS v0.2.51 — On crates.io, Beating the Reference Brotli, and a 39× Create-Speed Week',
-    description: 'First crates.io releases via trusted publishing, CSV ratio 2.99% vs the C reference 6.23%, streaming writer, 0.2 s dedup images, offline Ed25519 signing, seven-platform binaries.',
-    date: '2026-08-22',
-    tags: ['release', 'performance', 'supply-chain'],
-  },
-  {
-    slug: '2026-08-05-v0.2.36-release',
-    title: 'LimniFS v0.2.36 — Pure-Rust Codec Stack, Read-Write Images, 18 Codecs',
-    description: 'Four weeks after v0.1.0: read-write images with crash-safe WAL, 18 codec variants in a tournament selector, 9 profiles, streaming write API, mmap-bounded peak memory, cross-file compress cache, and 5–8× speedups across the benchmark suite. Only one external codec dep remains (brotli).',
-    date: '2026-08-05',
-    tags: ['release', 'performance', 'codecs'],
-  },
-  {
-    slug: '2026-08-01-v0.1.0-release',
-    title: 'LimniFS v0.1.0 — A Pure-Rust Content-Addressed Filesystem',
-    description: 'The first release of LimniFS: a Layered, Immutable, Merkle-rooted, Network Image filesystem. Pure Rust, seven codecs, BLAKE3 content addressing, faster than DwarFS.',
-    date: '2026-08-01',
-    tags: ['release', 'filesystem', 'rust'],
-  },
-]
+interface BlogFrontmatter {
+  title: string
+  description: string
+  pubDate: string
+  tags?: string[]
+}
+
+// Every post is an MDX page in this directory. Reading the glob keeps this
+// index in sync automatically — no hand-maintained list to forget.
+const posts = Object.entries(
+  import.meta.glob<{ frontmatter: BlogFrontmatter }>('./*.mdx', { eager: true }),
+)
+  .map(([file, mod]) => ({
+    slug: file.replace(/^\.\//, '').replace(/\.mdx$/, ''),
+    title: mod.frontmatter.title,
+    description: mod.frontmatter.description,
+    pubDate: mod.frontmatter.pubDate,
+    tags: mod.frontmatter.tags ?? [],
+  }))
+  .sort((a, b) => new Date(b.pubDate).valueOf() - new Date(a.pubDate).valueOf())
 ---
 
 <BaseLayout title="Blog — LimniFS" description="LimniFS project blog. Design rationale, format decisions, release notes.">
@@ -46,8 +36,8 @@ const posts = [
       <ul class="mt-12 divide-y divide-[var(--lm-divider)]">
         {posts.map((post) => (
           <li class="py-6">
-            <a href={`/blog/${post.slug}`} class="group block">
-              <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{post.date}</p>
+            <a href={`/blog/${post.slug}/`} class="group block">
+              <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{post.pubDate}</p>
               <h2 class="mt-1 text-xl font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
                 {post.title}
               </h2>

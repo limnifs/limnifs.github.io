@@ -1,0 +1,19 @@
+---
+import FormatRoadmap from '../../components/FormatRoadmap.astro'
+---
+
+<FormatRoadmap
+  section="Cross-cutting"
+  name="Identity & Merkle"
+  description="The identity plane of the .lim format: DropId = BLAKE3(plaintext), ManifestRoot, and the representation-plane separation. Roadmap for the bit-level dissect."
+  summary="The identity plane. DropId = BLAKE3(plaintext); ManifestRoot is the signed root over the metadata blob and manifest sections. Codec, AEAD, erasure coding, and locator choices are representations — they never affect identity."
+  planned={[
+    'The five identity invariants and what each one forbids.',
+    'DropId derivation, including empty and large drops.',
+    'ManifestRoot construction from the Merkle hash list.',
+    'Representation-plane separation: what may change without changing identity.',
+    'Determinism requirements for cross-implementation byte-equality.',
+  ]}
+  specHref="/spec/identity/"
+  specLabel="§1 Identity & invariants"
+/>

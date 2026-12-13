@@ -7,19 +7,21 @@ const magicHeader = [
   { offset: '4',   size: '2',  field: 'drop_store_version', meaning: 'u16 LE. Drop store layer version. Bumped on wire-format-breaking changes to §3 (slabs, drop records, solid windows, EC shards).' },
   { offset: '6',   size: '2',  field: 'metadata_version',   meaning: 'u16 LE. Metadata layer version. Bumped on wire-format-breaking changes to §4 (inodes, Merkle B-tree nodes, slice maps).' },
   { offset: '8',   size: '2',  field: 'manifest_version',   meaning: 'u16 LE. Manifest layer version. Bumped on changes to the section layout or the Merkle root construction.' },
-  { offset: '10',  size: '4',  field: 'reserved',           meaning: '4 bytes, MUST be zero. Reserved for future header fields. Readers MUST reject non-zero reserved bytes.' },
+  { offset: '10',  size: '6',  field: 'reserved',           meaning: '6 bytes, MUST be zero. Reserved for future header fields. Readers MUST reject non-zero reserved bytes.' },
 ]
 
 const sections = [
   { id: '5.2', name: 'Feature flags',         optional: false, desc: 'List of (flag_id: u16, required: bool). Each flag references the feature-flag registry. Required-unknown ⇒ UnsupportedFeature; optional-unknown ⇒ ignore.' },
   { id: '5.3', name: 'Metadata reference',    optional: false, desc: 'BLAKE3(metadata blob) + locator. Merkle root commits to this hash directly so an attacker cannot swap the metadata blob.' },
-  { id: '5.4', name: 'Slab index',            optional: false, desc: 'Every slab referenced by the image, with mirror lists of locator entries. Slabs in the index MUST be referenced by ≥1 drop.' },
+  { id: '5.4', name: 'Slab index',            optional: false, desc: 'Every slab referenced by the image, with mirror lists of locator entries. May be empty for thin manifests (§5.12).' },
   { id: '5.5', name: 'Crypto params',         optional: false, desc: 'image_key_id (0x00 = plaintext; else AEAD id) + image_key + recipients[] (HPKE envelopes) + optional sigstore signature_bundle.' },
   { id: '5.6', name: 'EC params',             optional: true,  desc: 'k, m, polynomial (default 0x011D for GF(2^8)), per_slab_overrides. Absent ⇒ no EC.' },
   { id: '5.7', name: 'DMS policy',            optional: true,  desc: 'Dead Man\'s Switch / key escrow. v0.1 supports Shamir k-of-n only (time-lock deferred). Absent ⇒ no escrow.' },
   { id: '5.8', name: 'Delta linkage',         optional: true,  desc: 'base_root (parent image\'s ManifestRoot) + tree_ops[]. Absent for non-delta images; readers detect deltas by section presence.' },
   { id: '5.9', name: 'History',               optional: false, desc: 'Append-only log of operations: build, delta, flatten, turnover, deepen. Each entry: op, timestamp, inputs[], params.' },
   { id: '5.10',name: 'Merkle root',           optional: false, desc: 'BLAKE3 of the Merkle hash list (see below). The image\'s identity.' },
+  { id: '5.11',name: 'Slab hints',            optional: true,  desc: 'Per-slab storage class (hot/warm/cold; cold = restore-required), role (data/parity/manifest), expected slab length, and placement note. Flag 0x0003 (optional); no Merkle slot.' },
+  { id: '5.12',name: 'Vault reference',       optional: true,  desc: 'Fixed 65-byte trailer (vault_id, index_root) for thin manifests sharing a flat vault slab namespace. Flag 0x0004 (optional).' },
 ]
 ---
 

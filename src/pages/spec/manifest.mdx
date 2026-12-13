@@ -157,6 +157,23 @@ import SpecNav from '../../components/SpecNav.astro'
             that cost.
           </p>
         </div>
+
+        <h2>§5.11 — Slab hints (optional trailer, flag <code>0x0003</code>)</h2>
+        <p>
+          Advisory per-slab placement metadata emitted in the optional trailer before delta linkage:
+          <code>storage_class</code> (<code>0x00</code> hot, <code>0x01</code> warm, <code>0x02</code> cold / restore-required),
+          <code>role</code> (<code>0x00</code> data, <code>0x01</code> parity, <code>0x02</code> manifest),
+          expected <code>slab_len</code>, and a UTF-8 placement note (e.g. <code>glacier-deep:us-west-2</code>).
+          Carries no Merkle slot so two manifests differing only in placement share the same root, and v1 readers ignore it safely.
+        </p>
+
+        <h2>§5.12 — Vault reference (optional trailer, flag <code>0x0004</code>)</h2>
+        <p>
+          A fixed 65-byte trailer section <code>[version: u8 = 1][vault_id: 32][index_root: 32]</code>
+          used by <strong>thin manifests</strong> in a flat vault. Thin manifests carry an empty
+          <code>slab_index</code> and resolve drops in O(1) through the vault's shared slab namespace
+          and deletable cuckoo drop registry, eliminating O(depth) delta chains across thousands of snapshots.
+        </p>
       </div>
 
       <div class="mt-16 flex justify-between gap-6">

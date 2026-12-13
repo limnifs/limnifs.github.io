@@ -129,6 +129,8 @@ import SpecNav from '../../components/SpecNav.astro'
             <tr><td><code>file:</code></td><td>standard (mandatory)</td><td>local filesystem; no range streaming</td></tr>
             <tr><td><code>http:</code> / <code>https:</code></td><td>standard</td><td>range requests</td></tr>
             <tr><td><code>s3:</code></td><td>standard</td><td>multipart + conditional PUT</td></tr>
+            <tr><td><code>gs:</code></td><td>standard</td><td>Google Cloud Storage range requests</td></tr>
+            <tr><td><code>az:</code></td><td>standard</td><td>Azure Blob Storage range requests</td></tr>
             <tr><td><code>ipfs:</code></td><td>standard</td><td>CAR interop; multihash-compatible</td></tr>
             <tr><td><code>limni-p2p:</code></td><td>experimental</td><td>peer-to-peer</td></tr>
           </tbody>
@@ -159,6 +161,8 @@ import SpecNav from '../../components/SpecNav.astro'
           <tbody>
             <tr><td>EC</td><td><code>0x0001</code></td><td>standard / optional</td><td>§16</td></tr>
             <tr><td>DMS</td><td><code>0x0002</code></td><td>standard / optional</td><td>§15</td></tr>
+            <tr><td><code>slab-hints</code></td><td><code>0x0003</code></td><td>standard / optional</td><td>§5.11 (storage class / role / length / placement)</td></tr>
+            <tr><td><code>vault-ref</code></td><td><code>0x0004</code></td><td>standard / optional</td><td>§5.12 (thin-manifest flat vault ref)</td></tr>
             <tr><td><code>file:</code> locator</td><td><code>0x0010</code></td><td>standard / optional</td><td>§12</td></tr>
             <tr><td><code>http:</code> / <code>https:</code> locator</td><td><code>0x0011</code> / <code>0x0012</code></td><td>standard / optional</td><td>§12</td></tr>
             <tr><td><code>s3:</code> / <code>ipfs:</code> locator</td><td><code>0x0013</code> / <code>0x0014</code></td><td>standard / optional</td><td>§12</td></tr>

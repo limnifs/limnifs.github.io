@@ -176,6 +176,15 @@ import SpecNav from '../../components/SpecNav.astro'
           <li><code>0x03</code> — security</li>
         </ul>
         <p>Readers MUST enforce the namespace policy of the host OS (e.g., <code>security.SELinux</code> requires privilege).</p>
+        <h3>Metadata superset (<code>system</code> / <code>limnifs.meta.*</code>)</h3>
+        <p>
+          Platform-specific attributes beyond POSIX (birthtime, macOS/BSD <code>st_flags</code>,
+          Windows <code>FILE_ATTRIBUTE_*</code> and self-relative <code>SECURITY_DESCRIPTOR</code>,
+          platform-tagged ACLs, NTFS Alternate Data Streams) ride inside the existing xattr block under
+          namespace <code>0x02</code> (<code>system</code>) with keys prefixed <code>limnifs.meta.</code>.
+          Stock v1 readers retain unknown xattrs opaquely; image rewriters MUST never drop cross-OS
+          attributes; extractors apply native fields or emit an explicit per-file fidelity report.
+        </p>
 
         <h2>§4.5 — atime omission</h2>
         <p>

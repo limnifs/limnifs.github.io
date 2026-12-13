@@ -21,13 +21,13 @@ const features = [
   },
   {
     glyph: '.deltas',
-    title: 'First-class deltas & overlays',
-    body: 'A delta is a normal image with a base_root. Stack them as overlays (meromictic chains are valid forever). Flatten for metadata-only compaction. Turnover for full repack + GC.',
+    title: 'Flat vaults, deltas & carry-forward',
+    body: 'Stack deltas or commit thousands of snapshots as thin manifests over one shared flat vault with a deletable cuckoo drop registry. Stat-tuple carry-forward skips unchanged files without reading a byte.',
   },
   {
     glyph: '.locators',
-    title: 'Locator-agnostic distribution',
-    body: 'Slabs live behind file://, https://, s3://, ipfs://, or limni-p2p:// locators. Mirror racing fetches in parallel; lying locators are demoted. Manifest can live apart from drop store.',
+    title: 'Tiered, locator-agnostic distribution',
+    body: 'Slabs live behind file://, https://, s3://, gs://, az://, or ipfs:// locators with hot/warm/cold storage-class hints, ranged reads, and Reed-Solomon per-slab offline repair.',
   },
   {
     glyph: '.crypto',

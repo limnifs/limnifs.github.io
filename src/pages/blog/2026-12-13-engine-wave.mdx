@@ -1,0 +1,122 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "The Backup-Engine Wave: Flat Vaults, Tiered Slabs, Universal Metadata, Real Erasure Coding"
+description: "Seven engine primitives landed for the Limnium backup product: a library verification API, stat-tuple carry-forward, slab storage-class hints, a flat-vault model with a deletable cuckoo drop registry and thin manifests, a cross-OS inode metadata superset with fidelity reports, exact stored-bytes accounting, and a production Reed-Solomon writer with offline repair — plus four fmt2 research spikes with go/no-go verdicts."
+pubDate: "2026-12-13"
+author: "LimniFS Team"
+tags: ["engine", "backup", "erasure-coding", "format", "research"]
+---
+
+LimniFS started as an image format for archival and distribution. The
+next product (Limnium) uses it as the engine of a backup system that
+has to beat Time Machine, CCC, and the restic/borg family at their own
+game: thousands of snapshots over one shared slab namespace, tiered
+cloud placement, metadata that survives round-trips across macOS,
+Linux, and Windows — and redundancy that actually repairs bitrot
+instead of just detecting it.
+
+That required seven new engine primitives. All of them are on `main`
+now, each landed as its own PR with tests and a spec companion where
+the wire format grew.
+
+## 1. Library verification API (`limnifs-core::verify`)
+
+`limni verify` was the only way to recompute a manifest root or audit
+drop content hashes. Now the primitives are library API:
+`manifest_root()` (including the optional-trailer probe chain),
+`verify_drop`/`verify_drops`/`verify_store` over any `SlabSource`, and
+`sample_plan`/`verify_sampled` — deterministic sampled audits via
+Floyd's algorithm, so a cold-tier spot-check reads only the sampled
+drops and a "99% covered after N runs" claim is checkable. The CLI now
+delegates to the same code, so CLI and programmatic verifiers agree
+bit-for-bit.
+
+## 2. Stat-tuple carry-forward
+
+An hourly snapshot of an unchanged 8 TB tree should read megabytes,
+not terabytes. With `carry_forward` enabled, the writer consults the
+previous snapshot's `(size, mtime_ns, ctime_ns)` tuple per path;
+unchanged files are referenced, never read. The ctime leg catches the
+nasty case — same size, same mtime, different bytes — that size+mtime
+prefilters silently mis-carry.
+
+## 3. Slab storage-class hints (spec §5.11, flag `0x0003`)
+
+Slabs now carry advisory placement metadata: storage class
+(hot/warm/cold — cold means restore-required), role (data / parity /
+manifest), expected length, and a placement note like
+`glacier-deep:us-west-2`. The section sits in the manifest trailer
+with **no Merkle slot** — two manifests differing only in placement
+share the same root — and delta linkage stays the manifest tail, so
+v1 readers reproduce the writer's root byte-for-byte and simply skip
+the hints. `SlabSource` grew `read_range` and `storage_class`, and
+`LocatorPositionedReader` routes paged reads through HTTP-style range
+fetches: a multi-page slab serves a 10 KiB drop with one page request.
+
+## 4. Flat vaults (spec §5.12, flag `0x0004`)
+
+The big one. Deep delta chains are O(depth) per lookup and prune
+forces repack — unusable at backup scale. A flat vault keeps one
+content-addressed slab table plus an exact drop→slab map fronted by a
+**deletable cuckoo filter** (compact 4-bit fingerprints ≈ 4.35
+bits/drop at 1M drops; prune deletes fingerprints in lockstep with
+the exact map, so nothing answers "present" after a prune commits).
+Snapshots become **thin manifests** — empty slab index plus a 65-byte
+`VaultRef` trailer — and `VaultSlabSource` resolves any drop in O(1)
+with a lazy per-slab mmap cache. A 10,000-snapshot vault opens
+touching zero slabs; refcount prune runs over parsed manifests only,
+never slab bytes. Crash-safe persistence is an atomically renamed
+checkpoint plus a checksummed, framed WAL that survives a torn tail.
+Existing images and layer chains adopt into a vault in place — no
+slab bytes move.
+
+## 5. Inode metadata superset + fidelity reports (spec §4.4)
+
+Birthtime, BSD `st_flags`, Windows `FILE_ATTRIBUTE_*` and security
+descriptors, platform-tagged ACLs, and NTFS alternate data streams
+now ride under the reserved `system`/`limnifs.meta.*` xattr keys —
+zero reserved inode flag bits burned, so stock v1 readers open the
+images untouched. The writer captures them opt-in
+(`capture_extended_metadata`); extractors never write `limnifs.meta.*`
+as literal host xattrs; and `assess_tree_fidelity` reports the exact
+lossless/lossy boundary per file for any target OS while preserving
+cross-OS attributes opaquely through rewrites and vault adoption.
+
+## 6. Exact stored-bytes accounting
+
+`query::stored_size_summary` joins the live tree against parsed slab
+record tables (zero decompression): logical vs unique-plaintext vs
+compressed stored bytes, dedup savings, per-codec and per-storage-tier
+breakdowns — the numbers a storage-explorer GUI needs, from the
+library instead of ad-hoc CLI code.
+
+## 7. A real erasure-coding writer (plus DMS)
+
+The reader had Reed-Solomon repair for years; the writer never
+emitted it. Now `limni limn --ec-k 4 --ec-m 2` writes `ec_params`
+(hashed into the Merkle root — the writer/reader parity gap is
+closed), sets `ec_descriptor` on slab headers, and produces
+self-verifying `.ec` parity sidecars carrying BLAKE3 hashes for every
+shard. `limni repair` reconstructs up to `m` corrupt or truncated
+shards per slab byte-exactly, with atomic temp+rename writes. The
+DMS policy section (Shamir k-of-n) ships through the same writer path.
+
+## And four fmt2 research spikes
+
+`limnifs-bench spikes` runs the time-boxed prototypes with verdicts
+(full write-up in `docs/fmt2-spike-results.md`):
+
+- **VectorCDC (RAM)**: 11.5× faster than the FastCDC gear loop, but
+  −35.6 pp dedup on the edit probe — conditional, chunker-descriptor
+  profiles only.
+- **Absolute-offset LZ**: exact 4 KiB random-read touch, but the naive
+  entropy stage loses 25× ratio — parked pending a range-coder budget.
+- **Typed transform graphs** (CSV delta + transpose): **1,288× smaller
+  than flat ZSTD** on numeric telemetry — GO to prototype.
+- **Neural cold-text**: ceiling is 0.234 bits/byte (Brotli q11);
+  cold-tier-only candle prototype with explicit kill criteria.
+
+Every claim above is enforced by tests on `main` — from a 10,000-snapshot
+vault lookup test to a CLI end-to-end bitrot-repair round trip. The
+format grew three optional sections and not one breaking change: v1
+readers still read everything they could before.

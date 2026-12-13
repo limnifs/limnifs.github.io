@@ -32,12 +32,12 @@ const features = [
   {
     glyph: '.crypto',
     title: 'Authenticated encryption, signed roots',
-    body: 'AEAD registry (XChaCha20-Poly1305 mandatory baseline; AES-OCB; GCM; Ascon). HPKE per-recipient key wrap. Optional sigstore signature bundle over the Merkle root.',
+    body: 'AEAD registry (XChaCha20-Poly1305 mandatory baseline; AES-OCB; GCM; Ascon). HPKE per-recipient key wrap. Ed25519 keypair signatures or offline-verifiable Sigstore keyless bundles (Fulcio certs + Rekor inclusion proofs).',
   },
 ]
 
 const stats = [
-  { value: '18', label: 'Codec variants in the tournament selector' },
+  { value: '20+', label: 'Codec variants incl. the csv-xform transform graph' },
   { value: '98×', label: 'Faster first random read vs monolithic (gated)' },
   { value: '0', label: 'External wire-format dependencies' },
 ]

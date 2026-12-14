@@ -13,8 +13,8 @@ export const SITE = {
   docs: '/docs/',
   contactEmail: 'hello@limnifs.org',
   legal: {
-    name: 'LimniFS Project',
-    tos: '/tos/',
+    name: 'Ribose',
+    tos: '/terms/',
     privacy: '/privacy/',
   },
 }

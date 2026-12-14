@@ -1,0 +1,88 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Measured, Not Asserted: The LimniFS SOTA Scorecard"
+description: "Fourteen corpora, five profiles, six competitors, exact ratios: a measured baseline replacing positioning claims, a nightly ratio gate in CI, and the engine wave that closed the gaps it measured — csv-synthetic 34.65% → 0.04%, WAV 100.13% → 0.12%, tiny-files at max-speed 136.68% → 46.08%, linux extract 38 → 153 MB/s — with the trade-offs stated, not hidden."
+pubDate: "2026-12-14"
+author: "LimniFS Team"
+tags: ["benchmarks", "compression", "format", "research"]
+---
+
+"SOTA" is easy to say and hard to check. So we built the check: a
+scorecard that measures LimniFS against the formats a user would
+actually choose between — EROFS, SquashFS (fast **and** strong tiers),
+tar+zstd, tar+xz, DwarFS — on fourteen corpora spanning source trees
+(PHP, CPython, the Linux kernel), model weights (GPT-2, Whisper,
+ResNet-50), a real NYC-taxi CSV, and seven synthetic stress sets.
+
+Every ratio is exact and reproducible. Every claim in this post is a
+row in [`docs/sota-scorecard.md`](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md),
+with the raw runs archived next to it. And a nightly CI job re-measures
+the synthetic half and **fails on regression**, so the numbers cannot
+silently rot while nobody is looking.
+
+## Where we were honest about losing
+
+The morning baseline found real gaps, and we treated them as the work
+list rather than the press release:
+
+| Corpus | LimniFS | Best competitor | What it meant |
+|---|---:|---:|---|
+| wav-synthetic | 100.1% | 0.03% | PCM stored **raw** — a routing defect, not a codec limit |
+| tiny-files (max-speed) | 136.7% | 34.6% | the metadata blob *was* the image |
+| linux (max-ratio) | 17.6% | 10.4% | LZMA absent from every compression tournament |
+| model weights | 91.3% | 83.7% | 8 MiB-window redundancy per-chunk codecs can't see |
+
+## What we changed, and what it measured
+
+- **Typed transforms for large files.** The CSV transform graph now
+  splits big files into ~4 MiB row-aligned segments, each an
+  independent, bounded-decode drop, available in *every* profile.
+  csv-synthetic: **34.65% → 0.04%**. taxi-csv (`balanced`): **33.77% →
+  19.82%**.
+- **xz joined the ratio tournaments** (and runs last — PPMd and BZip2
+  beat it on many code chunks when given the chance). php (`max-ratio`):
+  13.03% → 11.97%; linux: 17.60% → 16.63%.
+- **A routing defect found by measurement**: whole-file codecs (FLAC
+  for WAV, Rice++ for FITS) were silently discarded over the drop-size
+  cap in every capped profile. WAV: **100.13% → 0.12%**. FITS: **90.7%
+  → 33.6%**.
+- **A metadata floor for the speed profiles**: tiny-files at `max-speed`
+  was 136.7% because an LZ4-q1 metadata blob held the image's entire
+  size. Now **46.08%**.
+- **The extract path was quadratic** — sampled live, the whole 32 s
+  extract sat in a tree walk whose metadata lookups were linear scans,
+  one of them re-hashing every candidate directory node per call. After
+  indexing: **38 → 153 MB/s** on the kernel tree, ahead of `unsquashfs`.
+
+Along the way the measurement caught an upstream encoder bug
+(omnizip-zstd emitting corrupt frames at its `Better` level on some
+payloads — [filed upstream](https://github.com/omnizip/omnizip-rs/issues/778)),
+and our own engine now decode-backs high-level ZSTD output so a corrupt
+frame fails loudly instead of storing bitrot.
+
+## The trade-offs we state instead of hiding
+
+`max-ratio` on the taxi CSV gives up ~3 pp versus a single whole-file
+drop — by design: 360 bounded decode units instead of one 359 MB blob.
+Typed-transform datasets extract slower today (the transform
+reconstructs every cell on decode). Model weights and the deepest
+source-tree rows remain behind `tar+xz` single-stream windows — that is
+long-range matching work with its own program, and pretending otherwise
+would be exactly the kind of unmeasured claim this scorecard exists to
+kill.
+
+## Where it's going
+
+The scorecard is now the standing definition of "ahead": every change
+to the engine gets a row, and every row gets re-measured nightly.
+Next on the board: a byte-plane transform for FITS/numeric arrays,
+long-range matching for the model-weight and source-tree rows, and
+decode-side speed for the typed transforms.
+
+Try it yourself:
+
+```bash
+limni limn ./my-corpus corpus.lim --profile max-ratio-fast
+limnifs-bench run --all --iterations 1 \
+  --profile max-speed,balanced,max-ratio-fast,max-ratio,competitive
+```

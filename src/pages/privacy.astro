@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { SITE } from '../config/site'
+---
+
+<BaseLayout
+  title="Privacy Policy — LimniFS"
+  description="Privacy Policy for the LimniFS website (www.limnifs.org), an open source project of Ribose."
+>
+  <section class="pt-32 pb-24">
+    <div class="mx-auto max-w-4xl px-6">
+      <p class="lm-eyebrow">.legal</p>
+      <h1 class="mt-3">Privacy Policy</h1>
+      <p class="mt-4 text-lg leading-relaxed text-[var(--lm-text-2)]">
+        LimniFS is an open source project of <a href="https://www.ribose.com" class="font-medium text-[var(--lm-accent)] hover:underline">Ribose</a>.
+        This page describes how the LimniFS website (<code class="font-[var(--lm-mono)] text-sm">www.limnifs.org</code>) handles visitor data.
+      </p>
+
+      <div class="mt-12 space-y-10 text-base leading-relaxed text-[var(--lm-text-2)]">
+        <section>
+          <h2 class="text-xl font-semibold text-[var(--lm-text-1)]">Static site &amp; local preferences</h2>
+          <p class="mt-3">
+            This website is a static site hosted on GitHub Pages. It does not use tracking cookies,
+            advertising networks, or third-party analytics scripts.
+          </p>
+          <p class="mt-3">
+            Your theme preference (light or dark mode) is stored locally in your browser via
+            <code class="font-[var(--lm-mono)] text-sm">localStorage</code> (<code class="font-[var(--lm-mono)] text-sm">lm-theme</code>)
+            and is never transmitted to any server.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-xl font-semibold text-[var(--lm-text-1)]">Hosting &amp; server logs</h2>
+          <p class="mt-3">
+            As a static site served through GitHub Pages, standard HTTP request metadata (such as IP address,
+            user agent, and requested URL) may be processed by GitHub in accordance with the
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" class="font-medium text-[var(--lm-accent)] hover:underline">GitHub Privacy Statement</a>.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-xl font-semibold text-[var(--lm-text-1)]">External links</h2>
+          <p class="mt-3">
+            This site links to external resources including GitHub repositories, documentation, and
+            <a href="https://www.ribose.com" class="font-medium text-[var(--lm-accent)] hover:underline">ribose.com</a>.
+            Those sites are governed by their own privacy policies.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="text-xl font-semibold text-[var(--lm-text-1)]">Contact</h2>
+          <p class="mt-3">
+            Questions about this privacy policy may be directed to
+            <a href={`mailto:${SITE.contactEmail}`} class="font-medium text-[var(--lm-accent)] hover:underline">{SITE.contactEmail}</a>.
+          </p>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

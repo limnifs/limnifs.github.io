@@ -18,7 +18,8 @@ const {
 const finalTitle = frontmatter?.title || title
 const finalDescription = frontmatter?.description || description
 
-const canonical = new URL(Astro.url.pathname, Astro.site).toString()
+const is404 = Astro.url.pathname === '/404/' || Astro.url.pathname === '/404.html'
+const canonical = is404 ? null : new URL(Astro.url.pathname, Astro.site).toString()
 ---
 
 <!doctype html>
@@ -36,12 +37,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString()
 
   <title>{finalTitle}</title>
   <meta name="description" content={finalDescription} />
-  <link rel="canonical" href={canonical} />
+  {canonical && <link rel="canonical" href={canonical} />}
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content={finalTitle} />
   <meta property="og:description" content={finalDescription} />
-  <meta property="og:url" content={canonical} />
+  {canonical && <meta property="og:url" content={canonical} />}
   <meta property="og:site_name" content={SITE.name} />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />

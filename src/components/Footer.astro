@@ -48,12 +48,19 @@ const year = new Date().getFullYear()
     </div>
 
     <div class="mt-16 flex flex-col items-start justify-between gap-4 border-t border-[var(--lm-divider)] pt-8 sm:flex-row sm:items-center">
-      <p class="text-xs text-[var(--lm-text-3)]">
-        Apache-2.0 OR MIT licensed. No GPL-3 anywhere.
-      </p>
-      <p class="text-xs text-[var(--lm-text-3)]">
-        © {year} {SITE.legal.name}.
-      </p>
+      <div class="space-y-1 text-xs text-[var(--lm-text-3)]">
+        <p>
+          An open source project of <a href="https://www.ribose.com" class="text-[var(--lm-text-2)] hover:text-[var(--lm-accent)] transition-colors">Ribose</a>.
+        </p>
+        <p>
+          Content licensed under <a href="https://creativecommons.org/licenses/by/4.0/" class="text-[var(--lm-text-2)] hover:text-[var(--lm-accent)] transition-colors">CC BY 4.0</a>. Code: Apache-2.0 OR MIT. No GPL-3 anywhere.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--lm-text-3)]">
+        <a href={SITE.legal.privacy} class="hover:text-[var(--lm-accent)] transition-colors">Privacy</a>
+        <a href={SITE.legal.tos} class="hover:text-[var(--lm-accent)] transition-colors">Terms</a>
+        <span>© {year} {SITE.legal.name}.</span>
+      </div>
     </div>
   </div>
 </footer>

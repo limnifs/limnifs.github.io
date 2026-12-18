@@ -1,0 +1,80 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Source Trees Beat tar+xz-6: the max-ratio Wave and a FLAC Bug Found by verify --deep"
+description: "v0.3.73–0.3.76 closed the source-tree ratio gap: php 8.61% vs 8.80%, linux 10.04% vs 10.35%, python 20.62% vs 20.67% (tar+xz-6). Along the way verify --deep caught a FLAC container bug that had been silently truncating WAV drops since the categorizer was enabled — and the fix surfaced an upstream omnizip-flac partition-order bug."
+pubDate: "2026-12-18"
+author: "LimniFS Team"
+tags: ["benchmarks", "compression", "format", "research"]
+---
+
+The 2026-12-14 scorecard said it plainly: on source trees, LZMA was the
+gap. `tar+xz-6` — a single continuous xz stream — beat LimniFS at
+`max-ratio` on php (8.80% vs 9.83%), linux (10.35% vs 11.62%) and
+python (20.67% vs 27.61%). Four releases later (`0.3.73` → `0.3.76`)
+all three rows flip to **WIN**:
+
+| Corpus (`max-ratio`) | baseline | v0.3.76 | tar+xz-6 |
+|---|---:|---:|---:|
+| php source tree | 9.834% | **8.608%** | 8.80% |
+| linux source tree | 11.622% | **10.037%** | 10.35% |
+| python source tree | 27.61% | **20.617%** | 20.67% |
+
+Every number is a row in
+[`docs/sota-scorecard.md`](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+and the three images `limni verify --deep` clean (56 / 121 / 66 drops).
+
+## What moved the needle
+
+- **xz preset 5 first, 40% short-circuit** (`0.3.73`): the ratio-tier
+  tournament runs xz first and skips the zstd-19 pass when xz already
+  compresses a group to ≤ 40% (source-tree groups sit at 11–17%);
+  high-entropy binary groups still compare both codecs. php 9.795% →
+  9.353%, linux 11.618% → 10.817%.
+- **Metadata xz-5, overlapped** (`0.3.74`): group ids are plaintext
+  hashes, so the writer can finalise the slice maps and compress the
+  metadata blob on a worker thread while the solid-group pass runs.
+  php 9.353% → 9.016%, linux 10.817% → 10.637%.
+- **xz `nice_match 64`** (`0.3.75`): chain depth (24/32/48) turned out
+  not to change the output; `nice_match` is the ratio knob (n32 15.688%
+  → n64 15.458% on the 16 MiB linux sample). php 9.016% → 8.739%,
+  linux 10.637% → 10.263%.
+- **xz `lc 4` / `pb 0`** and **solid groups 16 → 32 MiB** (`0.3.76`):
+  a single-stream probe of python's six 16 MiB xz groups measured
+  338,688 B (0.34 pp of corpus) of LZMA model-reset loss at group
+  boundaries; doubling the group recovers most of it. Final: php
+  8.608%, linux 10.037%, python 20.617%.
+- **High-entropy compressibility probe** (`0.3.76`): chunks in the
+  ≥ 7.5 bits/byte band that a cheapest-level ZSTD probe shrinks are
+  promoted to Binary so the tournament/solid groups compress them
+  (python's 112 "incompressible" drops: 6.04 MB, average 7.74 bits/byte,
+  ZSTD-fast 90.2% / XZ 88.3%).
+
+## A correctness bug found by `verify --deep`
+
+While chasing the python row we ran `verify --deep` on the image and it
+failed: 5 of 127 drops content-hash mismatched. Root cause: the FLAC
+categorizer's payload was the PCM stream only — the WAV/AIFF container
+(RIFF header, `LIST`/`INFO` chunks, trailing bytes) was dropped on
+decode, so extraction would emit headerless PCM. FLAC payloads now
+carry an `LFL1` envelope (container prefix + trailing bytes + PCM
+length) around the fLaC stream and `decompress` reassembles the exact
+original file.
+
+Fixing that exposed a second bug in `omnizip-flac` itself: its
+partition-order picker can choose an order whose partition count does
+not divide a partial block (e.g. a 235-sample final block), so its own
+decoder misparsed and silently truncated the last frame. The wrapper
+now pads PCM to whole 256-sample blocks (a power of two — divisible by
+every candidate order), trims on decode, and runs a round-trip
+self-check before accepting any FLAC payload. Filed upstream: [omnizip/omnizip-rs#831](https://github.com/omnizip/omnizip-rs/issues/831).
+
+python `verify --deep`: 69/69 drops match (was 5/127 mismatched since
+the FLAC categorizer was enabled).
+
+## Where it's measured
+
+The live scorecard is at [www.limnifs.org/benchmarks](/benchmarks/) and
+the full method + every re-measurement is in
+[`docs/sota-scorecard.md`](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md).
+The remaining honest gaps are listed there too — taxi-csv and
+tiny-files (a timestamp-fidelity cost).

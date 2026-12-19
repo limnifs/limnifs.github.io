@@ -1,0 +1,81 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Extract Pass 3, the Faster BT4 Walk, and #385 Closed — v0.3.79"
+description: "v0.3.79: an in-tree LZ4 decoder, tighter ZSTD/csv-xform decode and an openat + create-with-mode identity diet cut extract instructions up to 3.5× (gpt2 3.46×, whisper-tiny 1.66×, python 1.31×); omnizip-lzma 0.21.133 brings a byte-identical 1.19× faster BT4 walk; and the 100k-file create target is verified at 1.93 s median and closed."
+pubDate: "2026-12-19"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.79 is the third extract-parity pass (#383), the omnizip-lzma
+0.21.133 bump (#386), and the verification that closes the 100k-file
+create issue (#385). `max-ratio` ratios are unchanged — php 8.608%,
+linux 10.037%, python 20.617%, all beating `tar+xz-6`.
+
+## Extract: LZ4, ZSTD, csv-xform, and the syscall diet (#383)
+
+- **In-tree LZ4 block decoder** (`codec::lz4_fast`) — the reference
+  decoder copies match bytes one at a time through `Vec::push`; the new
+  decoder uses slice copies plus inline fixed-size copies, pinned
+  byte-for-byte against `omnizip-lz4` by differential tests.
+- **Shared fast copies** (`codec::fast_copy`) for 1–16 byte literals and
+  matches.
+- **ZSTD decode**: output capacity hint, multi-frame single buffer,
+  padded 512-entry sequence tables, an in-tree Huffman weight reader, and
+  local repeat offsets.
+- **csv-xform**: single-range streaming fill (no per-row length tables),
+  3–4 digit `i64` render fast path.
+- **Extract driver**: files grouped by parent directory with one
+  `openat` handle per group; create-with-mode `open` and on macOS a single
+  combined `fsetattrlist` identity stamp (no separate `fchmod`);
+  single-slice direct writes; a scoped worker pool that honours
+  `RAYON_NUM_THREADS`.
+- **Gates**: new `extractperf` `small-files` fixture (1,000 × 8 KiB in 20
+  directories — the python shape) with raised csv-xform and lz4-chunks
+  floors.
+
+Instructions retired (single-thread, v0.3.78 → v0.3.79):
+
+| Dataset | before | after | speed-up |
+|---|---:|---:|---:|
+| taxi-csv | 15.82 B | **13.19 B** | 1.20× |
+| csv-synthetic | 0.526 B | **0.456 B** | 1.15× |
+| fits-synthetic | 0.508 B | **0.456 B** | 1.11× |
+| wav-synthetic | 0.205 B | **0.202 B** | 1.01× |
+| whisper-tiny | 1.003 B | **0.604 B** | 1.66× |
+| repetitive | 0.326 B | **0.127 B** | 2.57× |
+| python | 6.686 B | **5.087 B** | 1.31× |
+| gpt2 | 2.486 B | **0.718 B** | 3.46× |
+| resnet50 | 0.270 B | **0.143 B** | 1.89× |
+| php | 20.736 B | **17.456 B** | 1.19× |
+
+Interleaved against `unsquashfs`, wall speed-up is now above parity for
+whisper-tiny 1.30×, repetitive 1.60×, zeros 1.26×, gpt2 1.63×, resnet50
+1.46× and php 1.39×. Still below: taxi-csv 0.32×, csv-synthetic 0.70×,
+fits-synthetic 0.59×, wav-synthetic 0.65× and python 1.13× against the
+1.5× target — #383 stays open.
+
+## omnizip-lzma 0.21.133 (#386)
+
+The upstream answer to our BT4-walk report (omnizip-rs #858) is a faster
+match-finder walk at byte-identical output: one 8-byte XOR resolves match
+extension and tree direction, a branchless left/right update, slice-windowed
+match lengths and a boxed fixed `opts` table — plus opt-in
+`LzmaOptions::block_size` / `depth` knobs.
+
+Bumping to 0.21.133 leaves the linux `max-ratio` image byte-identical
+(same slab hashes, 139,880,050 B, ratio 10.037%) and cuts instructions
+retired 3.225e12 → **2.721e12** (1.19×). Upstream's assessment stands: no
+xz-class encoder is 3× faster at ≤1 pp ratio cost — the BT4 optimal path
+is within ~10% of C `xz 5.8.4`, and the rest is algorithm. #386 stays
+open.
+
+## #385 closed: 100k files in 1.93 s
+
+Verified with the official v0.3.78 release binary on the 100k-file /
+105 MB tree: five runs at load 86 → wall **1.83–2.06 s, median 1.93 s**
+(≤ 2.5 s target met). `mksquashfs` on the same tree takes 105–108 s —
+54–56× slower, well past the ≤ mksquashfs/7 bar. Issue #385 is closed.
+
+Full tables: [docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live summary: [www.limnifs.org/benchmarks](/benchmarks/).

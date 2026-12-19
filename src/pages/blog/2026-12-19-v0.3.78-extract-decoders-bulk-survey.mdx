@@ -1,0 +1,103 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Extract Decoders and the Bulk Survey — v0.3.78"
+description: "v0.3.78: in-tree zstd sequence/literal decoders and a fast XXH64 checksum cut extract instructions up to 3.1× (fits-synthetic at unsquashfs instruction parity; taxi-csv 1.77× CPU), and a macOS getattrlistbulk survey with a Fastest metadata tier halves the 100k-file create again — 4.63 s → 2.92 s wall median."
+pubDate: "2026-12-19"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.78 is the second pass on the two speed issues left open by v0.3.77:
+extract parity (#383) and the many-small-file create path (#385). The
+`max-ratio` ratios are unchanged — php 8.608%, linux 10.037%, python
+20.617%, all beating `tar+xz-6`.
+
+## Extract: the cost was inside the zstd decoder (#383)
+
+After v0.3.77 the remaining extract gap was codec-side decode: the
+columnar csv-xform payload and the num-xform planes decode through
+`omnizip-zstd`, whose reference sequence executor and Huffman literal
+decoder were the hot loops. v0.3.78 adds in-tree equivalents inside
+`zstd_fast`, pinned byte-for-byte against the reference decoder by
+differential tests.
+
+- **`zstd_seq`** — fused sequence decode + execute over flat tables with
+  an inlined reverse bit reader (same bit-read order as the reference:
+  OF → ML → conditional reload → LL; state updates skipped for the last
+  sequence), slice-copy match execution, byte-wise copies for short
+  matches.
+- **`zstd_lit`** — compact `1 << tableLog` Huffman lookup with the same
+  4-symbols-per-reload orchestration.
+- **Fast XXH64** — unrolled 4-accumulator frame checksum, bit-identical
+  to `zstd_frame_checksum`.
+- **csv-xform** — single-pass column parse (row lengths accumulated
+  during the cell scan), fixed-size word copies for short cells, direct
+  small-int rendering.
+- **num-xform** — chunked-iterator re-interleave and a single
+  offset+prefix write pass.
+- **Gates** — `extractperf` gains an `lz4-chunks` fixture (whisper-tiny
+  shape) and raised floors for the csv-xform, fits-xform and
+  wav-seekable fixtures.
+
+Instructions retired (single-thread, deterministic):
+
+| Dataset | before | after | speed-up | unsquashfs |
+|---|---:|---:|---:|---:|
+| taxi-csv | 27.19 B | **15.71 B** | 1.73× | 3.95 B |
+| csv-synthetic | 0.958 B | **0.523 B** | 1.83× | 0.299 B |
+| fits-synthetic | 1.548 B | **0.499 B** | 3.10× | 0.546 B |
+| wav-synthetic | 0.408 B | **0.208 B** | 1.96× | 0.073 B |
+| whisper-tiny | 0.941 B | 0.930 B | 1.01× | 1.576 B |
+| repetitive | 0.329 B | 0.325 B | 1.01× | 0.264 B |
+| python | 7.14 B | **6.12 B** | 1.17× | 4.72 B |
+
+`fits-synthetic` is now at instruction parity with `unsquashfs`
+(0.499 B vs 0.546 B); extract CPU (user+sys) is 1.77× faster on taxi-csv,
+1.70× on csv-synthetic, 1.42× on wav-synthetic and 1.34× on
+fits-synthetic. The rest of the gap is structural: taxi-csv expands to a
+601 MB columnar payload (~33M sequences), and wav's per-frame BLAKE3
+verification is ~55% of its instructions. Extraction stays byte-exact.
+
+## Small files: one syscall per directory, not one per file (#385)
+
+On macOS the survey previously issued one `fstatat` per directory entry
+plus `read_dir`. `getattrlistbulk(2)` returns name + `lstat` data for a
+batch of entries (~1,000) in one syscall; the parser compares every field
+to `symlink_metadata` in its tests and falls back to `read_dir` on any
+unsupported filesystem. Inline payloads are read with `openat` relative
+to the directory fd (no per-file path built).
+
+- **Fastest metadata tier** — a large metadata blob (≥ 16 MiB; inline
+  content dominated) in the ZSTD `Fast` quality band now compresses at
+  `Fastest`: 2.03 s → 0.20 s CPU on the 100k tree's 112 MB blob. Below
+  the threshold the profile level is honored byte-for-byte.
+- **Parallel metadata hash** — BLAKE3 `update_rayon` above 1 MiB (same
+  digest).
+
+100k-file / 105 MB synthetic tree, `balanced` (5 interleaved pairs):
+
+| | before (v0.3.77) | after |
+|---|---:|---:|
+| wall median | 4.63 s | **2.92 s** |
+| user CPU | 2.52 s | **0.66 s** |
+| instructions | 51.4e9 | **23.3e9** (−55%) |
+| metadata compress CPU | 1,915–2,035 ms | **200–211 ms** |
+
+Output is deterministic (5/5 runs identical hashes), `limni verify --deep`
+is clean, and trees below the metadata threshold are byte-identical. The
+100k metadata blob is 3.3% smaller; the php balanced image pays +0.47 pp
+for the tier (19.48% → 19.95%).
+
+## Still open
+
+- **#383** — taxi-csv, csv-synthetic, fits-synthetic and wav-synthetic are
+  still below `unsquashfs` wall parity; python is 1.29× against the 1.5×
+  target.
+- **#385** — the ≤ 2.5 s wall acceptance awaits a quiet host (this
+  2.92 s median was taken at load 60–130).
+- **#386** — the max-ratio ≤ 3× balanced create target remains blocked on
+  encoder speed; filed upstream as
+  [omnizip/omnizip-rs#856](https://github.com/omnizip/omnizip-rs/issues/856).
+
+Full tables: [docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live summary: [www.limnifs.org/benchmarks](/benchmarks/).

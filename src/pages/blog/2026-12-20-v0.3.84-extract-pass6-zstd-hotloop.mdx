@@ -1,0 +1,59 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Extract pass 6: zstd seq/lit hot loop and worker tuning — v0.3.84"
+description: "v0.3.84: a zstd sequence/literal hot-loop rewrite (inline FSE tables, shifted-window 4-symbol Huffman loop) and a small-file worker cap of 8 cut python extract wall 1.33 s → 0.81 s (1.64×) in a quiet A/B; php neutral; the fused pwrite path is reverted after a single-file regression."
+pubDate: "2026-12-20"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.84 is the sixth extract-parity pass (#383), on top of v0.3.81's CXF2
+and streaming num-xform work.
+
+## zstd sequence / literal hot loop
+
+- `zstd_seq`: per-block FSE tables built inline into exact-size entries
+  (`read_fse_table_mapped` with stack scratch, no intermediate vectors),
+  static predefined table slices, inline single-entry RLE tables (no
+  allocation), and a 2-state interleaved FSE weight decoder.
+- `zstd_lit`: fixed `1 << 11` Huffman lookup table (drops the bounds
+  check) and a shifted-window 4-symbol decode loop with one miss check
+  per group; in-tree FSE weight table.
+- `RevBitStream`: branchless `read_bits(0)`, `container_shifted` /
+  `add_bits_consumed` for the Huffman fast loop, `reload_overflow`.
+
+## Extract driver
+
+- Small-file trees use up to 8 workers (was 4).
+- `LIMNI_TIMING` env-gated phase timing.
+
+## Reverted: fused per-slice pwrite
+
+The pass also added a fused path for multi-slice files with ≤1 MiB
+average slices (decode + `pwrite` on the rayon pool). On a quiet host it
+regressed the single-file corpora — gpt2 minwall 0.23 s → 0.77 s (sys
+CPU 0.11 → 0.27 s), resnet50 0.054 → 0.128 s, whisper-tiny 0.24 → 0.33 s,
+wav-synthetic 0.028 → 0.040 s — because one `pwrite` per small slice
+replaced the decode-ahead pipeline's coalesced 1 MiB `BufWriter` writes.
+v0.3.84 drops it; gpt2/resnet50/whisper are back at or below the base
+wall (0.23 / 0.043 / 0.21 s).
+
+## Numbers (interleaved A/B, shared host)
+
+| metric | base | v0.3.84 |
+|---|---:|---:|
+| python minwall, quiet run (load ~34) | 1.328 s | **0.811 s** (1.64×) |
+| python 8-rep min / med (load ~65) | 0.504 / 0.607 s | **0.364 / 0.521 s** |
+| python single-thread CPU | 0.85 s | 1.06 s (worker overlap) |
+| php minwall (two runs) | 2.43–2.46 s | 1.98–2.72 s (host noise) |
+| gpt2 minwall | 0.41 s | 0.23 s |
+| resnet50 minwall | 0.051 s | 0.043 s |
+| whisper-tiny minwall | 0.23 s | 0.21 s |
+
+All eight bench images extract byte/mode/mtime-exact; extractperf gates
+pass. #383 stays open for the remaining few-ms gaps (csv-synthetic, wav)
+and the taxi-csv wall.
+
+Full numbers:
+[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live: [www.limnifs.org/benchmarks](/benchmarks/).

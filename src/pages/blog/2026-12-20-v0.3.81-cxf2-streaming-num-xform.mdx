@@ -1,0 +1,56 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "csv-xform v2 (CXF2) and Streaming num-xform — v0.3.81"
+description: "v0.3.81: a compact CXF2 csv-xform payload (column streams + selectable raw/LZ4/ZSTD codec) cuts taxi-csv extract instructions 11.77 → 4.64 B (wall 0.39× → 0.87× vs unsquashfs) and shrinks the taxi-csv balanced image 19.82% → 16.42%; streaming num-xform makes fits-synthetic 1.4× faster than unsquashfs."
+pubDate: "2026-12-20"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.81 is the fifth extract-parity pass (#383). It adds a compact
+csv-xform payload format and a streaming num-xform extract path.
+
+## csv-xform v2 — `CXF2` (codec `0x25`)
+
+The old columnar payload kept integer columns as 8-byte delta lanes and
+every other column as a 4-byte-length-prefixed string. `CXF2` picks the
+smallest compact column stream per column and wraps the payload with a
+codec byte:
+
+- **Column kinds**: `0x02` const, `0x03`/`0x04`/`0x07` dictionary (u8 /
+  u16 / bit-packed indices), `0x05` fixed-width, `0x06` u8-length
+  strings, `0x08` canonical datetime (date table + packed
+  `(day_index << 17) | seconds_of_day`); `0x00` string and `0x01`
+  integer unchanged.
+- **Payload codec** in the container header: `0x00` raw, `0x01` LZ4
+  block, `0x02` ZSTD — the writer picks the cheapest (taxi-csv picks
+  raw to skip the entropy decoder entirely).
+- The reader accepts `CXF1` and `CXF2`; the writer emits `CXF2`.
+  Spec: [limnifs/spec](https://github.com/limnifs/spec) PR #38.
+
+For taxi-csv the uncompressed columnar payload drops from ~6.8 MiB to
+~0.67 MiB per 4 MiB segment, the balanced image from **74.68 MB
+(19.82%) to 61.91 MB (16.42%)**, and extract instructions from
+**11.77 B to 4.64 B** — wall 0.39× → **0.87×** vs `unsquashfs`
+(CPU 1.13×).
+
+## Streaming num-xform
+
+`transform_num::decode_be16_to_file` fuses plane decode, prefix sum,
+re-interleave and parallel positioned writes straight to the output file
+(no full-file intermediate): fits-synthetic runs **1.4×** faster than
+`unsquashfs` (5-rep 0.030 s vs 0.042 s).
+
+## Also in this pass
+
+- Extract driver: single-slice streaming seam, parallel directory
+  identity stamps, per-parent-directory LPT file groups (php 1.25× wall).
+- python: 1.08× wall — now decode-bound (syscall CPU at parity; ~90% is
+  decoding the 58 MB LZ4 + 36 MB ZSTD drops with the in-tree decoders).
+
+## What remains
+
+#383 stays open for the python decode gap (1.5× target) and the last
+taxi-csv wall gap (0.87×). Full numbers:
+[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live: [www.limnifs.org/benchmarks](/benchmarks/).

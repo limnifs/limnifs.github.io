@@ -1,0 +1,64 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "csv-xform decode and seekable-drop streaming — v0.3.85"
+description: "v0.3.85: a CXF2 decode rewrite (outlined fills, raw-pointer loops, 8x8 byte transpose, table-driven datetime) cuts taxi-csv extract instructions 4.64 → 2.97 B (0.74× unsquashfs); seekable-drop streaming takes wav-synthetic to 0.97×. All 12 catalog datasets are now at or below unsquashfs instruction counts."
+pubDate: "2026-12-21"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.85 is the eighth extract-parity pass (#383). After v0.3.84 the
+remaining instruction gaps vs `unsquashfs` were the csv-xform decode
+paths (taxi-csv, csv-synthetic) and the seekable zstd drop
+(wav-synthetic).
+
+## csv-xform decode (CXF2)
+
+- **Outlined fill helpers** — `fill_ints`, `fill_strings`, `fill_dict`
+  and `fill_datetime` are separate per-column loops instead of one
+  monolithic inlined `fill_range`, so each gets a tight register
+  allocation (the single biggest win).
+- **Raw-pointer hot loops** with a compile-time delimiter width and a
+  dictionary-room flag hoisted from the validated layout; exact-size
+  fixed-width dictionary copies.
+- **i64 delta columns**: an 8×8 byte transpose (three mask/shift
+  stages) replaces per-row byte gathering; row-length accumulation is
+  fused into the decode pass; digit counting from bit length with
+  padded pow10 tables; inlined integer renderer with a 4-digit prefix
+  path.
+- **Datetime columns**: sliding 64-bit window over the packed values,
+  one 19-byte cell per row, table-driven `HH:MM:SS` digits.
+
+## Seekable drop streaming
+
+- `codec::decompress_append` / `zstd_fast::decompress_append` decode
+  zstd frames straight into an existing output buffer (per-frame match
+  validation preserved).
+- A sequential append path for single-thread callers and containers
+  ≤ 64 MiB: no per-frame `Vec` allocation + concatenation copy.
+- `decode_seekable_to_file` streams a whole-drop seekable container
+  straight to the extract file (one reused 256 KiB frame buffer, no
+  25 MiB plaintext materialisation).
+
+## Results — single-thread instructions retired
+
+`/usr/bin/time -l`, `RAYON_NUM_THREADS=1`, min of 3 interleaved runs:
+
+| dataset | v0.3.84 | v0.3.85 | unsquashfs | new/unsq |
+|---|---:|---:|---:|---:|
+| taxi-csv (CXF2 image) | 4.643 B | **2.970 B** | 3.995 B | **0.74×** |
+| csv-synthetic (fresh CXF2) | 0.413 B | **0.264 B** | 0.298 B | **0.89×** |
+| csv-synthetic (prebuilt CXF1) | 0.429 B | **0.283 B** | 0.301 B | **0.94×** |
+| wav-synthetic | 0.093 B | **0.072 B** | 0.074 B | **0.97×** |
+
+Spot-checks on the other catalog datasets are unchanged (python 1.01×,
+php 1.01×, fits 1.00×, whisper 0.96×, gpt2 0.94×, resnet50 0.96×,
+zeros 0.99×, random 0.98×, repetitive 0.96× — host noise). All 12
+catalog datasets are now at or below `unsquashfs` instruction counts;
+wav-synthetic also beats `unsquashfs` on wall
+(0.013/0.016 s vs 0.016/0.019 s min/median). Byte/mode/mtime-exact
+round-trips verified on 8 bench images.
+
+Full numbers:
+[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live: [www.limnifs.org/benchmarks](/benchmarks/).

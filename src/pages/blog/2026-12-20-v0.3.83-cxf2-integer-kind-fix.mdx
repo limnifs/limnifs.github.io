@@ -1,0 +1,56 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "csv-xform: trial-compressed integer column selection — v0.3.83"
+description: "v0.3.83 fixes a CXF2 csv-xform regression the nightly SOTA ratio gate caught: csv-synthetic balanced 6.74% → 0.0742%, max-ratio-fast 2.23% → 0.031%; taxi-csv unchanged at 16.43%."
+pubDate: "2026-12-20"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+The nightly SOTA scorecard ratio gate flagged three regressions after
+v0.3.81:
+
+```
+REGRESSED csv-synthetic/balanced: 6.74% vs baseline 0.07%
+REGRESSED csv-synthetic/competitive: 6.74% vs baseline 0.07%
+REGRESSED csv-synthetic/max-ratio-fast: 2.23% vs baseline 0.07%
+```
+
+## Cause
+
+CXF2 picked each column's stream by **raw** byte size. On csv-synthetic
+every `id` value in a 4 MB segment has 6 digits, so the fixed-width
+stream (`COL_FIXED`, 6 bytes/row) beat the 8-byte delta+transpose lanes.
+But the fixed stream is a decimal text sequence, which compresses far
+worse than the delta lanes:
+
+| payload of segment 1 (147,131 rows) | raw | zstd-1 |
+|---|---:|---:|
+| current: id fixed, quantity dict packed | 1,313,776 | 351,112 |
+| id delta transpose | 1,608,036 | 3,891 |
+| id + quantity delta transpose | 2,594,264 | 3,219 |
+
+## Fix
+
+Canonical-integer columns now choose between delta+transpose, the
+dictionary stream and fixed-width by a **Fastest-band ZSTD trial
+compression** of each candidate body instead of raw size. Non-integer
+columns keep the existing raw-size selection — CXF2's compact streams
+are what shrank taxi-csv 19.82% → 16.42%.
+
+| csv-synthetic profile | baseline | v0.3.81 | v0.3.83 |
+|---|---:|---:|---:|
+| balanced | 0.074% | 6.7447% | 0.0742% |
+| competitive | 0.074% | 6.7447% | 0.0742% |
+| max-ratio-fast | 0.074% | 2.2344% | 0.0307% |
+| max-ratio | 0.018% | 0.0213% | 0.0213% |
+
+taxi-csv balanced is byte-identical to v0.3.81 — 61,916,327 bytes
+(16.43%): its random location-id columns keep `dict u8`, which the
+trial compression also confirms (28,410 B compressed vs 88,041 B for
+delta on PULocationID).
+
+The fix adds the `cxf2_int_column_kind_is_chosen_by_trial_compression`
+unit test (6-digit counter keeps delta; random 1..=200 id keeps
+dictionary). Full numbers:
+[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md).

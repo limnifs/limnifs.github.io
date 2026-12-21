@@ -26,12 +26,11 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Format', href: '/format/' },
-  { label: 'Scenarios', href: '/scenarios/' },
-  { label: 'Benchmarks', href: '/benchmarks/' },
-  { label: 'Performance', href: '/performance/' },
   { label: 'Spec', href: '/spec/' },
-  { label: 'Docs', href: '/docs/' },
+  { label: 'Benchmarks', href: '/benchmarks/' },
+  { label: 'Scenarios', href: '/scenarios/' },
   { label: 'Adapters', href: '/adapters/' },
+  { label: 'Demo', href: '/demo/' },
   { label: 'Blog', href: '/blog/' },
   { label: 'About', href: '/about/' },
 ]
@@ -39,10 +38,11 @@ export const NAV_ITEMS: NavItem[] = [
 export const FOOTER_LINKS = {
   Project: [
     { label: 'Format', href: '/format/' },
+    { label: 'Spec', href: '/spec/' },
     { label: 'Benchmarks', href: '/benchmarks/' },
-    { label: 'Performance', href: '/performance/' },
     { label: 'Documentation', href: '/docs/' },
     { label: 'Adapters', href: '/adapters/' },
+    { label: 'Demo', href: '/demo/' },
     { label: 'About', href: '/about/' },
   ],
   Repositories: [

@@ -1,68 +1,83 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro'
 
-const placeholders = [
-  { name: 'Drop store (§3)',         status: 'drafting',   href: '/format/drop-store/' },
-  { name: 'Metadata (§4)',           status: 'drafting',   href: '/format/metadata/' },
-  { name: 'Manifest (§5)',           status: 'live',       href: '/format/manifest/' },
-  { name: 'Identity & Merkle',       status: 'drafting',   href: '/format/identity/' },
-  { name: 'Locators & distribution', status: 'planned',    href: '/format/locators/' },
-  { name: 'Derivations',             status: 'planned',    href: '/format/derivations/' },
+const specSections = [
+  { name: 'Identity',            href: '/spec/identity/',       note: '§1 — DropId = BLAKE3(plaintext), ManifestRoot, the representation plane' },
+  { name: 'Drop store',          href: '/spec/drop-store/',     note: '§3 — slabs, drop records, solid windows, Reed–Solomon shards' },
+  { name: 'Metadata',            href: '/spec/metadata/',       note: '§4 — inodes, the deterministic Merkle B-tree, slice maps' },
+  { name: 'Manifest',            href: '/spec/manifest/',       note: '§5 — the 16-byte header, nine sections, the Merkle root' },
+  { name: 'Addressing',          href: '/spec/addressing/',     note: '§6 — locators and address resolution' },
+  { name: 'Overlays',            href: '/spec/overlays/',       note: '§7 — overlay chains' },
+  { name: 'Derivations',         href: '/spec/derivations/',    note: '§8 — delta, flatten, turnover' },
+  { name: 'Cryptography',        href: '/spec/crypto/',         note: '§15 — AEAD, key wrap, signatures' },
+  { name: 'Erasure coding',      href: '/spec/erasure-coding/', note: '§16 — parity shards' },
+  { name: 'Versioning',          href: '/spec/versioning/',     note: '§17 — versioning policy' },
+  { name: 'Unknown-flag policy', href: '/spec/unknown-flag/',   note: '§18 — forward compatibility' },
+  { name: 'Conformance',         href: '/spec/conformance/',    note: '§19 — vectors and differential checks' },
+  { name: 'Registries',          href: '/spec/registries/',     note: 'codec, AEAD, locator and classifier registries' },
+  { name: 'Comparison',          href: '/spec/comparison/',     note: 'against DwarFS, SquashFS, EROFS, OCI, IPFS and others' },
+  { name: 'Resolved decisions',  href: '/spec/resolved/',       note: '§20' },
+  { name: 'Deferred decisions',  href: '/spec/deferred/',       note: '§21' },
 ]
 
-const statuses: Record<string, string> = {
-  live: 'bg-[color-mix(in_srgb,var(--lm-accent)_15%,transparent)] text-[var(--lm-accent)]',
-  drafting: 'bg-[color-mix(in_srgb,var(--color-gold)_15%,transparent)] text-[var(--color-amber)]',
-  planned: 'bg-[var(--lm-bg-soft)] text-[var(--lm-text-3)]',
-}
+const ways = [
+  { name: 'Guide', href: '/format/', note: 'The narrative tour of the three layers, with the bit-level manifest dissect.' },
+  { name: 'Specification', href: '/spec/', note: 'The normative spec — every section, every bit position.' },
+  { name: 'Benchmarks', href: '/benchmarks/', note: 'Measured ratios, extract parity and create speed against the field.' },
+  { name: 'Adapters', href: '/adapters/', note: 'Two paths to an adapter in your language.' },
+  { name: 'Scenarios', href: '/scenarios/', note: 'Packaging, CI artifacts, containers, archival, IPFS.' },
+  { name: 'Demo', href: '/demo/', note: 'DropViz — FastCDC + BLAKE3 content addressing, in your browser.' },
+]
 ---
 
 <BaseLayout
-  title="Docs — LimniFS"
-  description="LimniFS documentation index. Start with the format overview; every section is dissected down to bit position."
+  title="Documentation — LimniFS"
+  description="LimniFS documentation index: the format guide, the normative specification, the measured benchmarks, adapters, scenarios and the browser demo."
 >
   <section class="pt-32 pb-12">
     <div class="mx-auto max-w-5xl px-6">
       <p class="lm-eyebrow">.docs</p>
       <h1 class="mt-3">Documentation.</h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
-        Start with the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format overview</a>;
-        every section is dissected down to bit position. For the authoritative multi-file spec, see
-        <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>.
+        Three ways in: the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format guide</a>
+        for the narrative tour, the <a href="/spec/" class="font-medium text-[var(--lm-accent)]">specification</a>
+        for the normative rules, and <a href="/benchmarks/" class="font-medium text-[var(--lm-accent)]">benchmarks</a>
+        for the measured evidence.
       </p>
     </div>
   </section>
 
-  <section class="mx-auto max-w-5xl px-6 pb-16">
-    <p class="lm-eyebrow mb-3">.format-sections</p>
-    <h2 class="mb-3">Six sections.</h2>
-    <p class="mb-6 max-w-2xl text-sm leading-relaxed text-[var(--lm-text-3)]">
-      <strong class="text-[var(--lm-text-2)]">Live</strong> sections are complete;
-      <strong class="text-[var(--lm-text-2)]">drafting</strong> sections open a roadmap page;
-      <strong class="text-[var(--lm-text-2)]">planned</strong> sections are not yet written and are not links.
-    </p>
+  <section class="mx-auto max-w-5xl px-6 pb-12">
+    <p class="lm-eyebrow mb-3">.start</p>
+    <h2 class="mb-4">Pick a route.</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {
+        ways.map((w) => (
+          <a href={w.href} class="lm-card lm-card-hover group block p-5">
+            <h3 class="font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+              {w.name}
+            </h3>
+            <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">{w.note}</p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
 
-    <div class="space-y-3">
-      {placeholders.map((p) => {
-        const isPlanned = p.status === 'planned'
-        const Tag = isPlanned ? 'div' : 'a'
-        return (
-          <Tag
-            href={isPlanned ? undefined : p.href}
-            class:list={[
-              'lm-card p-5 flex flex-wrap items-center justify-between gap-4',
-              isPlanned ? 'opacity-60 cursor-default' : 'lm-card-hover group',
-            ]}
-          >
-            <div class="flex items-baseline gap-4">
-              <h3 class:list={['font-[var(--lm-display)] text-base font-semibold text-[var(--lm-text-1)]', !isPlanned && 'group-hover:text-[var(--lm-accent)]']}>{p.name}</h3>
-            </div>
-            <span class:list={['font-[var(--lm-mono)] text-[10px] uppercase tracking-widest px-2 py-0.5 rounded', statuses[p.status]]}>
-              {p.status}
+  <section class="mx-auto max-w-5xl px-6 pb-16">
+    <p class="lm-eyebrow mb-3">.specification</p>
+    <h2 class="mb-4">Specification sections.</h2>
+    <div class="space-y-2">
+      {
+        specSections.map((s) => (
+          <a href={s.href} class="lm-card lm-card-hover group flex flex-wrap items-baseline justify-between gap-2 px-5 py-3">
+            <span class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+              {s.name}
             </span>
-          </Tag>
-        )
-      })}
+            <span class="text-xs text-[var(--lm-text-3)]">{s.note}</span>
+          </a>
+        ))
+      }
     </div>
   </section>
 

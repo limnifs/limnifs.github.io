@@ -1,0 +1,67 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Extract pass 9: zstd scratch reuse, worker dir stamping, hash task grouping — v0.3.86"
+description: "v0.3.86: zstd decoder scratch reuse across blocks, extract driver trims (stack NUL-terminated names, worker-stamped directory identity, no double path joins) and hash-based task grouping (5–40 ms → 0.6–1.9 ms). Python single-thread CPU 0.800 → 0.750 s; wall 0.557 → 0.466 s (1.33× unsquashfs at load ~47)."
+pubDate: "2026-12-21"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.86 is the ninth extract-parity pass (#383). After v0.3.85 the
+catalog was already at or below `unsquashfs` single-thread instruction
+counts; this pass removes the remaining per-call allocations and serial
+driver work.
+
+## zstd decoder scratch reuse
+
+- Sequence FSE tables reuse the slot's existing `Vec` storage across
+  blocks instead of allocating per block.
+- The Huffman lookup table is rebuilt in place; the Huffman weights,
+  weight-FSE table and decoded-literals buffer live in a per-frame
+  scratch reused across blocks.
+
+## Extract walk + driver trims
+
+- No double path join per file; the seen-inode map stores a task index
+  instead of a cloned path.
+- Short file names are NUL-terminated in a stack buffer (no per-file
+  `CString` allocation).
+- Inline metadata is taken without copying it.
+- The worker that finishes a directory's file group stamps that
+  directory's identity through the open handle it already holds — the
+  post-pool reopen pass only runs for directories without files (19 of
+  331 on python).
+
+## Hash task grouping
+
+Per-parent-directory groups are built with one hash lookup per file
+instead of sorting by repeated `Path::parent()` comparisons:
+**5–40 ms → 0.6–1.9 ms** serial on the python tree.
+
+## Numbers
+
+| metric | v0.3.85 | v0.3.86 |
+|---|---:|---:|
+| python single-thread CPU (min of 4) | 0.800 s | **0.750 s** |
+| python single-thread instructions (load 90–110) | 5.276 B | **5.018 B** (0.95×) |
+| php instructions | 17.153 B | **16.882 B** (0.98×) |
+| taxi-csv instructions | 2.913 B | **2.893 B** (0.99×) |
+
+Wall A/B on python at host load ~47 (4 reps, min/med):
+v0.3.85 0.557/0.577 s → v0.3.86 **0.466/0.555 s**;
+unsquashfs 0.620/0.736 s — **1.33×**.
+
+## On the python 1.5× wall target
+
+The profile is now unambiguous: the four per-file kernel operations
+(`openat`, `write`, `close`, `fsetattrlist`) are ~70% of worker samples
+and APFS serialises per-file extent allocation — 4434 × 22.5 KiB writes
+cost 0.41 s sys at 8 threads with no wall speedup, while writes into
+pre-allocated space scale perfectly (`F_PREALLOCATE` and `ftruncate`
+do not avoid it). Both extractors issue the same floor of 4 kernel ops
+per file, so the 1.5× wall target is bounded by the filesystem, not by
+decode.
+
+Full numbers:
+[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live: [www.limnifs.org/benchmarks](/benchmarks/).

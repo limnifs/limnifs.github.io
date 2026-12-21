@@ -26,6 +26,16 @@ const verdictLabel: Record<Verdict, string> = {
   gap: 'GAP',
 }
 const gaps = RATIO_ROWS.filter((row) => row.verdict === 'gap')
+
+const extractWork = [
+  'Zero-copy STORE slices and a decode-ahead pipeline',
+  'In-tree fast zstd sequence/literal decoders (inline FSE tables, shifted-window 4-symbol Huffman loop) and in-tree LZ4',
+  'The openat/identity diet — one fsetattrlist per file — and a worker pool',
+  'A seekable extract seam that skips per-frame hashes on extract (verify still checks them)',
+  'CXF2 csv-xform and its decode rewrite (8×8 byte transpose, table-driven datetime, const-generic dictionary fills)',
+  'Seekable-drop streaming (decompress_append, decode_seekable_to_file)',
+  'zstd scratch reuse, worker directory stamping, hash task grouping',
+]
 ---
 
 <BaseLayout
@@ -113,7 +123,22 @@ const gaps = RATIO_ROWS.filter((row) => row.verdict === 'gap')
       instructions retired, <code class="font-[var(--lm-mono)]">/usr/bin/time -l</code> with
       <code class="font-[var(--lm-mono)]">RAYON_NUM_THREADS=1</code>: every one of the 12
       catalog datasets retires fewer instructions than unsquashfs
-      (limni / unsquashfs below 1.00).
+      (limni / unsquashfs below 1.00). What moved the needle:
+    </p>
+    <ul class="mt-4 max-w-3xl space-y-1.5 text-sm text-[var(--lm-text-2)]">
+      {
+        extractWork.map((item) => (
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-3 text-sm">
+      <a class="font-medium text-[var(--lm-accent)]" href="/blog/2026-12-21-extract-parity/">
+        How LimniFS extract reached unsquashfs parity →
+      </a>
     </p>
     <div class="mt-6 overflow-x-auto">
       <table class="lm-byte-table w-full min-w-[560px] text-left text-sm">
@@ -174,8 +199,10 @@ const gaps = RATIO_ROWS.filter((row) => row.verdict === 'gap')
       Wins on whisper-tiny, repetitive, gpt2, resnet50 and zeros; parity on wav; a few-ms
       margin on the rest. The python ≥1.5× wall target sits on a filesystem floor: both
       extractors issue four kernel ops per file (openat, write, close, fsetattrlist) and APFS
-      serialises per-file extent allocation — the 8-thread create floor is ~0.27 s against
-      the 0.209 s target. Recorded as an accepted limit when
+      serialises per-file extent allocation — 4,434 × 22.5 KiB creates cost 0.107 s sys at
+      1 thread → 0.413 s at 8 threads with no wall speedup; ftruncate and
+      fcntl(F_PREALLOCATE) do not avoid it. The 8-thread create floor is ~0.27 s against the
+      0.209 s target. Recorded as an accepted limit when
       <a href={ISSUE_383_URL} class="font-medium text-[var(--lm-accent)]">#383</a> closed.
     </p>
   </section>

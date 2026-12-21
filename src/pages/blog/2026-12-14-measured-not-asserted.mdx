@@ -1,13 +1,13 @@
 ---
 layout: ../../layouts/BlogPost.astro
-title: "Measured, Not Asserted: The LimniFS SOTA Scorecard"
+title: "Measured, Not Asserted: The LimniFS Scorecard"
 description: "Fourteen corpora, five profiles, six competitors, exact ratios: a measured baseline replacing positioning claims, a nightly ratio gate in CI, and the engine wave that closed the gaps it measured — csv-synthetic 34.65% → 0.04%, WAV 100.13% → 0.12%, tiny-files at max-speed 136.68% → 46.08%, linux extract 38 → 153 MB/s — with the trade-offs stated, not hidden."
 pubDate: "2026-12-14"
 author: "LimniFS Team"
 tags: ["benchmarks", "compression", "format", "research"]
 ---
 
-"SOTA" is easy to say and hard to check. So we built the check: a
+The claim is easy to say and hard to check. So we built the check: a
 scorecard that measures LimniFS against the formats a user would
 actually choose between — EROFS, SquashFS (fast **and** strong tiers),
 tar+zstd, tar+xz, DwarFS — on fourteen corpora spanning source trees
@@ -15,7 +15,7 @@ tar+zstd, tar+xz, DwarFS — on fourteen corpora spanning source trees
 ResNet-50), a real NYC-taxi CSV, and seven synthetic stress sets.
 
 Every ratio is exact and reproducible. Every claim in this post is a
-row in [`docs/sota-scorecard.md`](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md),
+row in [benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md),
 with the raw runs archived next to it. And a nightly CI job re-measures
 the synthetic half and **fails on regression**, so the numbers cannot
 silently rot while nobody is looking.

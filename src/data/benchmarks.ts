@@ -1,4 +1,4 @@
-// Curated snapshot of the LimniFS SOTA scorecard for the website.
+// Curated snapshot of the LimniFS benchmark scorecard for the website.
 //
 // Full methodology and every measurement:
 //   https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md
@@ -125,7 +125,7 @@ export interface CreateHighlight {
   label: string
 }
 
-/** Verified create-side results from the SOTA programme. */
+/** Verified create-side results from the 2026 performance programme. */
 export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
   {
     value: '1.93 s',

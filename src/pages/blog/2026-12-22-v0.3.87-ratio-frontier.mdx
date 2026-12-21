@@ -1,0 +1,101 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Ratio frontier: all source trees beat tar+xz-6, taxi 11.72%, weight and WAV margins closed — v0.3.87"
+description: "v0.3.87 closes the remaining max-ratio gaps: greedy_match_len 64 restores the python win (20.64% vs 20.67%), 16 MiB CSV-class segments take taxi to 11.72% (beats 11.98%), weight-class pb 2 + pcm-xform take all model weights and WAV ahead, and max-ratio create drops 2.4–2.7% instructions."
+pubDate: "2026-12-22"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.87 is a ratio-frontier wave: four changes that close the remaining
+`max-ratio` gaps. Full-corpus numbers, `limni limn --profile max-ratio`,
+accounting = manifest + slabs + metadata sidecar.
+
+| corpus | before | v0.3.87 | tar+xz-6 | verdict |
+|---|---:|---:|---:|---|
+| php source tree | 8.7705% | **8.6318%** | 8.80% | WIN −0.17 pp |
+| linux source tree | 10.2771% | **10.0613%** | 10.35% | WIN −0.29 pp |
+| python source tree | 20.8238% | **20.6428%** | 20.67% | WIN −0.03 pp |
+| taxi CSV | 12.0033% | **11.7231%** | 11.98% | WIN −0.26 pp |
+| gpt2 weights | 83.43% | **83.36%** | 83.69% | WIN −0.33 pp |
+| resnet50 weights | 92.38% | **92.31%** | 92.51% | WIN −0.20 pp |
+| whisper-tiny weights | 46.33% | **45.17%** | 45.27% | WIN −0.10 pp |
+| wav-synthetic | 0.0346% | **0.0221%** | 0.03% | WIN |
+
+Every source tree, every model-weight corpus and WAV now beat the best
+competitor at `max-ratio`; FITS (25.34%) and CSV (0.02%) already did.
+The one remaining gap is tiny-files, which is a fidelity cost (nanosecond
+timestamps; 13.89% vs 34.59% at equal resolution).
+
+## python: the 40-byte short-circuit gave back the win
+
+The v0.3.82 optimal-parser knobs (`greedy_match_len 40`,
+`skip_insert_stride 2`) traded +0.21 pp for ~1.2× create on the 4 MiB
+linux slice — and on the full python corpus that pushed us over tar+xz-6
+(20.8238% vs 20.67%). A full-corpus knob sweep showed the ratio cost is
+almost entirely `greedy_match_len`: 48 → 20.73%, 56 → 20.69%, 64
+(= `nice_match`) → **20.6428%**, with the stride-2 insertion thinning
+kept. Above `nice_match` (72/80) the parser falls off a cliff to 23.71%;
+a profile test now pins `greedy_match_len <= nice_match`. The 32 MiB
+group-reset loss re-measured at 0.079 pp (16 MiB was 0.339 pp). Larger
+48/64 MiB groups bought python ~0.08 pp but halved the solid-pass
+parallelism, so 32 MiB stays.
+
+## taxi CSV: 16 MiB CSV-class segments
+
+The old "4 MiB is best" probe predated CXF2. Under the compact CXF2
+columnar payload the segment curve inverts: 2 MiB 12.33%, 4 MiB 12.00%,
+8 MiB 11.88%, **16 MiB 11.72%**, 32 MiB 11.76% — and create CPU falls
+with it (fewer payload-compressor restarts). `WriteConfig::csv_segment_bytes`
+now sets the CSV-class segment target; `max-ratio` raises it to 16 MiB
+while the cap-tight profiles keep 4 MiB (their `max_drop_size` bound).
+Taxi: 90 → 23 drops, 11.7231% (beats tar+xz-6 11.98%), create
+instructions −26%. `balanced` and `max-ratio-fast` images are
+byte-identical. A raw-CSV xz-6 route reached 11.64% at 27× CPU — not
+shipped.
+
+## Weights: `pb 2` for Binary-majority solid groups
+
+Whisper-tiny had regressed to 46.33% because the text-tuned `pb 0`
+override costs ~1.3 pp on weight tensors (LZMA's default position bits
+matter there). Solid groups now classify by majority vote over their
+samples (`Classifier::classify_solid_majority` — safetensors groups open
+with a JSON header chunk, so "any text sample" mislabels them Text):
+Binary-majority groups run xz with `pb 2` on top of the profile's
+`lc 4 / nice 64` tunables; Text groups keep the profile tunables
+byte-identically, so php/linux/python output is unchanged.
+
+## WAV: `pcm-xform` (codec 0x28)
+
+Smooth, periodic PCM defeats LZ match finders: the period is thousands of
+bytes, longer than LZMA's 273-byte maximum match. `pcm-xform` (`PXF1`)
+is a self-describing container — a 2nd-order per-channel sample delta
+feeding the profile's xz stream, with the WAV/AIFF prefix and tail
+carried verbatim for a byte-exact round trip. wav-synthetic
+25,000,044 B → 5,520 B = 0.0221% (raw xz 0.0346%, FLAC wrapper 25.8%).
+
+Two guards keep it honest:
+
+- **Quality gate** — a pcm-xform result is taken only when it compresses
+  below 50% of the plaintext. Tiny incompressible WAV/AIFF files (four
+  `Lib/test/audiodata` files in the python corpus) stay on the generic
+  winner and remain eligible for the solid-group pass; without the gate
+  python measured 20.6738% instead of 20.6428%.
+- **Profile gate** — the eager attempt is `max-ratio` only
+  (`WriteConfig::pcm_xform_eager`). pcm-xform's xz payload decodes ~10×
+  slower than the brotli/zstd whole-file winner, and the extract-parity
+  images are built at `balanced`: the first CI run's extractperf gate
+  caught it (wav-seekable CPU 1103 → 117 MB/s) before it shipped.
+
+Spec: [limnifs/spec#39](https://github.com/limnifs/spec/pull/39) —
+`bit-level/53-pcm-xform-container.md`, registry row `0x28`.
+
+## Create trims
+
+Removed a duplicate `classify_solid` rescan on the deferred-solid path
+and parallelised the solid-group id hash (`hash_section_parallel`):
+linux/php max-ratio create instructions −2.4%/−2.7%, output byte-identical.
+
+Full tables, probes and methodology:
+[benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
+· live: [www.limnifs.org/performance](/performance/).

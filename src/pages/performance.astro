@@ -44,7 +44,7 @@ const architecture = [
   },
   {
     title: 'Typed transforms — structure-aware',
-    body: 'csv-xform turns CSV into columns (delta+transpose i64, dictionaries, packed datetimes); num-xform splits numeric arrays into byte planes; FLAC/RICE for PCM — routed by content class through the classifier and codec tournament.',
+    body: 'csv-xform turns CSV into columns (delta+transpose i64, dictionaries, packed datetimes; 16 MiB row-aligned segments in max-ratio); num-xform splits numeric arrays into byte planes; pcm-xform (2nd-order sample delta) for PCM WAV/AIFF — routed by content class through the classifier and codec tournament.',
   },
   {
     title: 'Staged compression — fast write, deep later',
@@ -52,7 +52,7 @@ const architecture = [
   },
   {
     title: 'Solid windows — ratio without losing locality',
-    body: 'Consecutive drops compress together in 16–32 MiB solid groups (one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0 and the 0.21.135 optimal-parser knobs.',
+    body: 'Consecutive drops compress together in 16–32 MiB solid groups (one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0, greedy_match_len 64 + stride 2 — and pb 2 for weight-class groups.',
   },
   {
     title: 'Content-addressed identity — dedup by construction',

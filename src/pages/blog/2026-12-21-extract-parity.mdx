@@ -1,0 +1,97 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "How LimniFS extract reached unsquashfs parity"
+description: "From a lag to instruction parity on all 12 catalog datasets: zstd hot-loop rewrites, a CXF2 csv-xform decode rewrite, seekable-drop streaming, scratch reuse, hash task grouping — with the measured tables and the APFS filesystem floor behind the python 1.5× target."
+pubDate: "2026-12-21"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "extract"]
+---
+
+Nine passes between v0.3.78 and v0.3.86 took extract from behind
+`unsquashfs` to parity. The measure that survives host-load noise is
+**instructions retired**: single-thread (`/usr/bin/time -l` with
+`RAYON_NUM_THREADS=1`), every one of the 12 catalog datasets now
+retires fewer instructions than `unsquashfs`.
+
+## What was expensive
+
+A single-thread profile of the python tree put the cost in three
+buckets: the four per-file kernel ops (`openat`, `write`, `close`,
+`fsetattrlist`), the zstd/csv-xform decode, and per-file/per-block
+bookkeeping (allocations, FSE table builds, task grouping).
+
+## What changed
+
+- **In-tree zstd sequence/literal decoders** — FSE tables built inline
+  into exact-size entries, a 2-state interleaved weight decoder, a
+  fixed `1 << 11` Huffman lookup and a shifted-window 4-symbol decode
+  loop. Later: scratch reuse across blocks (no per-block `Vec`
+  allocation; per-frame literals scratch).
+- **CXF2 csv-xform decode rewrite** — outlined per-column fills with a
+  compile-time delimiter width, an 8×8 byte transpose for i64 delta
+  columns, bit-length digit counting, table-driven datetime rendering,
+  a pre-reserved dictionary arena.
+- **Seekable-drop streaming** — `decompress_append` decodes zstd frames
+  straight into the existing buffer; `decode_seekable_to_file` streams a
+  whole-drop seekable container to the file with one reused 256 KiB
+  buffer.
+- **Extract driver** — zero-copy STORE slices and a decode-ahead
+  pipeline; the `openat`/identity diet (one `fsetattrlist` per file);
+  a worker pool (8 for small-file trees); the seekable extract seam
+  (skip per-frame hashes on extract — `verify` still checks them);
+  worker directory stamping; hash task grouping (5–40 ms → 0.6–1.9 ms);
+  inline metadata without a copy; stack NUL-terminated names.
+
+## Instructions retired — single thread
+
+| dataset | LimniFS | unsquashfs | limni / unsquashfs |
+|---|---:|---:|---:|
+| taxi-csv | 2.97 B | 4.00 B | 0.74× |
+| csv-synthetic | 0.26 B | 0.30 B | 0.89× |
+| wav-synthetic | 0.07 B | 0.07 B | 0.97× |
+| python source tree | 4.77 B | 4.83 B | 0.99× |
+| php source tree | 17.31 B | 18.92 B | 0.91× |
+| fits-synthetic | 0.44 B | 0.54 B | 0.81× |
+| whisper-tiny | 0.83 B | 1.57 B | 0.52× |
+| gpt2 weights | 1.57 B | 5.24 B | 0.30× |
+| resnet50 weights | 0.20 B | 1.07 B | 0.18× |
+| zeros | 0.10 B | 0.13 B | 0.77× |
+| random | 0.20 B | 0.23 B | 0.89× |
+| repetitive | 0.11 B | 0.25 B | 0.46× |
+
+## Wall clock — 5-rep interleaved A/B
+
+v0.3.85 release binary, host load ~30. Speed = unsquashfs ÷ LimniFS
+(above 1.00× means LimniFS is faster).
+
+| dataset | LimniFS | unsquashfs | speed |
+|---|---:|---:|---:|
+| whisper-tiny | 0.037 s | 0.053 s | 1.43× |
+| repetitive | 0.019 s | 0.028 s | 1.47× |
+| gpt2 | 0.122 s | 0.168 s | 1.38× |
+| resnet50 | 0.027 s | 0.035 s | 1.30× |
+| zeros | 0.019 s | 0.020 s | 1.05× |
+| wav-synthetic | 0.010 s | 0.010 s | 1.00× |
+| random | 0.026 s | 0.025 s | 0.96× |
+| php source tree | 1.318 s | 1.265 s | 0.96× |
+| python source tree | 0.330 s | 0.314 s | 0.95× |
+| taxi-csv | 0.110 s | 0.104 s | 0.95× |
+| fits-synthetic | 0.026 s | 0.024 s | 0.92× |
+| csv-synthetic | 0.016 s | 0.013 s | 0.81× |
+
+## The filesystem floor
+
+The python ≥1.5× wall target is bounded by the filesystem, not decode.
+Both extractors issue four kernel ops per file (`openat`, `write`,
+`close`, `fsetattrlist`) and APFS serialises per-file extent
+allocation: creating 4,434 × 22.5 KiB files costs 0.107 s sys at
+1 thread → 0.413 s at 8 threads with no wall speedup (0.172 → 0.195 s).
+Writes into pre-allocated space scale (0.030 → 0.066 s), but `ftruncate`
+and `fcntl(F_PREALLOCATE)` do not avoid it. The 0.209 s target sits
+below the 8-thread create floor (~0.27 s), so
+[#383](https://github.com/limnifs/limnifs/issues/383) closed with the
+python 1.5× clause recorded as an accepted limit.
+
+Full tables and methodology:
+[benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md)
+· live: [/performance/](/performance/) · [/benchmarks/](/benchmarks/).

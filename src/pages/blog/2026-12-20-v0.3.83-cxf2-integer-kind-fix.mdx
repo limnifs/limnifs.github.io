@@ -1,13 +1,13 @@
 ---
 layout: ../../layouts/BlogPost.astro
 title: "csv-xform: trial-compressed integer column selection — v0.3.83"
-description: "v0.3.83 fixes a CXF2 csv-xform regression the nightly SOTA ratio gate caught: csv-synthetic balanced 6.74% → 0.0742%, max-ratio-fast 2.23% → 0.031%; taxi-csv unchanged at 16.43%."
+description: "v0.3.83 fixes a CXF2 csv-xform regression the nightly scorecard ratio gate caught: csv-synthetic balanced 6.74% → 0.0742%, max-ratio-fast 2.23% → 0.031%; taxi-csv unchanged at 16.43%."
 pubDate: "2026-12-20"
 author: "LimniFS Team"
 tags: ["benchmarks", "performance", "release"]
 ---
 
-The nightly SOTA scorecard ratio gate flagged three regressions after
+The nightly scorecard ratio gate flagged three regressions after
 v0.3.81:
 
 ```
@@ -53,4 +53,4 @@ delta on PULocationID).
 The fix adds the `cxf2_int_column_kind_is_chosen_by_trial_compression`
 unit test (6-digit counter keeps delta; random 1..=200 id keeps
 dictionary). Full numbers:
-[docs/sota-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md).
+[benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/sota-scorecard.md).

@@ -27,7 +27,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Format', href: '/format/' },
   { label: 'Spec', href: '/spec/' },
-  { label: 'Benchmarks', href: '/benchmarks/' },
+  { label: 'Performance', href: '/performance/' },
   { label: 'Scenarios', href: '/scenarios/' },
   { label: 'Adapters', href: '/adapters/' },
   { label: 'Demo', href: '/demo/' },
@@ -39,7 +39,7 @@ export const FOOTER_LINKS = {
   Project: [
     { label: 'Format', href: '/format/' },
     { label: 'Spec', href: '/spec/' },
-    { label: 'Benchmarks', href: '/benchmarks/' },
+    { label: 'Performance', href: '/performance/' },
     { label: 'Documentation', href: '/docs/' },
     { label: 'Adapters', href: '/adapters/' },
     { label: 'Demo', href: '/demo/' },

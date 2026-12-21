@@ -37,8 +37,9 @@ const features = [
 ]
 
 const stats = [
+  { value: '12/12', label: 'Datasets at or below unsquashfs extract instructions' },
+  { value: '1.93 s', label: '100k-file / 105 MB create — 54–56× faster than mksquashfs' },
   { value: '20+', label: 'Codec variants incl. the csv-xform transform graph' },
-  { value: '98×', label: 'Faster first random read vs monolithic (gated)' },
   { value: '0', label: 'External wire-format dependencies' },
 ]
 
@@ -52,13 +53,13 @@ const repos = [
 
 <BaseLayout>
   <!-- RELEASE BANNER -->
-  <a href="/benchmarks/" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
+  <a href="/sota/" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>Measured, not asserted</strong> — source trees now beat tar+xz-6 at max-ratio: php 8.61%, linux 10.04%, python 20.62%. Full 14-corpus scorecard, 6 competitors, nightly gate.
+        <strong>SOTA 2027 — all programme issues closed.</strong> v0.3.86: extract parity across the catalog (instructions at or below unsquashfs on all 12 datasets), 1.93 s 100k-file create, php and linux beat tar+xz-6 at max-ratio.
       </span>
-      <span class="text-sm text-[var(--lm-text-3)]">See the benchmarks →</span>
+      <span class="text-sm text-[var(--lm-text-3)]">SOTA status →</span>
     </div>
   </a>
 
@@ -98,7 +99,7 @@ const repos = [
           </a>
         </div>
 
-        <dl class="lm-animate-rise lm-delay-4 mt-12 flex gap-10 border-t border-[var(--lm-divider)] pt-8">
+        <dl class="lm-animate-rise lm-delay-4 mt-12 flex flex-wrap gap-10 border-t border-[var(--lm-divider)] pt-8">
           {stats.map((s) => (
             <div>
               <dd class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">{s.value}</dd>

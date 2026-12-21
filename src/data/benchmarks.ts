@@ -12,7 +12,7 @@ export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 
 /** Date of the numbers shown on this page (latest re-measurements). */
-export const MEASURED_AT = '2026-12-21'
+export const MEASURED_AT = '2026-12-22'
 
 export type Verdict = 'win' | 'parity' | 'gap' | 'tie'
 
@@ -31,36 +31,28 @@ export interface RatioRow {
 
 /** Compression ratio — best LimniFS profile vs the best competitor per dataset. */
 export const RATIO_ROWS: RatioRow[] = [
-  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.77%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '10.28%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
-  {
-    dataset: 'python source tree',
-    profile: 'max-ratio',
-    limnifs: '20.82%',
-    competitor: '20.67%',
-    tool: 'tar+xz-6',
-    verdict: 'gap',
-    note: '20.62% (−0.05 pp, a win) before the 0.3.82 optimal-parser knobs; the knobs cost +0.21 pp for ~1.2× create speed.',
-  },
-  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.68%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'resnet50 weights', profile: 'max-ratio', limnifs: '92.55%', competitor: '92.51%', tool: 'tar+xz-6', verdict: 'parity' },
-  { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.31%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'parity' },
+  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.63%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '10.06%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.64%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.36%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'resnet50 weights', profile: 'max-ratio', limnifs: '92.31%', competitor: '92.51%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.17%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'FITS synthetic', profile: 'max-ratio', limnifs: '25.34%', competitor: '29.47%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'CSV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '2.43%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'WAV synthetic', profile: 'balanced', limnifs: '0.12%', competitor: '0.03%', tool: 'tar+zstd-1', verdict: 'tie' },
-  { dataset: 'taxi CSV', profile: 'max-ratio', limnifs: '15.13%', competitor: '11.98%', tool: 'tar+xz-6', verdict: 'gap' },
+  { dataset: 'WAV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '0.03%', tool: 'tar+zstd-1', verdict: 'win' },
+  { dataset: 'taxi CSV', profile: 'max-ratio', limnifs: '11.72%', competitor: '11.98%', tool: 'tar+xz-6', verdict: 'win' },
   {
     dataset: 'tiny-files (50k files)',
     profile: 'max-ratio',
-    limnifs: '41.57%',
+    limnifs: '40.59%',
     competitor: '34.59%',
     tool: 'squashfs-zstd15',
     verdict: 'gap',
     note: 'LimniFS keeps nanosecond mtimes (the corpus has 50k distinct timestamps); at equal second-resolution fidelity it is 13.89% vs 34.59%.',
   },
   { dataset: 'zeros', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.00%', tool: 'every tool', verdict: 'tie' },
-  { dataset: 'random', profile: 'max-ratio', limnifs: '100.13%', competitor: '100.00%', tool: 'squashfs', verdict: 'win' },
-  { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.01%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'tie' },
+  { dataset: 'random', profile: 'max-ratio', limnifs: '100.12%', competitor: '100.00%', tool: 'squashfs', verdict: 'win' },
+  { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'tie' },
 ]
 
 export interface ExtractInstrRow {
@@ -132,16 +124,16 @@ export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
     label: 'create a 100k-file / 105 MB tree (median of 5, v0.3.78) — mksquashfs takes 104.7–108.4 s: 54–56× faster',
   },
   {
-    value: '−7.6 pp',
-    label: 'gpt2 max-ratio 91.30% → 83.68% with the model-weight solid band (beats tar+xz-6 83.69%)',
+    value: '3/3',
+    label: 'source trees beat tar+xz-6 at max-ratio: php 8.63 vs 8.80, linux 10.06 vs 10.35, python 20.64 vs 20.67',
   },
   {
     value: '~60×',
     label: 'csv-synthetic: max-ratio 0.02% vs tar+xz-6 2.43% — the csv-xform typed columnar transform',
   },
   {
-    value: '0.21 pb',
-    label: 'linux max-ratio 10.03% → 10.28% with the 0.21.135 optimal-parser knobs: ~1.2× faster create for +0.21 pp',
+    value: '11.72%',
+    label: 'taxi CSV max-ratio — 16 MiB csv-xform segments beat tar+xz-6 (11.98%) with 26% fewer create instructions',
   },
 ]
 

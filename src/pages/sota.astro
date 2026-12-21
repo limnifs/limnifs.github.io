@@ -1,0 +1,237 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import {
+  EXTRACT_INSTR_ROWS,
+  EXTRACT_WALL_ROWS,
+  CREATE_HIGHLIGHTS,
+  SCORECARD_URL,
+  ISSUE_383_URL,
+  MEASURED_AT,
+} from '../data/benchmarks'
+
+const programme = [
+  {
+    issue: 380,
+    title: 'Source-tree ratio vs tar+xz-6',
+    state: 'Closed 2026-12-18',
+    result:
+      'max-ratio closed the gap: php 8.77% vs 8.80% and linux 10.28% vs 10.35% (wins). Python is 20.82% vs 20.67% — the 0.3.82 optimal-parser knobs cost +0.21 pp (~1.2× faster create) after the 20.62% win.',
+  },
+  {
+    issue: 383,
+    title: 'Extract parity vs unsquashfs',
+    state: 'Closed 2026-12-21',
+    result:
+      'Nine passes, v0.3.78 → v0.3.86. Instruction parity on all 12 catalog datasets (0.18–0.99× of unsquashfs); wall wins on whisper-tiny, gpt2, resnet50, repetitive and zeros. The python ≥1.5× wall target is recorded as an accepted filesystem-floor limit.',
+  },
+  {
+    issue: 384,
+    title: 'Fast-tier create competitiveness',
+    state: 'Closed 2026-12-17',
+    result:
+      'max-ratio-fast retuned to ZSTD-19 over 8 MiB solid groups: python 24.74% vs squashfs-zstd15 25.00%, linux 13.24% vs 14.51%, at 1.7–2.69× balanced create. balanced chunk average 16 → 64 KiB: python 36.06%.',
+  },
+  {
+    issue: 385,
+    title: '100k-file create ≤ 2.5 s',
+    state: 'Closed 2026-12-19',
+    result:
+      '1.93 s median on the 100k-file / 105 MB tree (v0.3.78 release binary) — 54–56× faster than mksquashfs (104.7–108.4 s).',
+  },
+  {
+    issue: 386,
+    title: 'max-ratio create ≤ 3× balanced',
+    state: 'Closed 2026-12-20',
+    result:
+      'Accepted limit: the optimal parse is algorithmic (~7–8× balanced). omnizip-lzma 0.21.135 greedy_match_len 40 / skip_insert_stride 2: ~20% fewer instructions, ~1.2× faster, +0.21 pp ratio.',
+  },
+]
+
+const passes = [
+  'Zero-copy STORE slices + decode-ahead pipeline',
+  'In-tree fast zstd sequence/literal decoders and in-tree LZ4',
+  'openat / identity diet (one fsetattrlist per file) and the worker pool',
+  'Seekable extract seam (skip per-frame hashes on extract; verify still checks)',
+  'CXF2 csv-xform, streaming num-xform, CXF2 decode rewrite',
+  'Seekable-drop streaming (decompress_append, decode_seekable_to_file)',
+  'zstd hot-loop rewrite (inline FSE tables, 4-symbol Huffman loop) + scratch reuse',
+  'Worker directory stamping, hash task grouping, CXF2 integer trial-compression fix',
+]
+---
+
+<BaseLayout
+  title="SOTA status — LimniFS"
+  description="Where LimniFS stands against the field, measured and gated: every issue in the 2026 SOTA programme is closed — ratio, extract parity, create speed — with the full numbers linked to the scorecard."
+>
+  <section class="relative overflow-hidden pt-32 pb-10">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >λ</span>
+    </div>
+    <div class="relative mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">λιμνη · SOTA STATUS</p>
+      <h1 class="mt-3">The 2026 SOTA programme, measured.</h1>
+      <p class="mt-6 max-w-2xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Every issue in the 2026 SOTA programme (<strong class="text-[var(--lm-text-1)]">#380–#386</strong>)
+        is closed. Here is where LimniFS stands against the field — ratios, extract parity and
+        create speed — with the honest limits recorded alongside the wins. Updated {MEASURED_AT}.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <a href="/benchmarks/" class="lm-btn lm-btn-primary">Full benchmarks</a>
+        <a href={SCORECARD_URL} class="lm-btn lm-btn-ghost">Scorecard ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <div class="grid gap-4 sm:grid-cols-4">
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">12/12</p>
+        <p class="mt-1 text-xs text-[var(--lm-text-3)]">datasets at or below unsquashfs instructions (extract parity)</p>
+      </div>
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">1.93 s</p>
+        <p class="mt-1 text-xs text-[var(--lm-text-3)]">100k-file / 105 MB create — 54–56× mksquashfs</p>
+      </div>
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">9</p>
+        <p class="mt-1 text-xs text-[var(--lm-text-3)]">extract-parity passes shipped (v0.3.78 → v0.3.86)</p>
+      </div>
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">14</p>
+        <p class="mt-1 text-xs text-[var(--lm-text-3)]">datasets × 6 competitors in the scorecard, nightly ratio gate</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">PROGRAMME</p>
+    <h2>Issues closed.</h2>
+    <div class="mt-6 grid gap-4">
+      {
+        programme.map((p) => (
+          <article class="lm-card p-5">
+            <div class="flex flex-wrap items-baseline gap-3">
+              <a
+                href={`https://github.com/limnifs/limnifs/issues/${p.issue}`}
+                class="font-[var(--lm-mono)] text-sm text-[var(--lm-accent)]"
+              >
+                #{p.issue}
+              </a>
+              <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">{p.title}</h3>
+              <span class="rounded border border-[var(--lm-divider-strong)] px-1.5 py-0.5 font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-2)]">
+                {p.state}
+              </span>
+            </div>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{p.result}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">EXTRACT PARITY · #383</p>
+    <h2>At or below unsquashfs — instructions.</h2>
+    <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
+      Single-thread instructions retired (<code class="font-[var(--lm-mono)]">/usr/bin/time -l</code>,
+      <code class="font-[var(--lm-mono)]">RAYON_NUM_THREADS=1</code>): all 12 catalog datasets retire
+      fewer instructions than unsquashfs.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th class="text-right">LimniFS</th>
+            <th class="text-right">unsquashfs</th>
+            <th class="text-right">limni / unsquashfs</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            EXTRACT_INSTR_ROWS.map((row) => (
+              <tr>
+                <td class="meaning text-[var(--lm-text-1)]">{row.dataset}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.limnifs}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.unsquashfs}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.ratio}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt-14">Wall clock, interleaved A/B.</h3>
+    <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
+      5-rep interleaved minimum, v0.3.85 release binary, host load ~30.
+      <strong class="text-[var(--lm-text-1)]">speed above 1.00×</strong> means LimniFS is faster.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th class="text-right">LimniFS</th>
+            <th class="text-right">unsquashfs</th>
+            <th class="text-right">speed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            EXTRACT_WALL_ROWS.map((row) => (
+              <tr>
+                <td class="meaning text-[var(--lm-text-1)]">{row.dataset}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.limnifs}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.unsquashfs}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.speed}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The python ≥1.5× wall target sits on a filesystem floor: both extractors issue four kernel
+      ops per file (openat, write, close, fsetattrlist) and APFS serialises per-file extent
+      allocation. See <a href={ISSUE_383_URL} class="font-medium text-[var(--lm-accent)]">#383</a>
+      for the closing record.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">CREATE</p>
+    <h2>Faster than mksquashfs — by a lot.</h2>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+      {
+        CREATE_HIGHLIGHTS.map((h) => (
+          <article class="lm-card p-5">
+            <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">{h.value}</p>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{h.label}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">WHAT SHIPPED · NINE EXTRACT PASSES</p>
+    <h2>What changed from v0.3.78 to v0.3.86.</h2>
+    <ul class="mt-6 space-y-2 text-sm text-[var(--lm-text-2)]">
+      {
+        passes.map((item) => (
+          <li class="flex items-start gap-2">
+            <span class="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6 text-sm">
+      <a class="font-medium text-[var(--lm-accent)]" href="/blog/">Release notes on the blog →</a>
+    </p>
+  </section>
+</BaseLayout>

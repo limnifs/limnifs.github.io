@@ -45,7 +45,7 @@ const extractWork = [
 const architecture = [
   {
     title: 'Seekable frames — bounded decode',
-    body: 'Drops over 1 MiB are ~256 KiB LMSK v2 frames with per-frame BLAKE3 commitments: an 8 KiB read decodes one frame, not the whole drop, and ranged reads work from any locator.',
+    body: 'Drops over 1 MiB are ~256 KiB LMSK frames: an 8 KiB read decodes one frame, not the whole drop, and ranged reads work from any locator. The default container is LMSK v1 (readable by every reader); LMSK v2 adds per-frame BLAKE3 commitments for auditable vault drops (opt-in via defaults.seekable_v2).',
   },
   {
     title: 'Typed transforms — structure-aware',

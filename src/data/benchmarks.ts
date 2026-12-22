@@ -8,6 +8,11 @@ export const SCORECARD_URL =
 
 export const BENCH_REPO_URL = 'https://github.com/limnifs/limnifs/tree/main/limnifs-bench'
 
+export const REAL_WORKLOADS_URL =
+  'https://github.com/limnifs/limnifs/blob/main/docs/real-workloads.md'
+export const FORMAT_STABILITY_URL =
+  'https://github.com/limnifs/limnifs/blob/main/docs/format-stability.md'
+
 export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 

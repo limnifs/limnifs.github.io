@@ -1,0 +1,39 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.3.89 — LMSK v1 is the default seekable container again; LMSK v2 is opt-in"
+description: "v0.3.89 restores the interoperable default: seekable drops emit LMSK v1 (readable by every reader, ≤ 0.3.66 included), LMSK v2 per-frame BLAKE3 commitments are gated behind defaults.seekable_v2, vault snapshots keep v2, and a new cross-version CI gate reads a current-writer image with the 0.3.66 and 0.3.87 release readers."
+pubDate: "2026-12-22"
+author: "LimniFS Team"
+tags: ["release", "compatibility"]
+---
+
+v0.3.67 switched the writer's seekable drop containers from LMSK v1 to
+LMSK v2 (per-frame BLAKE3 commitments) unconditionally. Readers built
+with `limnifs-core` ≤ 0.3.66 cannot decode a >1 MiB drop written by
+0.3.67+ — the new footer fails — while metadata, small files and the
+manifest read fine. Images written by 0.3.67–0.3.88 with large drops
+are therefore unreadable by older readers (e.g. runtime lines shipped
+before limnifs 0.3.67).
+
+## v0.3.89
+
+- **LMSK v1 is the default again.** `defaults.seekable_drops` emits
+  LMSK v1 (8 B/frame footer, no per-frame commitments) — readable by
+  every reader, ≤ 0.3.66 included.
+- **LMSK v2 is opt-in.** New `WriteConfig::defaults.seekable_v2`
+  (default `false`, `false` in every built-in profile) restores the
+  40 B/frame per-frame BLAKE3 commitments.
+- **Vault snapshots keep LMSK v2.** `commit_vault_snapshot*` sets
+  `seekable_v2 = true`, so vault drops stay frame-auditable (PoR-lite).
+- **Cross-version reader gate.** A new CI workflow builds the current
+  `limni`, writes a tree with >1 MiB drops under the default profile,
+  then downloads the previous release binaries (0.3.66, 0.3.87) and
+  extracts + diffs the image byte-for-byte.
+
+**Upgrade note:** re-pack images written by 0.3.67–0.3.88 with v0.3.89+
+to restore compatibility with ≤ 0.3.66 readers (the tebako-side
+`seekable_drops = false` workaround remains valid). A v2 image stays
+readable by every 0.3.67+ reader.
+
+PR: [limnifs/limnifs#462](https://github.com/limnifs/limnifs/pull/462) ·
+release: [v0.3.89](https://github.com/limnifs/limnifs/releases/tag/limni-v0.3.89).

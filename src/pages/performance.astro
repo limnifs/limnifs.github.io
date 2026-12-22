@@ -26,6 +26,8 @@ const verdictLabel: Record<Verdict, string> = {
   gap: 'GAP',
 }
 const gaps = RATIO_ROWS.filter((row) => row.verdict === 'gap')
+const wins = RATIO_ROWS.filter((row) => row.verdict === 'win').length
+const ties = RATIO_ROWS.filter((row) => row.verdict === 'tie').length
 
 const extractWork = [
   'Zero-copy STORE slices and a decode-ahead pipeline',
@@ -108,9 +110,10 @@ const architecture = [
     <p class="lm-eyebrow mb-3">COMPRESSION RATIO</p>
     <h2>Lower is better.</h2>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
-      Best LimniFS profile vs the best competitor on each dataset.
+      Best LimniFS profile vs the best competitor on each dataset: {wins} of {RATIO_ROWS.length} beat the competitor, {ties} tie, {gaps.length} are gaps.
       <strong class="text-[var(--lm-text-1)]">WIN</strong> beats the best competitor,
-      <strong class="text-[var(--lm-text-1)]">PARITY</strong> is within 0.1 pp,
+      <strong class="text-[var(--lm-text-1)]">TIE</strong> is identical,
+      <strong class="text-[var(--lm-text-1)]">PARITY</strong> is within 0.1 pp behind,
       <strong class="text-[var(--lm-text-1)]">GAP</strong> is larger — we publish those too.
     </p>
     <div class="mt-6 overflow-x-auto">
@@ -155,6 +158,8 @@ const architecture = [
       <a href={SCORECARD_URL} class="font-medium text-[var(--lm-accent)]">benchmark scorecard</a>.
       The tiny-files gap is a fidelity cost: LimniFS keeps nanosecond mtimes; at equal
       second-resolution fidelity it is 13.89% vs squashfs-zstd15's 34.59%.
+      The random gap is framing: 1,425 drop records (50 B each) and 1,425 slice refs
+      (56 B each) on 100 MiB of incompressible data, whose payload is stored as-is.
     </p>
   </section>
 

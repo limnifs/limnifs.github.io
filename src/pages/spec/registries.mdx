@@ -111,13 +111,24 @@ import SpecNav from '../../components/SpecNav.astro'
         <h2>§11 — Codec registry</h2>
         <p>Compression / transformation codecs. <code>0x00 store</code> and <code>0x01 lz4</code> are mandatory for v0.1 conformance.</p>
         <table class="lm-byte-table">
-          <thead><tr><th>ID</th><th>Codec</th><th>Status</th></tr></thead>
+          <thead><tr><th>ID</th><th>Codec</th><th>Status</th><th>Reference</th></tr></thead>
           <tbody>
-            <tr><td><code>0x00</code></td><td>store</td><td>standard (mandatory) — identity, no transform</td></tr>
-            <tr><td><code>0x01</code></td><td>lz4</td><td>standard (mandatory)</td></tr>
-            <tr><td><code>0x02</code></td><td>zstd</td><td>standard</td></tr>
-            <tr><td><code>0x03</code></td><td>lzma</td><td>experimental</td></tr>
-            <tr><td><code>0x04</code></td><td>brotli</td><td>experimental</td></tr>
+            <tr><td><code>0x00</code></td><td>store</td><td>standard (mandatory)</td><td>identity; no transform</td></tr>
+            <tr><td><code>0x01</code></td><td>lz4</td><td>standard (mandatory)</td><td>LZ4 spec</td></tr>
+            <tr><td><code>0x02</code></td><td>zstd</td><td>standard</td><td>RFC 8478</td></tr>
+            <tr><td><code>0x03</code></td><td>lzma</td><td>experimental</td><td>LZMA spec</td></tr>
+            <tr><td><code>0x04</code></td><td>brotli</td><td>experimental</td><td>RFC 7932</td></tr>
+            <tr><td><code>0x05</code></td><td>deflate</td><td>standard</td><td>RFC 1951</td></tr>
+            <tr><td><code>0x06</code></td><td>snappy</td><td>standard</td><td>Snappy framing</td></tr>
+            <tr><td><code>0x07</code></td><td>flac</td><td>experimental</td><td>FLAC lossless audio</td></tr>
+            <tr><td><code>0x08</code></td><td>ricepp</td><td>experimental</td><td>Golomb-Rice lossless</td></tr>
+            <tr><td><code>0x09</code></td><td>fsst-brotli</td><td>experimental</td><td>FSST symbol table + Brotli</td></tr>
+            <tr><td><code>0x0A</code></td><td>blosc2-shuffle-lz4</td><td>experimental</td><td>byte-shuffle + LZ4</td></tr>
+            <tr><td><code>0x0B</code>–<code>0x14</code></td><td>zpaq / ppmd / glza / shuffle-zstd / bitshuffle-lz4 / bzip2 / deflate64 / ppmd8 / lz4-hc / libdeflate</td><td>experimental</td><td>extended tournament codecs</td></tr>
+            <tr><td><code>0x20</code>–<code>0x24</code></td><td>bcj-x86 / bcj-arm64 (+ lz4/zstd)</td><td>experimental</td><td>executable branch-call-jump filters</td></tr>
+            <tr><td><code>0x25</code></td><td>csv-xform</td><td>experimental</td><td>self-describing CSV columnar transform — <code>CXF1</code> / <code>CXF2</code> containers (<a href="https://github.com/limnifs/spec/blob/main/bit-level/51-csv-xform-container.md" class="text-[var(--lm-accent)]">bit-level/51</a>)</td></tr>
+            <tr><td><code>0x27</code></td><td>num-xform</td><td>experimental</td><td>numeric-array byte/nibble-plane transform — FITS (<a href="https://github.com/limnifs/spec/blob/main/bit-level/52-num-xform-container.md" class="text-[var(--lm-accent)]">bit-level/52</a>)</td></tr>
+            <tr><td><code>0x28</code></td><td>pcm-xform</td><td>experimental</td><td>PCM-audio sample-delta transform — WAV/AIFF <code>PXF1</code> (<a href="https://github.com/limnifs/spec/blob/main/bit-level/53-pcm-xform-container.md" class="text-[var(--lm-accent)]">bit-level/53</a>)</td></tr>
           </tbody>
         </table>
 

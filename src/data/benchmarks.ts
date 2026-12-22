@@ -51,8 +51,16 @@ export const RATIO_ROWS: RatioRow[] = [
     note: 'LimniFS keeps nanosecond mtimes (the corpus has 50k distinct timestamps); at equal second-resolution fidelity it is 13.89% vs 34.59%.',
   },
   { dataset: 'zeros', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.00%', tool: 'every tool', verdict: 'tie' },
-  { dataset: 'random', profile: 'max-ratio', limnifs: '100.12%', competitor: '100.00%', tool: 'squashfs', verdict: 'win' },
-  { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'tie' },
+  {
+    dataset: 'random',
+    profile: 'max-ratio',
+    limnifs: '100.12%',
+    competitor: '100.00%',
+    tool: 'squashfs',
+    verdict: 'gap',
+    note: 'Incompressible data pays framing overhead: 1,425 drop records (50 B each) + 1,425 slice refs (56 B each) = 129 KB on 100 MiB. The payload itself is stored (STORE codec).',
+  },
+  { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'win' },
 ]
 
 export interface ExtractInstrRow {

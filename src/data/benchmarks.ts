@@ -31,12 +31,12 @@ export interface RatioRow {
 
 /** Compression ratio — best LimniFS profile vs the best competitor per dataset. */
 export const RATIO_ROWS: RatioRow[] = [
-  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.63%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '10.06%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.64%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.36%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.54%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '9.97%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.59%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.35%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'resnet50 weights', profile: 'max-ratio', limnifs: '92.31%', competitor: '92.51%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.17%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.16%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'FITS synthetic', profile: 'max-ratio', limnifs: '25.34%', competitor: '29.47%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'CSV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '2.43%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'WAV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '0.03%', tool: 'tar+zstd-1', verdict: 'win' },
@@ -44,21 +44,21 @@ export const RATIO_ROWS: RatioRow[] = [
   {
     dataset: 'tiny-files (50k files)',
     profile: 'max-ratio',
-    limnifs: '40.59%',
+    limnifs: '13.73%',
     competitor: '34.59%',
     tool: 'squashfs-zstd15',
-    verdict: 'gap',
-    note: 'LimniFS keeps nanosecond mtimes (the corpus has 50k distinct timestamps); at equal second-resolution fidelity it is 13.89% vs 34.59%.',
+    verdict: 'win',
+    note: 'Full nanosecond-mtime fidelity: the metadata-xform columnar transform (codec 0x29) takes the 50,000-inode metadata blob from 365 KB to 123 KB; at equal second-resolution fidelity the reference is 13.89%.',
   },
   { dataset: 'zeros', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.00%', tool: 'every tool', verdict: 'tie' },
   {
     dataset: 'random',
     profile: 'max-ratio',
-    limnifs: '100.12%',
+    limnifs: '100.00%',
     competitor: '100.00%',
     tool: 'squashfs',
-    verdict: 'gap',
-    note: 'Incompressible data pays framing overhead: 1,425 drop records (50 B each) + 1,425 slice refs (56 B each) = 129 KB on 100 MiB. The payload itself is stored (STORE codec).',
+    verdict: 'parity',
+    note: '100.0026% — 2,689 B of framing on 100 MiB of incompressible data (25 STORE drops after incompressible-chunk coalescing; was 128,844 B / 1,425 drops). The payload is stored as-is.',
   },
   { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'win' },
 ]
@@ -74,21 +74,24 @@ export interface ExtractInstrRow {
 
 /**
  * Extract parity (#383, closed 2026-12-21): single-thread instructions
- * retired, `/usr/bin/time -l` with RAYON_NUM_THREADS=1, v0.3.85/0.86.
+ * retired, `/usr/bin/time -l` with RAYON_NUM_THREADS=1. v0.3.88 pass
+ * (perf/452: packed-dictionary unpack + streamed large-slice pipeline),
+ * min of 2 interleaved runs on a loaded shared host — ratios are the
+ * stable signal; absolute counts are inflated by load.
  */
 export const EXTRACT_INSTR_ROWS: ExtractInstrRow[] = [
-  { dataset: 'taxi-csv', limnifs: '2.97 B', unsquashfs: '4.00 B', ratio: '0.74×' },
-  { dataset: 'csv-synthetic', limnifs: '0.26 B', unsquashfs: '0.30 B', ratio: '0.89×' },
-  { dataset: 'wav-synthetic', limnifs: '0.07 B', unsquashfs: '0.07 B', ratio: '0.97×' },
-  { dataset: 'python source tree', limnifs: '4.77 B', unsquashfs: '4.83 B', ratio: '0.99×' },
-  { dataset: 'php source tree', limnifs: '17.31 B', unsquashfs: '18.92 B', ratio: '0.91×' },
-  { dataset: 'fits-synthetic', limnifs: '0.44 B', unsquashfs: '0.54 B', ratio: '0.81×' },
-  { dataset: 'whisper-tiny', limnifs: '0.83 B', unsquashfs: '1.57 B', ratio: '0.52×' },
-  { dataset: 'gpt2 weights', limnifs: '1.57 B', unsquashfs: '5.24 B', ratio: '0.30×' },
-  { dataset: 'resnet50 weights', limnifs: '0.20 B', unsquashfs: '1.07 B', ratio: '0.18×' },
-  { dataset: 'zeros', limnifs: '0.10 B', unsquashfs: '0.13 B', ratio: '0.77×' },
-  { dataset: 'random', limnifs: '0.20 B', unsquashfs: '0.23 B', ratio: '0.89×' },
-  { dataset: 'repetitive', limnifs: '0.11 B', unsquashfs: '0.25 B', ratio: '0.46×' },
+  { dataset: 'taxi-csv', limnifs: '2.70 B', unsquashfs: '3.90 B', ratio: '0.69×' },
+  { dataset: 'csv-synthetic', limnifs: '0.26 B', unsquashfs: '0.30 B', ratio: '0.84×' },
+  { dataset: 'wav-synthetic', limnifs: '0.06 B', unsquashfs: '0.07 B', ratio: '0.88×' },
+  { dataset: 'python source tree', limnifs: '4.43 B', unsquashfs: '4.61 B', ratio: '0.96×' },
+  { dataset: 'php source tree', limnifs: '16.39 B', unsquashfs: '18.91 B', ratio: '0.87×' },
+  { dataset: 'fits-synthetic', limnifs: '0.44 B', unsquashfs: '0.55 B', ratio: '0.79×' },
+  { dataset: 'whisper-tiny', limnifs: '0.59 B', unsquashfs: '1.56 B', ratio: '0.38×' },
+  { dataset: 'gpt2 weights', limnifs: '0.73 B', unsquashfs: '5.06 B', ratio: '0.14×' },
+  { dataset: 'resnet50 weights', limnifs: '0.13 B', unsquashfs: '1.06 B', ratio: '0.13×' },
+  { dataset: 'zeros', limnifs: '0.09 B', unsquashfs: '0.13 B', ratio: '0.69×' },
+  { dataset: 'random', limnifs: '0.14 B', unsquashfs: '0.20 B', ratio: '0.70×' },
+  { dataset: 'repetitive', limnifs: '0.10 B', unsquashfs: '0.23 B', ratio: '0.46×' },
 ]
 
 export interface ExtractWallRow {
@@ -102,8 +105,9 @@ export interface ExtractWallRow {
 
 /**
  * Extract wall A/B — v0.3.85 release binary, 5 reps interleaved, host
- * load ~30 (shared host; wall readings swing with load). v0.3.86 adds
- * the ninth-pass serial-phase trims on top of these numbers.
+ * load ~30 (shared host; wall readings swing with load). v0.3.86–v0.3.88
+ * add further serial-phase, packed-dictionary and streamed-pipeline trims
+ * on top of these numbers.
  */
 export const EXTRACT_WALL_ROWS: ExtractWallRow[] = [
   { dataset: 'whisper-tiny', limnifs: '0.037 s', unsquashfs: '0.053 s', speed: '1.43×' },
@@ -133,15 +137,15 @@ export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
   },
   {
     value: '3/3',
-    label: 'source trees beat tar+xz-6 at max-ratio: php 8.63 vs 8.80, linux 10.06 vs 10.35, python 20.64 vs 20.67',
+    label: 'source trees beat tar+xz-6 at max-ratio: php 8.54 vs 8.80, linux 9.97 vs 10.35, python 20.59 vs 20.67',
   },
   {
     value: '~60×',
     label: 'csv-synthetic: max-ratio 0.02% vs tar+xz-6 2.43% — the csv-xform typed columnar transform',
   },
   {
-    value: '11.72%',
-    label: 'taxi CSV max-ratio — 16 MiB csv-xform segments beat tar+xz-6 (11.98%) with 26% fewer create instructions',
+    value: '−29%',
+    label: 'balanced create instructions: php −29.0%, python −24.8%, taxi-csv −13.8% (v0.3.88) — dictionary and brotli passes off, faster csv-xform encode',
   },
 ]
 

@@ -28,6 +28,8 @@ const verdictLabel: Record<Verdict, string> = {
 const gaps = RATIO_ROWS.filter((row) => row.verdict === 'gap')
 const wins = RATIO_ROWS.filter((row) => row.verdict === 'win').length
 const ties = RATIO_ROWS.filter((row) => row.verdict === 'tie').length
+const parity = RATIO_ROWS.filter((row) => row.verdict === 'parity').length
+const tally = `${wins} of ${RATIO_ROWS.length} beat the competitor, ${ties} tie${parity > 0 ? `, ${parity} within 0.1 pp` : ''}${gaps.length > 0 ? `, ${gaps.length} gap${gaps.length === 1 ? '' : 's'}` : ''}`
 
 const extractWork = [
   'Zero-copy STORE slices and a decode-ahead pipeline',
@@ -37,6 +39,7 @@ const extractWork = [
   'CXF2 csv-xform and its decode rewrite (8×8 byte transpose, table-driven datetime, const-generic dictionary fills)',
   'Seekable-drop streaming (decompress_append, decode_seekable_to_file)',
   'zstd scratch reuse, worker directory stamping, hash task grouping',
+  'Packed-dictionary unpack (const-generic 1..=16-bit) and a streamed out-of-order large-slice pipeline',
 ]
 
 const architecture = [
@@ -46,7 +49,7 @@ const architecture = [
   },
   {
     title: 'Typed transforms — structure-aware',
-    body: 'csv-xform turns CSV into columns (delta+transpose i64, dictionaries, packed datetimes; 16 MiB row-aligned segments in max-ratio); num-xform splits numeric arrays into byte planes; pcm-xform (2nd-order sample delta) for PCM WAV/AIFF — routed by content class through the classifier and codec tournament.',
+    body: 'csv-xform turns CSV into columns (delta+transpose i64, dictionaries, packed datetimes; 16 MiB row-aligned segments in max-ratio); num-xform splits numeric arrays into byte planes; pcm-xform (2nd-order sample delta) for PCM WAV/AIFF; metadata-xform (codec 0x29) re-packs the metadata blob as typed columns (zigzag-delta mtime lanes, deduped drop ids, front-coded names) — routed by content class through the classifier and codec tournament.',
   },
   {
     title: 'Staged compression — fast write, deep later',
@@ -54,7 +57,7 @@ const architecture = [
   },
   {
     title: 'Solid windows — ratio without losing locality',
-    body: 'Consecutive drops compress together in 16–32 MiB solid groups (one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0, greedy_match_len 64 + stride 2 — and pb 2 for weight-class groups.',
+    body: 'Consecutive drops compress together in 16–32 MiB solid groups (one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0, greedy_match_len 64 + stride 2 — a 32 MiB dictionary for text-class groups, pb 2 for weight-class groups, and incompressible runs coalesced into ~4 MiB STORE drops.',
   },
   {
     title: 'Content-addressed identity — dedup by construction',
@@ -110,7 +113,7 @@ const architecture = [
     <p class="lm-eyebrow mb-3">COMPRESSION RATIO</p>
     <h2>Lower is better.</h2>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
-      Best LimniFS profile vs the best competitor on each dataset: {wins} of {RATIO_ROWS.length} beat the competitor, {ties} tie, {gaps.length} are gaps.
+      Best LimniFS profile vs the best competitor on each dataset: {tally}.
       <strong class="text-[var(--lm-text-1)]">WIN</strong> beats the best competitor,
       <strong class="text-[var(--lm-text-1)]">TIE</strong> is identical,
       <strong class="text-[var(--lm-text-1)]">PARITY</strong> is within 0.1 pp behind,
@@ -156,10 +159,11 @@ const architecture = [
     <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
       Full tables, re-measurements and methodology:
       <a href={SCORECARD_URL} class="font-medium text-[var(--lm-accent)]">benchmark scorecard</a>.
-      The tiny-files gap is a fidelity cost: LimniFS keeps nanosecond mtimes; at equal
-      second-resolution fidelity it is 13.89% vs squashfs-zstd15's 34.59%.
-      The random gap is framing: 1,425 drop records (50 B each) and 1,425 slice refs
-      (56 B each) on 100 MiB of incompressible data, whose payload is stored as-is.
+      The tiny-files row keeps full nanosecond mtime fidelity — metadata-xform (codec 0x29)
+      takes its 50,000-inode metadata blob from 365 KB to 123 KB (13.73% vs squashfs-zstd15
+      34.59%; the equal-second-fidelity reference is 13.89%). The random row is 100.0026% —
+      2,689 B of framing on 100 MiB of incompressible data after incompressible-chunk
+      coalescing (25 STORE drops; was 128,844 B / 1,425 drops).
     </p>
   </section>
 
@@ -167,7 +171,8 @@ const architecture = [
     <p class="lm-eyebrow mb-3">EXTRACT PARITY · #383 CLOSED 2026-12-21</p>
     <h2>At or below unsquashfs — instructions.</h2>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
-      Extract parity was reached over nine passes (v0.3.78 → v0.3.86). Single-thread
+      Extract parity was reached over nine passes (v0.3.78 → v0.3.86); v0.3.88 adds a tenth —
+      packed-dictionary unpack and a streamed large-slice pipeline. Single-thread
       instructions retired, <code class="font-[var(--lm-mono)]">/usr/bin/time -l</code> with
       <code class="font-[var(--lm-mono)]">RAYON_NUM_THREADS=1</code>: every one of the 12
       catalog datasets retires fewer instructions than unsquashfs
@@ -216,7 +221,8 @@ const architecture = [
     <h3 class="mt-14">Wall clock, interleaved A/B.</h3>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
       Minimum wall over 5 interleaved reps, v0.3.85 release binary, shared host at load ~30
-      (wall readings swing with host load; v0.3.86 adds the ninth-pass serial-phase trims).
+      (wall readings swing with host load; v0.3.86 adds the ninth-pass serial-phase trims,
+      v0.3.88 the streamed large-slice pipeline).
       <strong class="text-[var(--lm-text-1)]">speed above 1.00×</strong> means LimniFS is faster.
     </p>
     <div class="mt-6 overflow-x-auto">

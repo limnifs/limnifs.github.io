@@ -1,0 +1,96 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.3.90 — write fast, deepen later; real-workload benchmarks; a format stability policy"
+description: "v0.3.90: limni deepen recompresses a fast-written image in place with the same DropIds; real-workload benchmarks for OCI layers, package mirrors and model weights (56.5% / 52.2% / 61.1% dedupe); a written format stability policy with fail-closed unknown required feature flags."
+pubDate: "2026-12-23"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.90 adds the missing half of staged compression (an actual deepen
+path), publishes real-workload benchmarks beyond the one-shot archive
+scorecard, and writes down the format's compatibility rules.
+
+## `limni deepen` — write fast, deepen later
+
+Staged compression has been the format's pitch: write fast, deepen
+later, identity never changes. Until now the deepen step was manual
+(`limni turnover` extracts and rewrites).
+
+- `limnifs_write::deepen::deepen_image` and `limni deepen <image> --profile <name>`
+  decode every drop, recompress the plaintext under the target
+  profile's per-class policy, and re-emit replacement slabs with the
+  **same DropIds**.
+- A candidate replaces the existing representation only when strictly
+  smaller — stored bytes never grow; the pass is deterministic and
+  idempotent.
+- The manifest keeps the metadata reference verbatim (slice maps
+  untouched), rebuilds the slab index and Merkle root, and appends a
+  `HistoryOp::Deepen` entry. Trailer sections (profile descriptor,
+  vault ref, delta linkage, hints, dictionary) are preserved; the
+  command fails closed on erasure-coded / encrypted slabs.
+
+Sample: a 112 KiB source tree written with `--profile max-speed`
+(41 drops, 58,864 B) deepened with `--profile max-ratio` → 41,544 B
+(−29.4%), codecs `store:1 lz4:40 → store:1 zstd:31 xz:9`,
+`limni verify --deep` clean, history shows `build` + `deepen`.
+
+## Real-workload benchmarks
+
+The scorecard measures one-shot archives. Teams adopt an image format
+for layered, versioned workloads — so v0.3.90 adds a reproducible
+harness (`benchmarks/real_workloads.py` + `limnifs-bench realworkloads`)
+and `docs/real-workloads.md`, with public, pinned data:
+
+| Workload | Logical | Dedupe | LimniFS vault | tar+zstd |
+|---|---:|---:|---:|---:|
+| OCI layers — `python:3.12.{0,1,2}-slim-bookworm` ×3 | 368.97 MiB | 56.50% | **71.70 MiB** | 116.90 MiB |
+| Package mirror — 30 crates.io crates ×3 snapshots | 77.51 MiB | 52.19% | **12.25 MiB** | 13.89 MiB |
+| ML weights — Whisper-tiny, 4 serializations | 576.46 MiB | 61.09% | **216.22 MiB** | 336.46 MiB |
+
+- OCI update transfer is 10.58 / 10.01 MiB per version vs 45.39 / 45.40 MiB
+  of published layer blobs; vault restore is 0.74–0.91 s vs 2.60–2.87 s
+  for a tar+zstd snapshot.
+- A new model serialization costs 7.90 MiB (`pytorch_model.bin`) or
+  6.50 MiB (`flax_model.msgpack`) instead of an ~84 MiB archive — but
+  tar is faster on a single-variant model extract (0.27–0.51 s vs
+  0.52–0.85 s), and a path-based tar diff layer compresses smaller on
+  small text changes (the ratio profiles close that gap).
+- The measurement turned up and fixed a dedupe gap: whole-file
+  categorizer drops (ELF executables) never consulted the base index,
+  so layer/vault writes re-emitted unchanged executables. OCI vault
+  total dropped 129.9 → 71.7 MiB (`referenced_whole_file_drop`).
+
+## Format stability policy
+
+After the LMSK v2 → v1 default restoration in v0.3.89, the rules are
+now written down in the spec (limnifs/spec#42, §17.5–§17.11, mirrored
+in `docs/format-stability.md`):
+
+- patch/minor releases must not change the bytes of default writer
+  output; default writer output of every release must be readable by
+  every released reader;
+- format-affecting changes are opt-in (config default off) or a major
+  layer-version bump; feature flags follow the §14 registry;
+- deprecation/readability window rules, the cross-version gate scope
+  (pinned readers 0.3.66 + 0.3.87), and a changelog `Compatibility:`
+  note requirement.
+
+And the enforcement gap is closed: the reader now fails closed
+(`UnsupportedFeature`) on an unknown **required** feature flag
+(`KNOWN_FEATURE_FLAGS` / `validate_required`), while unknown optional
+flags stay ignored.
+
+## Create trim
+
+FSST+Brotli whole-file attempts are now only made when Brotli is still
+the general-pass winner — a catalog scan found 85 files reaching the
+gate and FSST winning 0/455. Outputs are sha256-identical: python
+−5.93e9 and linux −20.27e9 create instructions. The remaining
+max-ratio create cost is the xz encoder (upstream
+[omnizip/omnizip-rs#890](https://github.com/omnizip/omnizip-rs/issues/890)).
+
+Full detail: [docs/real-workloads.md](https://github.com/limnifs/limnifs/blob/main/docs/real-workloads.md)
+· [docs/format-stability.md](https://github.com/limnifs/limnifs/blob/main/docs/format-stability.md)
+· [benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
+· live: [www.limnifs.org/performance](/performance/).

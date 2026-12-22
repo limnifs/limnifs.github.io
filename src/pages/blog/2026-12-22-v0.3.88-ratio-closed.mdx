@@ -1,0 +1,123 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "Every ratio gap closed: metadata-xform, incompressible coalescing, 32 MiB xz dict — v0.3.88"
+description: "v0.3.88 closes the last ratio gaps: metadata-xform (codec 0x29) takes tiny-files 40.59% → 13.73%, incompressible-chunk coalescing takes random to 100.0026%, a 32 MiB xz dictionary puts linux under 10%, extract and balanced create get faster."
+pubDate: "2026-12-22"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+v0.3.88 is the closing wave of the 2026 ratio programme: the tiny-files
+gap (metadata-xform), the random framing overhead (incompressible-chunk
+coalescing), a 32 MiB xz dictionary for text solid groups, the remaining
+extract-wall margins and faster balanced create.
+
+Final `max-ratio` state (merged main, `limni limn --profile max-ratio`,
+accounting = manifest + slabs + metadata sidecar):
+
+| corpus | v0.3.87 | v0.3.88 | best competitor | verdict |
+|---|---:|---:|---:|---|
+| php source tree | 8.6318% | **8.5370%** | 8.80% | WIN |
+| linux source tree | 10.0646% | **9.9708%** | 10.35% | WIN |
+| python source tree | 20.6428% | **20.5932%** | 20.67% | WIN |
+| taxi CSV | 11.7231% | **11.7230%** | 11.98% | WIN |
+| gpt2 weights | 83.3576% | **83.3523%** | 83.69% | WIN |
+| resnet50 weights | 92.3111% | **92.3061%** | 92.51% | WIN |
+| whisper-tiny weights | 45.1686% | **45.1627%** | 45.27% | WIN |
+| wav-synthetic | 0.0221% | 0.0221% | 0.03% | WIN |
+| fits-synthetic | 25.3429% | 25.3429% | 29.47% | WIN |
+| csv-synthetic | 0.0213% | 0.0213% | 2.43% | WIN |
+| tiny-files (50k files) | 40.5878% | **13.7341%** | 34.59% | WIN |
+| repetitive | 0.0032% | **0.0023%** | 0.01% | WIN |
+| zeros | 0.0013% | **0.0006%** | 0.00% | tie |
+| random | 100.1229% | **100.0026%** | 100.00% | within 0.003 pp |
+
+12 of 14 rows beat the best competitor; zeros ties; random is within
+0.003 pp (2,689 B of framing on 100 MiB of incompressible data).
+
+## tiny-files: `metadata-xform` (codec 0x29, `MXF1`)
+
+The tiny-files corpus — 50,000 × 18-byte files, 900,000 B — was 99.97%
+metadata: a 3,339,098 B metadata blob (50,002 inodes, 2 dir nodes) that
+xz compressed to 365,196 B. The column that defeats a generic LZ encoder
+is the nanosecond mtime: 50,000 distinct values over 7.15 s (≈32.7 bits
+each) stamped as fixed u64 LE in the middle of every packed inode
+record, with a redundant second `ctime` copy — 58 bits/file for a
+32.7-bit field.
+
+`metadata-xform` is a lossless columnar transform for the metadata blob,
+wired as `max-ratio`'s `metadata_codec`:
+
+- inode columns: flags, zigzag-delta varint inode numbers, varint
+  mode/uid/gid/nlink; mtime as fixed 8-byte zigzag-delta lanes; ctime as
+  a `ctime == mtime` bitmap (both omitted when all rows agree); atime
+  delta vs mtime.
+- content handles: deduplicated 32-byte drop-id table + varint index per
+  slice, derived slice starts, `drop_len == slice_len` elision.
+- directory names: plain or front-coded, chosen by compressed size
+  (tiny-files: 438,895 B of names → 408 B front-coded; php/python/linux
+  pick plain).
+- the whole payload goes through the profile's xz stream; a raw-XZ mode
+  inside the same container covers inputs the transform cannot reproduce
+  exactly.
+
+Decoding reconstructs the byte-exact v0.1 metadata blob — `metadata_hash`
+is unchanged and the blob layout stays as spec'd. tiny-files **40.5878%
+→ 13.7341%** (123,607 B, beats squashfs-zstd15 34.59% — and the
+equal-second-fidelity reference is 13.89%); metadata sidecars shrink
+too: php 8.6318% → 8.5475%, python 20.6428% → 20.6129%, linux 10.0646%
+→ 10.0263% (before the xz dictionary below).
+
+Spec: [limnifs/spec#40](https://github.com/limnifs/spec/pull/40) —
+`bit-level/54-metadata-xform-container.md`, registry row `0x29`.
+
+## random: incompressible-chunk coalescing (#451)
+
+random's 0.12 pp was framing, not compression: 1,425 FastCDC drops ×
+(50 B DropRecord + 56 B SliceRef) = 128,844 B on 100 MiB of stored
+bytes. `ChunkingConfig::incompressible_chunk_target` (0 = off;
+`max-ratio` sets 4 MiB) coalesces runs of adjacent chunks the classifier
+calls `Incompressible` into ~4 MiB STORE drops. FastCDC boundaries and
+compressible chunks are untouched, so other datasets stay byte-identical
+(php and python shrink slightly where incompressible runs existed).
+random: **1,425 → 25 drops**, overhead **128,844 → 2,689 B**, ratio
+100.1229% → **100.0026%** — squashfs parity to three decimals, the rest
+being the spec-fixed 50 B record + 56 B slice-ref framing.
+
+## linux under 10%: 32 MiB xz dictionary (#454)
+
+max-ratio solid groups are 32 MiB, but the xz options inherited LZMA's
+default 16 MiB `dict_size` — match distance capped at half the group.
+`XzTunables.dict_size_mb` → 32 MiB for text-class solid groups (the
+universal-win case; weight-class groups keep 16 MiB), on top of the
+preset-5 tunables (`nice_match 64, lc 4, pb 0, greedy_match_len 64,
+stride 2`). On its own: linux 10.0646% → 10.0095%, python 20.6428% →
+20.6246%, php 8.6318% → 8.6203%; create instructions rise ≤ 1%.
+
+The probe also found that omnizip-lzma's xz decoder ignores the
+block-header dictionary property (fixed 16 MiB window) and its encoder
+writes a fixed dict code — filed upstream as
+[omnizip/omnizip-rs#884](https://github.com/omnizip/omnizip-rs/issues/884);
+limnifs-core carries a validating fallback decoder
+(`xz_decode_with_declared_dict`) used only when the upstream decoder
+fails.
+
+## Extract (#452) and balanced create (#453)
+
+- **Extract**: `COL_DICT_PACKED` (75% of taxi-csv's csv-xform parse
+  time) is now a const-generic 1..=16-bit unpack (56/BIT values per
+  unaligned 8-byte load), and single-file large-slice extracts stream
+  decoded slices to the writer out of order (bounded reorder, writer
+  re-sequences). taxi-csv single-thread instructions 2.893 B → 2.696 B
+  (−6.8%); 12/12 datasets stay at or below unsquashfs.
+- **Balanced create**: the dictionary pass (held-out gate rejects it on
+  every measured corpus) and the trailing Brotli tournament pass (1.6 KB
+  won total for 2–3% of instructions) are off in `balanced`, and
+  csv-xform's encode got pre-sized column vectors, an allocation-free
+  canonical-i64 parser and an FxHash-style map hasher (byte-identical
+  output): php −29.0%, python −24.8%, taxi-csv −13.8%, linux −3.6%
+  create instructions, ratios +0.0004 / +0.0009 pp.
+
+Full tables, probes and methodology:
+[benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
+· live: [www.limnifs.org/performance](/performance/).

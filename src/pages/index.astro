@@ -39,7 +39,7 @@ const features = [
 const stats = [
   { value: '12/12', label: 'Datasets at or below unsquashfs extract instructions' },
   { value: '1.93 s', label: '100k-file / 105 MB create — 54–56× faster than mksquashfs' },
-  { value: '20+', label: 'Codec variants incl. csv-xform, num-xform and pcm-xform typed transforms' },
+  { value: '20+', label: 'Codec variants incl. csv-xform, num-xform, pcm-xform and metadata-xform typed transforms' },
   { value: '0', label: 'External wire-format dependencies' },
 ]
 
@@ -57,7 +57,7 @@ const repos = [
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>All source trees beat tar+xz-6.</strong> v0.3.87: php 8.63%, linux 10.06%, python 20.64% at max-ratio; taxi 11.72%, WAV 0.02%, all weights ahead — and extract at unsquashfs parity on all 12 datasets.
+        <strong>All ratio gaps closed.</strong> v0.3.88: tiny-files 13.73% (beats squashfs 34.59%), php 8.54%, linux 9.97%, python 20.59% at max-ratio; taxi 11.72%, WAV 0.02%, all weights ahead — 12 of 14 ratio rows beat the best competitor, zeros ties, random within 0.003 pp.
       </span>
       <span class="text-sm text-[var(--lm-text-3)]">See performance →</span>
     </div>

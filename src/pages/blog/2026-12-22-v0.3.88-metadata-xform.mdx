@@ -1,16 +1,16 @@
 ---
 layout: ../../layouts/BlogPost.astro
-title: "Every ratio gap closed: metadata-xform, incompressible coalescing, 32 MiB xz dict — v0.3.88"
-description: "v0.3.88 closes the last ratio gaps: metadata-xform (codec 0x29) takes tiny-files 40.59% → 13.73%, incompressible-chunk coalescing takes random to 100.0026%, a 32 MiB xz dictionary puts linux under 10%, extract and balanced create get faster."
+title: "v0.3.88: metadata-xform, incompressible coalescing, 32 MiB xz dictionary"
+description: "v0.3.88: metadata-xform (codec 0x29) takes tiny-files 40.59% → 13.73%, incompressible-chunk coalescing takes random to 100.0026%, a 32 MiB xz dictionary takes linux under 10%, and extract and balanced create get faster."
 pubDate: "2026-12-22"
 author: "LimniFS Team"
 tags: ["benchmarks", "performance", "release"]
 ---
 
-v0.3.88 is the closing wave of the 2026 ratio programme: the tiny-files
-gap (metadata-xform), the random framing overhead (incompressible-chunk
-coalescing), a 32 MiB xz dictionary for text solid groups, the remaining
-extract-wall margins and faster balanced create.
+v0.3.88 makes five changes to the max-ratio picture: metadata-xform for
+the tiny-files metadata, incompressible-chunk coalescing for the random
+framing overhead, a 32 MiB xz dictionary for text solid groups, the
+remaining extract-wall margins, and faster balanced create.
 
 Final `max-ratio` state (merged main, `limni limn --profile max-ratio`,
 accounting = manifest + slabs + metadata sidecar):

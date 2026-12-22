@@ -1,14 +1,14 @@
 ---
 layout: ../../layouts/BlogPost.astro
-title: "Ratio frontier: all source trees beat tar+xz-6, taxi 11.72%, weight and WAV margins closed — v0.3.87"
-description: "v0.3.87 closes the remaining max-ratio gaps: greedy_match_len 64 restores the python win (20.64% vs 20.67%), 16 MiB CSV-class segments take taxi to 11.72% (beats 11.98%), weight-class pb 2 + pcm-xform take all model weights and WAV ahead, and max-ratio create drops 2.4–2.7% instructions."
+title: "Ratio frontier: all source trees beat tar+xz-6, taxi 11.72%, weight and WAV margins — v0.3.87"
+description: "v0.3.87: greedy_match_len 64 restores the python win (20.64% vs 20.67%), 16 MiB CSV-class segments take taxi to 11.72% (beats 11.98%), weight-class pb 2 + pcm-xform take all model weights and WAV ahead, and max-ratio create drops 2.4–2.7% instructions."
 pubDate: "2026-12-22"
 author: "LimniFS Team"
 tags: ["benchmarks", "performance", "release"]
 ---
 
-v0.3.87 is a ratio-frontier wave: four changes that close the remaining
-`max-ratio` gaps. Full-corpus numbers, `limni limn --profile max-ratio`,
+v0.3.87 is a ratio-frontier wave: four changes to `max-ratio`.
+Full-corpus numbers, `limni limn --profile max-ratio`,
 accounting = manifest + slabs + metadata sidecar.
 
 | corpus | before | v0.3.87 | tar+xz-6 | verdict |

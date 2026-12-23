@@ -7,6 +7,9 @@ import {
   CREATE_HIGHLIGHTS,
   TOOLS,
   REAL_WORKLOADS_URL,
+  READ_PERF_URL,
+  READ_PROFILE_ROWS,
+  READ_COMPARE_ROWS,
   SCORECARD_URL,
   BENCH_REPO_URL,
   ISSUE_383_URL,
@@ -314,6 +317,90 @@ const architecture = [
       7.90 MiB (pytorch_model.bin) or 6.50 MiB (flax_model.msgpack) instead of an ~84 MiB archive;
       tar is faster on a single-variant model extract (0.27–0.51 s vs 0.52–0.85 s). Timings are
       one shared host, informational.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">READ PATH</p>
+    <h2>Disk, write, sequential read, random read.</h2>
+    <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
+      The four dimensions a format is chosen on, on one file — gpt2 weights (548 MB) at four profiles
+      (<code class="font-[var(--lm-mono)]">limnifs-bench readbench</code>; CPU time on a shared host,
+      load ~80–100, median of 3 runs; disk bytes exact). A random read decodes one decode unit:
+      4–64 KiB chunks in the speed tiers, an 8 MiB zstd-19 solid group in max-ratio-fast, a 32 MiB
+      xz solid group in max-ratio.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th class="text-right">Image</th>
+            <th class="text-right">Ratio</th>
+            <th class="text-right">Create</th>
+            <th class="text-right">Seq read</th>
+            <th class="text-right">Random 8 KiB</th>
+            <th>Decode unit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            READ_PROFILE_ROWS.map((row) => (
+              <tr>
+                <td class="meaning text-[var(--lm-text-1)]">{row.profile}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.image}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.ratio}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.create}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.seqRead}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.randomRead}</td>
+                <td class="meaning">{row.decodeUnit}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      Sequential read = <code>read_to_end</code> of the file through <code>ImageReader</code> (single thread);
+      random 8 KiB = cache-bypassed <code>read_at</code> at random offsets. <code>balanced</code> is the
+      interactive profile (30 µs random read); <code>max-ratio</code> is the archive tier (a random read
+      decodes a 32 MiB solid group: ~0.64 s CPU) — write fast, <code>limni deepen</code> later.
+      Method, source-tree sample and profile guide: <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
+    </p>
+
+    <h3 class="mt-14">Bounded random read — seekable frames.</h3>
+    <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
+      A monolithic drop must decode its whole stream for one 8 KiB read; an LMSK seekable container
+      (default: v1 frames) decodes only the covering ~256 KiB frame. <code>limnifs-bench readcompare</code>,
+      19.5 MiB LZ4 fixture:
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="text-right">Monolithic</th>
+            <th class="text-right">Seekable</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            READ_COMPARE_ROWS.map((row) => (
+              <tr>
+                <td class="meaning text-[var(--lm-text-1)]">{row.metric}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.mono}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.seek}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The cache-bypassed 8 KiB window decodes ~1 frame instead of the whole drop; after a sequential
+      warm-up pass, a small file is a memory hit (the 4.3 MB python sample: warm 1 µs vs 634 µs cold
+      for balanced). Canaries: <code>readperf</code> extract 2543 MB/s (gate ≥ 100), windowed 8 KiB
+      7988 MB/s (gate ≥ 200).
     </p>
   </section>
 

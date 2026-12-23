@@ -154,6 +154,46 @@ export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
   },
 ]
 
+export const READ_PERF_URL =
+  'https://github.com/limnifs/limnifs/blob/main/docs/read-performance.md'
+
+export interface ReadProfileRow {
+  profile: string
+  image: string
+  ratio: string
+  create: string
+  seqRead: string
+  randomRead: string
+  decodeUnit: string
+}
+
+/**
+ * Same file (gpt2 model.safetensors, 548,105,171 B), four profiles —
+ * `limnifs-bench readbench`: CPU time on a shared host (load ~80–100,
+ * median of 3 runs); disk bytes exact.
+ */
+export const READ_PROFILE_ROWS: ReadProfileRow[] = [
+  { profile: 'max-speed', image: '512.8 MB', ratio: '93.56%', create: '4.3 s CPU', seqRead: '653 MB/s', randomRead: '72 µs', decodeUnit: '4 KiB chunks' },
+  { profile: 'balanced', image: '499.0 MB', ratio: '91.04%', create: '1.7 s CPU', seqRead: '857 MB/s', randomRead: '30 µs', decodeUnit: '64 KiB chunks' },
+  { profile: 'max-ratio-fast', image: '462.0 MB', ratio: '84.29%', create: '12.5 s CPU', seqRead: '186 MB/s', randomRead: '34 ms', decodeUnit: '8 MiB zstd-19 group' },
+  { profile: 'max-ratio', image: '456.9 MB', ratio: '83.35%', create: '212 s CPU', seqRead: '~2 MB/s', randomRead: '0.64 s', decodeUnit: '32 MiB xz group' },
+]
+
+export interface ReadCompareRow {
+  metric: string
+  mono: string
+  seek: string
+}
+
+/** `limnifs-bench readcompare` — monolithic vs seekable (19.5 MiB LZ4 fixture, 8 KiB windows). */
+export const READ_COMPARE_ROWS: ReadCompareRow[] = [
+  { metric: 'First 8 KiB window', mono: '46.7 ms', seek: '0.35 ms' },
+  { metric: 'Cold windowed', mono: '0.2 MB/s', seek: '29.6 MB/s' },
+  { metric: 'Warm windowed', mono: '5687 MB/s', seek: '5173 MB/s' },
+  { metric: 'Sequential extract', mono: '340 MB/s', seek: '766 MB/s' },
+  { metric: 'Frames decoded per window', mono: '—', seek: '1.03' },
+]
+
 export const TOOLS: [string, string][] = [
   ['tar+xz-6', 'tar -cf - | xz -6 — the strongest general-purpose archiver baseline'],
   ['squashfs-zstd15', 'mksquashfs -comp zstd -Xcompression-level 15'],

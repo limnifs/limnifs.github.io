@@ -194,6 +194,26 @@ export const READ_COMPARE_ROWS: ReadCompareRow[] = [
   { metric: 'Frames decoded per window', mono: '—', seek: '1.03' },
 ]
 
+export interface FrameRow {
+  framing: string
+  image: string
+  ratio: string
+  randomRead: string
+  seqRead: string
+}
+
+/**
+ * Archive-tier frame size (#477, opt-in `seekable_solid_groups`):
+ * python corpus (99,829,285 B), max-ratio, `limnifs-bench framewrite` +
+ * `readbench`; CPU time on a shared host, disk bytes exact.
+ */
+export const FRAME_ROWS: FrameRow[] = [
+  { framing: '32 MiB solid (default)', image: '20.56 MB', ratio: '20.59%', randomRead: '0.79 s', seqRead: '0.72 s' },
+  { framing: '8 MiB frames', image: '21.06 MB', ratio: '21.09%', randomRead: '0.19 s', seqRead: '0.34 s' },
+  { framing: '4 MiB frames', image: '21.33 MB', ratio: '21.36%', randomRead: '0.14 s', seqRead: '0.21 s' },
+  { framing: '2 MiB frames', image: '21.72 MB', ratio: '21.76%', randomRead: '0.071 s', seqRead: '0.18 s' },
+]
+
 export const TOOLS: [string, string][] = [
   ['tar+xz-6', 'tar -cf - | xz -6 — the strongest general-purpose archiver baseline'],
   ['squashfs-zstd15', 'mksquashfs -comp zstd -Xcompression-level 15'],

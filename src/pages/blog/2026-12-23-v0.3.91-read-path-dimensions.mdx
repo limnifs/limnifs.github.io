@@ -1,0 +1,83 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.3.91 — the read-path dimensions, measured"
+description: "v0.3.91: limnifs-bench readbench and docs/read-performance.md publish the two dimensions that were previously undocumented — sequential read and random 8 KiB read — alongside disk and create, per profile. gpt2 weights: balanced streams at 857 MB/s with 30 µs random reads; max-ratio reaches 83.35% of original size at ~0.64 s per random read."
+pubDate: "2026-12-23"
+author: "LimniFS Team"
+tags: ["benchmarks", "performance", "release"]
+---
+
+An image format is chosen on four dimensions: how much disk it takes, how long
+it takes to build, how fast a file streams out, and how fast a small read at an
+arbitrary offset returns. The scorecard has always covered the first two. This
+release publishes the other two — with a tool you can run on your own images.
+
+## `limnifs-bench readbench`
+
+```sh
+./target/release/limnifs-bench readbench img.lim --file /model.safetensors
+```
+
+reports, for one file in any image:
+
+- **sequential read** — `read_to_end` of the file through `ImageReader` (single
+  thread, default caches);
+- **random 8 KiB read, cold** — `FileReader::read_at` at uniformly random
+  offsets with the caches bypassed (`cache_entries=1, cache_bytes=1,
+  frame_cache_bytes=1`), so every window pays its real decode cost;
+- **warm** — the same windows after a sequential pass through the default
+  caches (64 MiB drop cache, 32 MiB frame cache);
+- seekable frames decoded per window, wall and CPU time for each.
+
+## The decode unit is the trade
+
+What one 8 KiB window costs depends on what the profile makes the reader
+decode. `balanced` stores 64 KiB average chunks; `max-ratio` packs 32 MiB xz
+solid groups. Same file, four profiles (gpt2 `model.safetensors`, 548 MB;
+CPU time, median of 3 runs on a shared host, load ~80–100):
+
+| profile | image | ratio | create CPU | seq read | random 8 KiB | decode unit |
+|---|---:|---:|---:|---:|---:|---|
+| max-speed | 512.8 MB | 93.56% | 4.3 s | 653 MB/s | 72 µs | 4 KiB chunks |
+| balanced | 499.0 MB | 91.04% | 1.7 s | 857 MB/s | 30 µs | 64 KiB chunks |
+| max-ratio-fast | 462.0 MB | 84.29% | 12.5 s | 186 MB/s | 34 ms | 8 MiB zstd-19 group |
+| max-ratio | 456.9 MB | 83.35% | 212 s | ~2 MB/s | 0.64 s | 32 MiB xz group |
+
+The pattern is mechanical: the random-read column is the decode unit column
+decoded. Nothing in the read path adds cost beyond the profile's chosen block
+shape — drops over 1 MiB use seekable ~256 KiB LMSK frames, so the window
+never has to decode more than one frame.
+
+Where it matters:
+
+- **Interactive reads** — `balanced` gives 30 µs random 8 KiB reads and 857 MB/s
+  streaming at 91.04% of original size on weights. This is the default and the
+  mount/serve profile.
+- **Archive tier** — `max-ratio` saves 42 MB more on the same file, but a
+  random read decodes a 32 MiB solid group (~0.64 s CPU). That is the archive
+  trade, stated plainly: use it where reads are sequential or rare. The staged
+  path is to write fast with `balanced` and `limni deepen` into `max-ratio`
+  later when the image goes cold — the DropIds do not change.
+- **Warm caches** — for a file that fits the 64 MiB drop cache, a repeat read
+  is a memory hit (~1 µs per window); for a 548 MB file, warm ≈ cold.
+
+## Why seekable frames
+
+The seekable container is what keeps bounded reads bounded. On the 19.5 MiB
+LZ4 fixture (`limnifs-bench readcompare`), the first 8 KiB window costs
+**0.35 ms** seekable vs **46.7 ms** monolithic (the monolithic stream must
+decode from byte 0); cold windowed throughput 29.6 vs 0.2 MB/s; 1.03 frames
+decoded per window — within a frame of the ideal.
+
+## Reproduce
+
+```sh
+cargo build --release -p limni --features tar,sparse-index,xattr
+cargo build --release -p limnifs-bench
+./target/release/limni limn <dataset> img.lim --profile balanced
+./target/release/limnifs-bench readbench img.lim --file /path/in/image
+```
+
+Method, the python source-tree sample, profile guide:
+[docs/read-performance.md](https://github.com/limnifs/limnifs/blob/main/docs/read-performance.md) ·
+live tables: [/performance](/performance/).

@@ -404,23 +404,24 @@ const architecture = [
       7988 MB/s (gate ≥ 200).
     </p>
 
-    <h3 class="mt-14">Archive-tier frame size — opt-in.</h3>
+    <h3 class="mt-14">Archive-tier frame size — the <code>max-ratio-seekable</code> profile.</h3>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
       <code>max-ratio</code> packs text into 32 MiB xz solid groups with no seekable container, so a
-      random read decodes the whole group. <code>defaults.seekable_solid_groups</code> with
-      <code>defaults.seekable_frame_bytes</code> emits each group as an LMSK container of
-      <em>N</em>-byte frames — the footer already records every frame's length, so any frame size is
-      readable by every released reader, and every profile keeps the default knobs (default output
-      unchanged). Python corpus (99.8 MB), max-ratio, 8 KiB random window and sequential read of one
-      4.3 MB file in a group (CPU time, shared host):
+      random read decodes the whole group. <code>max-ratio-seekable</code> emits each group as an
+      LMSK container of 4 MiB frames — the footer already records every frame's length, so any
+      frame size is readable by every released reader, and the other profiles keep the default
+      knobs (default output unchanged). The group codec is picked on a frame-sized probe, so only
+      the frames are encoded. Python corpus (99.8 MB), 8 KiB random window and sequential read of
+      one 4.3 MB file in a group (CPU time, shared host):
     </p>
     <div class="mt-6 overflow-x-auto">
-      <table class="lm-byte-table w-full min-w-[640px] text-left text-sm">
+      <table class="lm-byte-table w-full min-w-[720px] text-left text-sm">
         <thead>
           <tr>
             <th>Group framing</th>
             <th class="text-right">Image</th>
             <th class="text-right">Ratio</th>
+            <th class="text-right">Create CPU</th>
             <th class="text-right">Random 8 KiB</th>
             <th class="text-right">Seq read, 4.3 MB file</th>
           </tr>
@@ -432,6 +433,7 @@ const architecture = [
                 <td class="meaning text-[var(--lm-text-1)]">{row.framing}</td>
                 <td class="size text-right font-[var(--lm-mono)]">{row.image}</td>
                 <td class="size text-right font-[var(--lm-mono)]">{row.ratio}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.create}</td>
                 <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.randomRead}</td>
                 <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.seqRead}</td>
               </tr>
@@ -441,10 +443,10 @@ const architecture = [
       </table>
     </div>
     <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
-      Per-frame independence costs +0.5 to +1.2 pp of ratio (and ~+60% create CPU) for 4–11× cheaper
-      random reads and sub-file reads that decode only their covering frames. Measure with
-      <code>limnifs-bench framewrite</code> + <code>readbench</code>; method and numbers in
-      <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
+      Per-frame independence costs +0.5 to +1.2 pp of ratio for 4–11× cheaper random reads and
+      sub-file reads that decode only their covering frames; at 2–4 MiB frames create is no
+      penalty. Measure with <code>limnifs-bench framewrite</code> + <code>readbench</code>; method
+      and numbers in <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
     </p>
   </section>
 

@@ -198,20 +198,23 @@ export interface FrameRow {
   framing: string
   image: string
   ratio: string
+  create: string
   randomRead: string
   seqRead: string
 }
 
 /**
- * Archive-tier frame size (#477, opt-in `seekable_solid_groups`):
- * python corpus (99,829,285 B), max-ratio, `limnifs-bench framewrite` +
- * `readbench`; CPU time on a shared host, disk bytes exact.
+ * Archive-tier frame size (#477, opt-in `seekable_solid_groups`; built in
+ * as the `max-ratio-seekable` profile, #481): python corpus (99,829,285 B),
+ * max-ratio, `limnifs-bench framewrite` + `readbench`; CPU time on a shared
+ * host, disk bytes exact. Create CPU is after the #482 frame-sized codec
+ * probe (the group codec is picked on one frame; image bytes unchanged).
  */
 export const FRAME_ROWS: FrameRow[] = [
-  { framing: '32 MiB solid (default)', image: '20.56 MB', ratio: '20.59%', randomRead: '0.79 s', seqRead: '0.72 s' },
-  { framing: '8 MiB frames', image: '21.06 MB', ratio: '21.09%', randomRead: '0.19 s', seqRead: '0.34 s' },
-  { framing: '4 MiB frames', image: '21.33 MB', ratio: '21.36%', randomRead: '0.14 s', seqRead: '0.21 s' },
-  { framing: '2 MiB frames', image: '21.72 MB', ratio: '21.76%', randomRead: '0.071 s', seqRead: '0.18 s' },
+  { framing: '32 MiB solid (default)', image: '20.56 MB', ratio: '20.59%', create: '52.8 s', randomRead: '0.79 s', seqRead: '0.72 s' },
+  { framing: '8 MiB frames', image: '21.06 MB', ratio: '21.09%', create: '54.1 s', randomRead: '0.19 s', seqRead: '0.34 s' },
+  { framing: '4 MiB frames (max-ratio-seekable)', image: '21.33 MB', ratio: '21.36%', create: '42.8 s', randomRead: '0.14 s', seqRead: '0.21 s' },
+  { framing: '2 MiB frames', image: '21.72 MB', ratio: '21.76%', create: '39.6 s', randomRead: '0.071 s', seqRead: '0.18 s' },
 ]
 
 export const TOOLS: [string, string][] = [

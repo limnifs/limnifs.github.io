@@ -75,6 +75,15 @@ export const RATIO_ROWS: RatioRow[] = [
     note: '100.0026% — 2,689 B of framing on 100 MiB of incompressible data (25 STORE drops after incompressible-chunk coalescing; was 128,844 B / 1,425 drops). The payload is stored as-is.',
   },
   { dataset: 'repetitive', profile: 'max-ratio', limnifs: '0.00%', competitor: '0.01%', tool: 'tar+zstd-1', verdict: 'win' },
+  {
+    dataset: 'enwik9',
+    profile: 'max-ratio',
+    limnifs: '22.69%',
+    competitor: '23.34%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '22.6899% vs tar+xz-6 23.3402% (−0.65 pp) and tar+zstd-19 23.5333% (−0.84 pp) on the 1,000,000,000 B XML; create CPU 763 s vs 684 s (xz-6) / 834 s (zstd-19). max-ratio-seekable 24.66%, balanced 38.05%.',
+  },
 ]
 
 export interface ExtractInstrRow {

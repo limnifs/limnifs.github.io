@@ -1,0 +1,559 @@
+---
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+// Sizes are read from the committed files at build time, so the numbers
+// on the page can never drift from what the browser actually downloads.
+// Astro builds from the project root (`npm run build`).
+const publicFile = (name: string) => resolve(process.cwd(), 'public/wasm-ops', name)
+
+const sizeOf = (name: string) => readFileSync(publicFile(name)).length
+const gzipSizeOf = (name: string) => gzipSync(readFileSync(publicFile(name)), { level: 9 }).length
+
+const wasmFile = 'limnifs_wasm_bg.wasm'
+const glueFile = 'limnifs_wasm.js'
+const fixtureFiles = [
+  'fixture/manifest-a.bin',
+  'fixture/slabs-a.bin',
+  'fixture/manifest-b.bin',
+  'fixture/slabs-b.bin',
+]
+
+const wasmRaw = sizeOf(wasmFile)
+const wasmGzip = gzipSizeOf(wasmFile)
+const glueRaw = sizeOf(glueFile)
+const fixtureBytes = fixtureFiles.reduce((sum, name) => sum + sizeOf(name), 0)
+
+const fmtBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
+}
+
+// The compressed module is compared against its raw size, so it is shown
+// in the same unit.
+const fmtMiB = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
+
+const sizeRow = (name: string) => ({ name, bytes: sizeOf(name) })
+
+const title = 'WASM ops — list, cat, verify, stats and diff in your browser'
+const description =
+  'Run the real limnifs-wasm ops (list, cat, verify, stats, diff) on a prebuilt .lim image, entirely in your browser. Deterministic, offline, nothing uploaded.'
+
+const ops = [
+  {
+    name: 'list',
+    signature: 'list(manifest, packedSlabs)',
+    returns: 'JSON array of { path, size, kind }',
+    body: 'Every live path in the image with its logical size, sorted by path. The root directory itself is omitted. Reads only the inline metadata blob.',
+  },
+  {
+    name: 'cat',
+    signature: 'cat(manifest, packedSlabs, path)',
+    returns: 'Uint8Array — the full plaintext',
+    body: 'Decodes one regular file end to end. Leading and trailing slashes on the path are optional; a missing path or a directory throws a plain string error.',
+  },
+  {
+    name: 'verify',
+    signature: 'verify(manifest, packedSlabs)',
+    returns: 'JSON report: ok, merkle_root, drops_verified, drops_failed, missing_drops',
+    body: 'Recomputes the Merkle root from the manifest bytes, checks that every drop the tree references is present in the slabs, and re-hashes every stored drop against its DropId. Never throws: failures come back in the report.',
+  },
+  {
+    name: 'stats',
+    signature: 'stats(manifest, packedSlabs)',
+    returns: 'JSON: slabs, drops, codecs, logical/stored/inline bytes',
+    body: 'Drops, slabs and per-codec accounting plus the tree byte summary. Touches only the parsed slab record tables — it never decompresses a drop.',
+  },
+  {
+    name: 'diff',
+    signature: 'diff(manifestA, packedSlabsA, manifestB, packedSlabsB)',
+    returns: 'JSON: added, removed, changed — flat sorted path lists',
+    body: 'Compares two images by content and mode, not timestamps: a file is equal iff its mode and content are identical. Directories compare by mode only; child changes are reported on the child paths.',
+  },
+]
+
+const fixtureA = [
+  { path: 'gone.txt', content: '"removed"', kind: 'file' },
+  { path: 'hello.txt', content: '"hello from wasm ops\\n"', kind: 'file' },
+  { path: 'keep.txt', content: '"keep"', kind: 'file' },
+  { path: 'mod.txt', content: '"v1"', kind: 'file' },
+  { path: 'sub/', content: 'directory', kind: 'dir' },
+  { path: 'sub/big.bin', content: '120,000 B binary pattern', kind: 'file' },
+]
+const fixtureB = [
+  { path: 'hello.txt', content: '"hello from wasm ops\\n"', kind: 'file' },
+  { path: 'keep.txt', content: '"keep"', kind: 'file' },
+  { path: 'mod.txt', content: '"v2"', kind: 'file' },
+  { path: 'new.txt', content: '"new"', kind: 'file' },
+  { path: 'sub/', content: 'directory', kind: 'dir' },
+  { path: 'sub/big.bin', content: '120,000 B binary pattern', kind: 'file' },
+]
+
+const snippet = `import init, { list, cat, verify, stats, diff } from '/wasm-ops/limnifs_wasm.js'
+await init()
+
+const bytes = (path) => fetch(path).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))
+const manifestA = await bytes('/wasm-ops/fixture/manifest-a.bin')
+const slabsA    = await bytes('/wasm-ops/fixture/slabs-a.bin')
+const manifestB = await bytes('/wasm-ops/fixture/manifest-b.bin')
+const slabsB    = await bytes('/wasm-ops/fixture/slabs-b.bin')
+
+JSON.parse(list(manifestA, slabsA))                  // [{ path, size, kind }, ...]
+cat(manifestA, slabsA, 'hello.txt')                  // Uint8Array — full plaintext
+JSON.parse(verify(manifestA, slabsA))                // { ok, merkle_root, drops_verified, ... }
+JSON.parse(stats(manifestA, slabsA))                 // { slabs, drops, codecs, logical_bytes, ... }
+JSON.parse(diff(manifestA, slabsA, manifestB, slabsB)) // { added, removed, changed }`
+
+// ManifestRoots of the two committed fixtures (from the fixture's expect.json).
+const merkleA = 'b3:nyi435d5l5fb7ob2cdoodkcl5g53idcudjjxwdi2cf7q5pn4zhra'
+const merkleB = 'b3:koluylg5mh7dccptuedbhqspebu7uatj633bf4yokkih4kexzpha'
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="pt-32 pb-10">
+    <div class="mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">.demo / wasm-ops</p>
+      <h1 class="mt-3">Five ops. One image. Zero uploads.</h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
+        The real <code>limnifs-wasm</code> ops — <code>list</code>, <code>cat</code>,
+        <code>verify</code>, <code>stats</code> and <code>diff</code> — run here, in your
+        browser, on a prebuilt <code>.lim</code> image. The module and the image are
+        static files on this site; every op runs locally and nothing leaves the page.
+      </p>
+    </div>
+  </section>
+
+  <!-- Live console -->
+  <section class="mx-auto max-w-5xl px-6 pb-16">
+    <div class="lm-card p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="op-status-dot" class="op-dot" aria-hidden="true"></span>
+          <span id="op-status" class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">
+            Loading limnifs-wasm ({fmtBytes(wasmRaw)})…
+          </span>
+        </div>
+        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+          image A → ops · A vs B → diff
+        </p>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="WASM ops">
+        <button type="button" class="op-btn" data-op="list" aria-pressed="false" disabled>list</button>
+        <button type="button" class="op-btn" data-op="verify" aria-pressed="false" disabled>verify</button>
+        <button type="button" class="op-btn" data-op="stats" aria-pressed="false" disabled>stats</button>
+        <button type="button" class="op-btn" data-op="diff" aria-pressed="false" disabled>diff</button>
+        <span class="mx-1 hidden h-6 w-px bg-[var(--lm-divider-strong)] sm:block" aria-hidden="true"></span>
+        <label for="op-cat-path" class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">cat</label>
+        <select id="op-cat-path" class="op-select" disabled>
+          <option>…</option>
+        </select>
+        <button type="button" class="op-btn" data-op="cat" aria-pressed="false" disabled>cat</button>
+      </div>
+
+      <p id="op-meta" class="mt-4 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+        Waiting for the module and the two fixture images.
+      </p>
+
+      <pre id="op-output" class="op-output" aria-live="polite" tabindex="0">—</pre>
+    </div>
+
+    <p class="mt-4 text-sm leading-relaxed text-[var(--lm-text-3)]">
+      <button type="button" id="op-reset" class="underline decoration-dotted underline-offset-4 hover:text-[var(--lm-accent)]" disabled>
+        Clear the output
+      </button>
+      · Ops are pure functions of their input bytes: run one twice and the
+      result is byte-identical.
+    </p>
+  </section>
+
+  <!-- The five ops -->
+  <section class="mx-auto max-w-5xl px-6 pb-24">
+    <p class="lm-eyebrow mb-3">.surface</p>
+    <h2 class="mb-6">What each op returns.</h2>
+    <div class="grid gap-4 md:grid-cols-2">
+      {
+        ops.map((op) => (
+          <article class="lm-card p-5">
+            <h3 class="font-[var(--lm-mono)] text-base font-semibold text-[var(--lm-accent)]">{op.name}</h3>
+            <p class="mt-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{op.signature}</p>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--lm-text-2)]">{op.body}</p>
+            <p class="mt-3 text-xs leading-relaxed text-[var(--lm-text-3)]">→ {op.returns}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="mt-8">
+      <pre class="max-h-96 overflow-auto"><code>{snippet}</code></pre>
+    </div>
+  </section>
+
+  <!-- The fixture -->
+  <section class="mx-auto max-w-5xl px-6 pb-24">
+    <p class="lm-eyebrow mb-3">.fixture</p>
+    <h2 class="mb-4">Two tiny images, written by the real writer.</h2>
+    <p class="max-w-3xl text-base leading-relaxed text-[var(--lm-text-2)]">
+      Both fixtures were packed with <code>limnifs-write</code> — the code behind
+      <code>limni limn</code> — from the trees below. The browser receives each image
+      exactly as the ops expect: the manifest bytes as-is, and the slab sidecars in
+      ordinal order as a length-prefixed bundle,
+      <code>[u32 LE count]([u32 LE len][slab bytes])*</code>. Only image B differs
+      from A by one added, one removed and one modified file, so
+      <code>diff</code> has something to say.
+    </p>
+
+    <div class="mt-8 grid gap-4 md:grid-cols-2">
+      <div class="lm-card p-5">
+        <h3 class="font-[var(--lm-mono)] text-sm font-semibold text-[var(--lm-text-1)]">image A</h3>
+        <p class="mt-1 break-all font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">ManifestRoot {merkleA}</p>
+        <ul class="mt-3 space-y-1.5 font-[var(--lm-mono)] text-xs">
+          {
+            fixtureA.map((entry) => (
+              <li class="flex flex-wrap justify-between gap-2">
+                <span class={entry.kind === 'dir' ? 'text-[var(--lm-text-3)]' : 'text-[var(--lm-text-1)]'}>{entry.path}</span>
+                <span class="text-[var(--lm-text-3)]">{entry.content}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="lm-card p-5">
+        <h3 class="font-[var(--lm-mono)] text-sm font-semibold text-[var(--lm-text-1)]">image B</h3>
+        <p class="mt-1 break-all font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">ManifestRoot {merkleB}</p>
+        <ul class="mt-3 space-y-1.5 font-[var(--lm-mono)] text-xs">
+          {
+            fixtureB.map((entry) => (
+              <li class="flex flex-wrap justify-between gap-2">
+                <span class={entry.kind === 'dir' ? 'text-[var(--lm-text-3)]' : 'text-[var(--lm-text-1)]'}>{entry.path}</span>
+                <span class="text-[var(--lm-text-3)]">{entry.content}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <ul class="mt-6 grid gap-2 font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)] sm:grid-cols-2">
+      {
+        fixtureFiles.map((name) => (
+          <li class="flex justify-between gap-3 rounded-lg border border-[var(--lm-divider)] px-3 py-2">
+            <span>/wasm-ops/{name}</span>
+            <span class="text-[var(--lm-text-3)]">{fmtBytes(sizeRow(name).bytes)}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- Weight and provenance -->
+  <section class="mx-auto max-w-5xl px-6 pb-24">
+    <p class="lm-eyebrow mb-3">.weight</p>
+    <h2 class="mb-4">What this page downloads.</h2>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-mono)] text-2xl font-semibold text-[var(--lm-text-1)]">{fmtBytes(wasmRaw)}</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">WebAssembly module, raw</p>
+        <p class="mt-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{fmtMiB(wasmGzip)} gzip</p>
+      </div>
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-mono)] text-2xl font-semibold text-[var(--lm-text-1)]">{fmtBytes(glueRaw)}</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">JS glue (wasm-bindgen)</p>
+        <p class="mt-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">the only other script</p>
+      </div>
+      <div class="lm-card p-5">
+        <p class="font-[var(--lm-mono)] text-2xl font-semibold text-[var(--lm-text-1)]">{fmtBytes(fixtureBytes)}</p>
+        <p class="mt-1 text-sm text-[var(--lm-text-2)]">Both images, manifest + slabs</p>
+        <p class="mt-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{fmtBytes(sizeOf('fixture/manifest-a.bin'))} manifest A · {fmtBytes(sizeOf('fixture/slabs-a.bin'))} slabs A</p>
+      </div>
+    </div>
+    <p class="mt-6 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Built with <code>wasm-pack --release --target web</code> from the
+      <code>limnifs-wasm</code> crate at LimniFS 0.4.0 — the same crate the
+      <code>@limnifs/limni-wasm</code> package is published from. The module is
+      pure Rust with no C dependencies, no threads and no filesystem calls; it
+      only ever sees the bytes this page hands it. After these files load, the
+      page makes no further requests.
+    </p>
+  </section>
+
+  <!-- CTA -->
+  <section class="mx-auto max-w-5xl px-6 pb-24">
+    <div class="lm-card p-8 sm:p-10">
+      <p class="lm-eyebrow mb-3">.next</p>
+      <h2 class="mb-4">Take it further.</h2>
+      <div class="flex flex-wrap gap-3">
+        <a href="/adapters/" class="lm-btn lm-btn-primary">WASM as an adapter path</a>
+        <a href="/demo/" class="lm-btn lm-btn-ghost">DropViz: chunking in the browser</a>
+        <a
+          href="https://github.com/limnifs/limnifs/tree/main/limnifs-wasm"
+          class="lm-btn lm-btn-ghost"
+        >
+          limnifs-wasm source
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .op-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+    background: var(--lm-text-3);
+    transition: background 0.2s var(--ease-out-quint);
+  }
+  .op-dot[data-state='loading'] {
+    background: var(--color-gold);
+    animation: op-pulse 1s ease-in-out infinite;
+  }
+  .op-dot[data-state='ready'] {
+    background: var(--color-reed);
+  }
+  .op-dot[data-state='error'] {
+    background: var(--color-vermillion-deep);
+  }
+  @keyframes op-pulse {
+    50% { opacity: 0.35; }
+  }
+
+  .op-btn,
+  .op-select {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--lm-divider-strong);
+    background: var(--lm-bg-elv);
+    color: var(--lm-text-1);
+    transition: border-color 0.15s var(--ease-out-quint), color 0.15s var(--ease-out-quint);
+  }
+  .op-btn {
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+  }
+  .op-btn:hover:not(:disabled),
+  .op-btn[aria-pressed='true'] {
+    border-color: var(--lm-accent);
+    color: var(--lm-accent);
+  }
+  .op-btn[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--lm-accent) 10%, var(--lm-bg-elv));
+  }
+  .op-btn:disabled,
+  .op-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .op-select {
+    padding: 0.4rem 0.6rem;
+    max-width: 14rem;
+    color: var(--lm-text-2);
+  }
+  .op-btn:focus-visible,
+  .op-select:focus-visible,
+  #op-reset:focus-visible {
+    outline: 2px solid var(--lm-accent);
+    outline-offset: 2px;
+  }
+
+  .op-output {
+    margin-top: 1rem;
+    max-height: 28rem;
+    overflow: auto;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    background: var(--lm-bg-soft);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
+
+<script>
+  // Loads the wasm module and the two fixture images, then wires the op
+  // buttons. Everything runs client-side: no request after the initial
+  // static fetches, nothing is uploaded.
+  const base = '/wasm-ops/'
+  const wasmUrl = `${base}limnifs_wasm.js`
+  const fixture = {
+    a: { manifest: `${base}fixture/manifest-a.bin`, slabs: `${base}fixture/slabs-a.bin` },
+    b: { manifest: `${base}fixture/manifest-b.bin`, slabs: `${base}fixture/slabs-b.bin` },
+  }
+
+  const statusEl = document.getElementById('op-status')
+  const dotEl = document.getElementById('op-status-dot')
+  const metaEl = document.getElementById('op-meta')
+  const outputEl = document.getElementById('op-output')
+  const resetEl = document.getElementById('op-reset') as HTMLButtonElement | null
+  const selectEl = document.getElementById('op-cat-path') as HTMLSelectElement | null
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-op]'))
+
+  type Bytes = Uint8Array
+  type Image = { manifest: Bytes; slabs: Bytes }
+  type Ops = {
+    list: (manifest: Bytes, slabs: Bytes) => string
+    cat: (manifest: Bytes, slabs: Bytes, path: string) => Bytes
+    verify: (manifest: Bytes, slabs: Bytes) => string
+    stats: (manifest: Bytes, slabs: Bytes) => string
+    diff: (manifestA: Bytes, slabsA: Bytes, manifestB: Bytes, slabsB: Bytes) => string
+  }
+
+  let ops: Ops | null = null
+  let imageA: Image | null = null
+  let imageB: Image | null = null
+
+  const setState = (state: 'loading' | 'ready' | 'error', message: string) => {
+    if (dotEl) dotEl.dataset.state = state
+    if (statusEl) statusEl.textContent = message
+    const enabled = state === 'ready'
+    for (const button of buttons) button.disabled = !enabled
+    if (selectEl) selectEl.disabled = !enabled
+    if (resetEl) resetEl.disabled = !enabled
+  }
+
+  const fetchBytes = async (url: string): Promise<Bytes> => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
+    return new Uint8Array(await response.arrayBuffer())
+  }
+
+  const pretty = (json: string) => JSON.stringify(JSON.parse(json), null, 2)
+
+  const hexDump = (bytes: Bytes, limit = 96) => {
+    const lines: string[] = []
+    const end = Math.min(bytes.length, limit)
+    for (let offset = 0; offset < end; offset += 16) {
+      const row = bytes.subarray(offset, Math.min(offset + 16, end))
+      const hex = Array.from(row, (byte) => byte.toString(16).padStart(2, '0')).join(' ')
+      lines.push(`${offset.toString(16).padStart(8, '0')}  ${hex}`)
+    }
+    return lines.join('\n')
+  }
+
+  const decodeText = (bytes: Bytes): string | null => {
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      for (const ch of text) {
+        const code = ch.codePointAt(0) ?? 0
+        if (code < 32 && code !== 9 && code !== 10 && code !== 13) return null
+      }
+      return text
+    } catch {
+      return null
+    }
+  }
+
+  const formatCat = (path: string, bytes: Bytes) => {
+    const text = decodeText(bytes)
+    const header = `${path} — ${bytes.length} bytes`
+    if (text === null) {
+      return `${header}, binary. First ${Math.min(bytes.length, 96)} bytes:\n\n${hexDump(bytes)}`
+    }
+    return `${header}, UTF-8 text:\n\n${text}`
+  }
+
+  const show = (call: string, text: string, ms: number) => {
+    if (metaEl) metaEl.textContent = `${call}  ·  ${ms.toFixed(2)} ms`
+    if (outputEl) {
+      outputEl.textContent = text
+      outputEl.scrollTop = 0
+    }
+  }
+
+  const run = (name: string) => {
+    if (!ops || !imageA || !imageB) return
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.op === name))
+
+    const started = performance.now()
+    try {
+      if (name === 'cat') {
+        const path = selectEl?.value ?? 'hello.txt'
+        show(`cat(manifestA, slabsA, '${path}')`, formatCat(path, ops.cat(imageA.manifest, imageA.slabs, path)), performance.now() - started)
+        return
+      }
+      const calls: Record<string, [string, string]> = {
+        list: ['list(manifestA, slabsA)', pretty(ops.list(imageA.manifest, imageA.slabs))],
+        verify: ['verify(manifestA, slabsA)', pretty(ops.verify(imageA.manifest, imageA.slabs))],
+        stats: ['stats(manifestA, slabsA)', pretty(ops.stats(imageA.manifest, imageA.slabs))],
+        diff: [
+          'diff(manifestA, slabsA, manifestB, slabsB)',
+          pretty(ops.diff(imageA.manifest, imageA.slabs, imageB.manifest, imageB.slabs)),
+        ],
+      }
+      const entry = calls[name]
+      if (!entry) return
+      show(entry[0], entry[1], performance.now() - started)
+    } catch (error) {
+      // The ops throw plain strings from Rust; surface them verbatim.
+      const message = error instanceof Error ? error.message : String(error)
+      show(`${name}(…) threw`, message, performance.now() - started)
+    }
+  }
+
+  const populateCatPaths = () => {
+    if (!ops || !imageA || !selectEl) return
+    const entries = JSON.parse(ops.list(imageA.manifest, imageA.slabs)) as { path: string; kind: string }[]
+    const files = entries.filter((entry) => entry.kind === 'file')
+    selectEl.replaceChildren(
+      ...files.map((entry) => {
+        const option = document.createElement('option')
+        option.value = entry.path
+        option.textContent = entry.path
+        return option
+      }),
+    )
+    if (files.some((entry) => entry.path === 'hello.txt')) selectEl.value = 'hello.txt'
+  }
+
+  const init = async () => {
+    setState('loading', 'Loading limnifs-wasm and the fixture images…')
+    try {
+      const module = (await import(/* @vite-ignore */ wasmUrl)) as Ops & { default: () => Promise<void> }
+      await module.default()
+
+      const [manifestA, slabsA, manifestB, slabsB] = await Promise.all([
+        fetchBytes(fixture.a.manifest),
+        fetchBytes(fixture.a.slabs),
+        fetchBytes(fixture.b.manifest),
+        fetchBytes(fixture.b.slabs),
+      ])
+      ops = module
+      imageA = { manifest: manifestA, slabs: slabsA }
+      imageB = { manifest: manifestB, slabs: slabsB }
+      populateCatPaths()
+
+      setState(
+        'ready',
+        `limnifs-wasm ready · image A ${manifestA.length + slabsA.length} B · image B ${manifestB.length + slabsB.length} B`,
+      )
+      if (metaEl) metaEl.textContent = 'Pick an op. list / cat / verify / stats run on image A; diff compares A → B.'
+      run('list')
+    } catch (error) {
+      setState('error', `Could not load the wasm module: ${error instanceof Error ? error.message : String(error)}`)
+      if (outputEl) {
+        outputEl.textContent =
+          'The demo needs the static files under /wasm-ops/. If you are running a local build, ' +
+          'make sure public/wasm-ops/ is present and the page is served over http (not file://).'
+      }
+    }
+  }
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      const name = button.dataset.op
+      if (name) run(name)
+    })
+  }
+  resetEl?.addEventListener('click', () => {
+    for (const button of buttons) button.setAttribute('aria-pressed', 'false')
+    if (outputEl) outputEl.textContent = '—'
+    if (metaEl) metaEl.textContent = 'Output cleared. Pick an op to run it again.'
+  })
+
+  init()
+</script>

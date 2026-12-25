@@ -31,6 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Scenarios', href: '/scenarios/' },
   { label: 'Adapters', href: '/adapters/' },
   { label: 'Demo', href: '/demo/' },
+  { label: 'WASM ops', href: '/wasm-demo/' },
   { label: 'Blog', href: '/blog/' },
   { label: 'About', href: '/about/' },
 ]
@@ -43,6 +44,7 @@ export const FOOTER_LINKS = {
     { label: 'Documentation', href: '/docs/' },
     { label: 'Adapters', href: '/adapters/' },
     { label: 'Demo', href: '/demo/' },
+    { label: 'WASM ops', href: '/wasm-demo/' },
     { label: 'About', href: '/about/' },
   ],
   Repositories: [

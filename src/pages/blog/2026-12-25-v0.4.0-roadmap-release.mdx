@@ -1,0 +1,76 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "LimniFS 0.4.0 — the 2027 roadmap release"
+description: "LimniFS 0.4.0: the 2027 roadmap in one minor release. Network-first images over https (rustls, opt-in), web/archive/embedded profiles, a frozen wire format with a pin test and semver-checks in CI, 230 conformance vectors, Silesia parity with tar+xz-6, and the verifiable-storage primitives — self-healing verify, ML-DSA signed manifests, timestamp anchoring, proof-of-replication, selective disclosure, cryptographic erasure, and WASM ops in the browser."
+pubDate: "2026-12-25"
+author: "LimniFS Team"
+tags: ["release", "roadmap", "security", "format"]
+---
+
+LimniFS 0.4.0 is the 2027-roadmap release: every engineering item from the
+roadmap issue ([#499](https://github.com/limnifs/limnifs/issues/499)) ships
+in this minor version, with no breaking change to the 0.3 series
+(`cargo semver-checks` is clean against 0.3.93; the default writer output is
+pinned by test).
+
+## Network-first images — now with TLS
+
+An image can be a manifest plus remote slabs. `ImageReader::open_manifest_only`
+resolves slabs through `http://` and, with the opt-in `http-tls` feature,
+`https://` (rustls + webpki-roots): paged range reads feed the unchanged
+drop/frame decode path, so reading one file from a remote vault fetches only
+the covering pages. A `RemoteFetchBudget` (64 MiB per request, 1 GiB per
+reader) fails closed before any network I/O, so an untrusted manifest cannot
+ask for unbounded ranges. Local sidecars win when present, so a partially
+synced vault just works. `limni verify` runs on the manifest alone.
+
+`http-tls` is opt-in: default builds stay pure Rust with no C dependencies
+(rustls' `ring` provider is the accepted trade-off for TLS only).
+
+## Profiles for every tier
+
+`--profile web` (served trees: 32 KiB chunks, 64 KiB frames), `--profile archive`
+(the framed archive tier — `max-ratio` with 4 MiB seekable solid groups:
+21.36% on the python tree with 0.14 s random 8 KiB reads instead of 0.79 s),
+`--profile embedded` (16 KiB chunks, 1 MiB drop cap, low codec tiers), next to
+`max-speed`, `balanced`, `max-ratio-fast`, `max-ratio`, `max-ratio-seekable`.
+
+## The 1.0 groundwork, done early
+
+- **Frozen wire format**: `docs/format-stability.md` declares the 1.x promise;
+  a pin test fails the build if the default writer's bytes change.
+- **API stability**: `docs/api-stability.md` + a `Semver checks` CI job
+  (`cargo semver-checks` against the latest crates.io release). It caught two
+  real API breaks during this release cycle before they merged.
+- **230 conformance vectors** (from 6): every section, every feature flag,
+  every history op, all 42 codec ids, with fail-closed negatives.
+- **Silesia**: `max-ratio` reaches **23.3570%** on the Silesia corpus
+  (211,938,580 B) against tar+xz-6 at 23.3550% — 4,119 bytes apart — while
+  remaining random-access, deduplicating and Merkle-verified. dwarfs -l6
+  25.10%, squashfs-zstd15 29.74%, erofs 42.53%.
+- **enwik9**: `max-ratio` reaches **22.6899%** on the 1,000,000,000 B XML —
+  smaller than tar+xz-6 (23.3402%, −0.65 pp) and tar+zstd-19 (23.5333%,
+  −0.84 pp) — with create CPU 763 s vs xz-6's 684 s and zstd-19's 834 s.
+  `max-ratio-seekable` 24.66%, `balanced` 38.05%.
+
+## Verifiable storage primitives
+
+| feature | command | what it gives you |
+|---|---|---|
+| self-healing | `limni verify --deep --repair` | failing slabs rebuilt from `.ec` parity, re-hashed, reported |
+| post-quantum signatures | `limni sign-keygen --scheme mldsa` | ML-DSA-65/87 signed manifests alongside Ed25519 (`signing-mldsa`, pure Rust, MSRV 1.85) |
+| timestamp anchoring | `limni anchor` / `anchor-verify` | manifest root committed to an OpenTimestamps-compatible proof, verified offline against a Bitcoin header |
+| proof-of-replication | `limni por challenge` / `respond` / `verify` | a holder proves it stores specific frames (LMSK v2 per-frame BLAKE3) without sending the drop |
+| selective disclosure | `limni prove` / `prove-verify` | prove a file exists (or its size / hash prefix) from the manifest root without revealing the tree |
+| cryptographic erasure | `limni erase` / `verify-erasure` | per-drop key envelopes: destroy one key, that content is unrecoverable, the rest of the vault still opens |
+| WASM ops | `limnifs-wasm` `list` / `cat` / `verify` / `stats` / `diff` | operate on images in the browser (3.5 MB raw / 1.2 MB gzip) |
+
+## Upgrading
+
+`Cargo.toml`: `limnifs-core = "0.4"`, `limnifs-write = "0.4"`, `limni` 0.4.0
+binaries from the release. Default output is byte-identical to 0.3.x; enable
+`http-tls` for https reads, `signing-mldsa` for post-quantum signatures.
+
+Full detail: [CHANGELOG](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+· roadmap [#499](https://github.com/limnifs/limnifs/issues/499)
+· live numbers: [/performance](/performance/).

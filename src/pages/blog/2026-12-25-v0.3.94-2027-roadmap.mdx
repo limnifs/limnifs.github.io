@@ -1,0 +1,71 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.3.94 — the 2027 roadmap, landed"
+description: "v0.3.94 ships the whole 2027 roadmap in one release: web/archive/embedded profiles and a network-first manifest-only reader; a frozen wire format with a pin test, an API-stability contract with semver-checks in CI, 230 conformance vectors and the Silesia corpus in the scorecard; and the primitives — self-healing verify, ML-DSA signatures, WASM ops, timestamp anchoring, proof-of-replication, selective disclosure and cryptographic erasure."
+pubDate: "2026-12-25"
+author: "LimniFS Team"
+tags: ["release", "roadmap", "format", "security"]
+---
+
+The roadmap issue (#499) lists what the 1.x series needs. v0.3.94 lands every
+engineering item on it in one release — thirteen PRs, each closing its issue,
+with the stability gates green throughout.
+
+## v0.4 — container and distribution
+
+- **`web`, `archive`, `embedded` profiles** (#485). `web` is balanced with a
+  smaller decode unit (32 KiB average chunks, 64 KiB frames) for served trees;
+  `archive` is the framed archive tier (`max-ratio-seekable`); `embedded`
+  is balanced's codec policy at the low tiers with 16 KiB chunks, a 1 MiB drop
+  cap and 64 KiB frames — bounded memory for constrained readers.
+- **Network-first mode** (#486, first slice). `ImageReader::open_manifest_only`
+  resolves slabs through `http://` locators with paged range reads
+  (`HttpLocator` → `PagedSlabSet` → the unchanged drop/frame decode path);
+  local sidecars win when present. A `RemoteFetchBudget` (64 MiB per request,
+  1 GiB lifetime) is enforced before any network I/O, so an untrusted manifest
+  cannot ask for unbounded ranges. `limni verify` works on the manifest alone.
+  `ReadConfig` is unchanged from 0.3.93.
+
+## v1.0 — stability and trust
+
+- **Wire-format freeze** (#487). `docs/format-stability.md` now states the
+  1.x promise — header versions (1, 1, 1) and the section layouts are closed;
+  new behaviour is opt-in behind a registered feature flag or waits for a major
+  bump. `limnifs-write/tests/v1_freeze_pin.rs` pins the BLAKE3 digests of a
+  canonical fixture image and fails if default writer output changes.
+- **API stability** (#488). `docs/api-stability.md` defines the public API of
+  the published crates and the semver rules; a new `Semver checks` CI job runs
+  `cargo semver-checks` against the latest crates.io release. It caught two
+  real breaks in this very wave (a `ReadConfig` field addition and a lost
+  `UnwindSafe` impl) before they merged.
+- **230 conformance vectors** (#489), up from 6: every header version, every
+  feature-flag id, every `HistoryOp`, metadata/slab-index/locator variants,
+  EC/DMS sections, trailer sections, and slab-record coverage for all 42 codec
+  ids — round-tripped by the harness, with negative fail-closed cases.
+- **Silesia in the scorecard** (#490). `max-ratio` on the Silesia corpus
+  (211,938,580 B): 49,502,383 B = **23.3570%**, against tar+xz-6 at
+  49,498,264 B = 23.3550% — 4,119 bytes apart. dwarfs -l6 25.10%,
+  squashfs-zstd15 29.74%, erofs 42.53%. `enwik9` is in the registry with a
+  pinned hash; its full run is pending.
+
+## v2.0 — the primitives, early
+
+| feature | command | what it does |
+|---|---|---|
+| self-healing (#492) | `limni verify --deep --repair` | rebuilds failing slabs from `.ec` parity with the existing Reed-Solomon path, re-hashes, reports `repaired: N slab(s)`; default verify stays read-only |
+| post-quantum signatures (#493) | `limni sign-keygen --scheme mldsa` | ML-DSA-65/87 (`fips204`, pure Rust, MSRV 1.85) alongside Ed25519, behind the opt-in `signing-mldsa` feature; `.limsig` carries the scheme |
+| WASM ops (#494) | `limnifs-wasm` `list` / `cat` / `verify` / `stats` / `diff` | deterministic operations over an image in the browser; wasm32 metadata now decodes through `brotli-decompressor` (omnizip-brotli calls `Instant::now()`, which panics on wasm32) |
+| timestamp anchoring (#495) | `limni anchor` / `anchor-verify` | commits the manifest root to an OpenTimestamps-compatible proof or a `limnifs-anchor-v1` JSON proof, verified offline against a Bitcoin header |
+| proof-of-replication (#496) | `limni por challenge` / `respond` / `verify` | spot-checks over LMSK v2 per-frame BLAKE3 commitments: the holder decodes only the challenged frames |
+| selective disclosure (#497) | `limni prove` / `prove-verify` | Merkle membership and size / hash-prefix predicates from the manifest root, without shipping the rest of the tree |
+| cryptographic erasure (#498) | `limni erase` / `verify-erasure` | per-drop key envelopes; destroying one key makes that content unrecoverable while the rest of the vault opens; hash-chained `erasure.log` |
+
+Also in this release: `limni` runs on an explicit 16 MiB stack thread — the
+anchor path overflowed the 1 MiB Windows main-thread default, reproduced
+locally under `ulimit -s 1024` and pinned by the CLI tests.
+
+Full detail: [CHANGELOG](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+· roadmap: [#499](https://github.com/limnifs/limnifs/issues/499)
+· [format stability](https://github.com/limnifs/limnifs/blob/main/docs/format-stability.md)
+· [API stability](https://github.com/limnifs/limnifs/blob/main/docs/api-stability.md)
+· live numbers: [/performance](/performance/).

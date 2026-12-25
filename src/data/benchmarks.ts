@@ -17,7 +17,7 @@ export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 
 /** Date of the numbers shown on this page (latest re-measurements). */
-export const MEASURED_AT = '2026-12-22'
+export const MEASURED_AT = '2026-12-24'
 
 export type Verdict = 'win' | 'parity' | 'gap' | 'tie'
 
@@ -46,6 +46,15 @@ export const RATIO_ROWS: RatioRow[] = [
   { dataset: 'CSV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '2.43%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'WAV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '0.03%', tool: 'tar+zstd-1', verdict: 'win' },
   { dataset: 'taxi CSV', profile: 'max-ratio', limnifs: '11.72%', competitor: '11.98%', tool: 'tar+xz-6', verdict: 'win' },
+  {
+    dataset: 'Silesia corpus',
+    profile: 'max-ratio',
+    limnifs: '23.36%',
+    competitor: '23.36%',
+    tool: 'tar+xz-6',
+    verdict: 'tie',
+    note: '23.3570% vs tar+xz-6 23.3550% — 4,119 B apart on 211,938,580 B (12 files). dwarfs -l6 25.10%, squashfs-zstd15 29.74%, erofs 42.53%; max-ratio-seekable 24.18%, balanced 43.96%.',
+  },
   {
     dataset: 'tiny-files (50k files)',
     profile: 'max-ratio',

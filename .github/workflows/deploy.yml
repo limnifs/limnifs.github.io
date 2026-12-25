@@ -28,6 +28,16 @@ jobs:
       - name: Install deps
         run: npm ci
 
+      # DropViz demo: the wasm artifacts under public/wasm are gitignored
+      # (public/wasm/.gitignore); build them from the in-repo crate.
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+      - name: Build DropViz wasm
+        run: wasm-pack build --release --target web --out-dir ../../public/wasm wasm/dropviz
+      - name: Verify DropViz artifacts
+        run: test -s public/wasm/dropviz.js && test -s public/wasm/dropviz_bg.wasm
+
       - name: Build
         run: npm run build
         env:

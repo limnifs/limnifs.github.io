@@ -1,0 +1,76 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.4.2 — dictionaries become content-addressed drops"
+description: "v0.4.2 turns trained compression dictionaries into ordinary content-addressed drops: the dictionary section (v2) indexes DropId-committed dictionary bytes through the slab index instead of inlining them, vault reads and compaction stay dictionary-aware, and write profiles record their name in the image's profile descriptor."
+pubDate: "2026-12-26"
+author: "LimniFS Team"
+tags: ["release", "format", "compression"]
+---
+
+Trained ZSTD dictionaries were the last piece of metadata embedded
+verbatim in the manifest: a dictionary section (version 1) carried the
+dictionary bytes inline, up to a megabyte. That left the section with
+a commitment problem — the manifest Merkle root has ten fixed slots and
+the dictionary section is not one of them — and it kept bytes out of
+the dedup and slab machinery everything else goes through.
+
+v0.4.2 turns dictionaries into ordinary drops.
+
+## Dictionary section v2
+
+- Each trained dictionary is written as a normal STORE drop:
+  plaintext = the dictionary bytes, `DropId = BLAKE3(bytes)`,
+  `dict_id = 0xFF` (no dictionary), deduplicated and ordered like any
+  other drop.
+- The section is now an index: `version = 2 | dict_count`, then per
+  dictionary `codec_id (1) | class_id (1) | drop_id (32)` — 34 bytes an
+  entry, no inline bytes (spec §5.13, `bit-level/55`).
+- Commitment is transitive: `ManifestRoot → slab_index → SlabId → slab
+  bytes → dictionary drop → DropId → BLAKE3(dictionary bytes)`. No
+  eleventh Merkle slot; a reader resolving an entry verifies
+  `BLAKE3(plaintext) == drop_id` and fails closed on a missing drop, a
+  decode failure, or a mismatch.
+- Version 1 (inline) sections stay readable; unknown versions fail
+  closed.
+
+## What follows the bytes
+
+- `ImageReader` (all constructors) and `limni mount` now install the
+  dictionary section — previously only the CLI's own loaders did, so
+  dict-aided drops failed to decode through the library reader.
+- Vault reads resolve a snapshot's dictionary section out of the
+  vault's own slabs (per snapshot; the `DropId` is verified before
+  install), and a vault prune counts a kept snapshot's dictionary
+  drops as live.
+- Compaction / turnover keep each record's `dict_id`, the dictionary
+  drops, and the section, so a compacted dictionary image still
+  decodes and is idempotent.
+- `limni gc` counts dictionary drops as referenced.
+
+## Write profiles record their name
+
+The optional profile-descriptor trailer section (`bit-level/56`) is now
+emitted when a write came from a named profile: `limni limn --profile
+web` records the name and the overhead layers active at write time,
+and `limni inspect` reports it (`profile: web (blake3, dedup, classify,
+verify)`; a `profile` object in `--json`). The section has no Merkle
+slot. The Rust and Python parsers fail closed on `name_len > 64`
+instead of silently reading the flags from the name's first byte.
+
+## Compatibility
+
+Dictionary-free images are byte-identical to 0.4.1. Dictionary-bearing
+images written by 0.4.2 carry the v2 section and its drop: readers
+≤ 0.4.1 reject the v2 section (`UnsupportedFeature`) and cannot decode
+dict-aided drops — re-pack with 0.4.2+ or use a v2-aware reader. The
+Python reference reader (limnifs-py) gained dictionary and profile
+descriptor support in this cycle, and the spec gained the missing
+bit-level definitions the oracle had to reconstruct: `metadata_reference`
+version 2 (`bit-level/38`) and the profile descriptor (`bit-level/56`).
+
+PRs: [limnifs/limnifs#535](https://github.com/limnifs/limnifs/pull/535) ·
+[#537](https://github.com/limnifs/limnifs/pull/537) ·
+[#539](https://github.com/limnifs/limnifs/pull/539) ·
+spec [#47](https://github.com/limnifs/spec/pull/47) ·
+limnifs-py [#12](https://github.com/limnifs/limnifs-py/pull/12) ·
+release [v0.4.2](https://github.com/limnifs/limnifs/releases/tag/limni-v0.4.2).

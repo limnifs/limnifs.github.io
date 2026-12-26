@@ -1,0 +1,77 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "v0.4.3 — 64 MiB solid groups: every classic corpus beats tar+xz-6"
+description: "v0.4.3 doubles max-ratio's solid groups to 64 MiB and the text-class xz dictionary follows: silesia 23.2517% vs tar+xz-6 23.3550% (was a tie), enwik9 22.0971%, python 20.3317%, linux 9.8136%, php 8.4791% — plus a never-exceed group rule, a drop-ceiling config check, and dependency floors at the current omnizip modules."
+pubDate: "2026-12-26"
+author: "LimniFS Team"
+tags: ["release", "compression", "ratio"]
+---
+
+v0.4.2 left one classic-corpus tie standing: Silesia at 23.3570% against
+tar+xz-6's 23.3550% — 4,119 bytes apart on 211,938,580 bytes. v0.4.3
+closes it. `max-ratio`'s solid groups double from 32 to 64 MiB, the
+text-class xz dictionary follows the group window (32 → 64 MiB), and
+every measured classic corpus now beats its best competitor. Weight-class
+groups keep the 16 MiB LZMA dictionary default and `pb 2`.
+
+## Ratio
+
+Manifest + slabs + metadata sidecar, `limnifs-bench framewrite
+--profile max-ratio`; the 32 MiB column is the same binary with
+`--solid-group-bytes 33554432 --xz-dict-mb 32`.
+
+| corpus | max-ratio 32 MiB | max-ratio 64 MiB | ratio 32 → 64 MiB | best competitor |
+|---|---:|---:|---|---|
+| php | 12,536,279 | **12,451,271** | 8.5370 → **8.4791%** | tar+xz-6 8.80% |
+| python | 20,558,005 | **20,296,959** | 20.5932 → **20.3317%** | tar+xz-6 20.67% |
+| linux | 138,903,111 | **136,720,881** | 9.9702 → **9.8136%** | tar+xz-6 10.35% |
+| silesia | 49,502,383 | **49,279,409** | 23.3569 → **23.2517%** | tar+xz-6 23.3550% (was a tie) |
+| enwik9 | 226,898,987 | **220,971,265** | 22.6899 → **22.0971%** | tar+xz-6 23.3402% |
+| gpt2 | 456,858,457 | **456,812,225** | 83.3523 → **83.3439%** | tar+xz-6 83.69% |
+| whisper-tiny | 68,223,605 | **68,214,361** | 45.1627 → **45.1566%** | tar+xz-6 45.27% |
+| resnet50 | 94,298,035 | 94,306,395 | 92.3061 → 92.3143% | tar+xz-6 92.51% |
+| taxi-csv | 44,169,714 | 44,169,714 | 11.7230% | tar+xz-6 11.98% |
+
+## Two writer rules ship with it
+
+- **A solid group never exceeds `solid_group_bytes`.** A member that
+  would overflow the group opens the next one. The old writer overshot
+  by up to one member; at 64 MiB that produced a group over the reader's
+  default drop ceiling (`DEFAULT_DROP_MAX_PLAINTEXT_BYTES` = 64 MiB,
+  spec `bit-level/31` rule 2) and the stock reader refused the image
+  (`drop plaintext_len … exceeds ceiling 67108864`). The rule also closes
+  the same latent case at the old size.
+- **`solid_group_bytes` above the ceiling is a config error** instead of
+  an image a stock reader cannot open.
+
+## Cost
+
+- Decode unit 64 MiB: cold random 8 KiB read 0.63 → 1.14 s CPU (python),
+  3.3 s CPU on gpt2 weights; sequential read of the 4.3 MB python file
+  0.61 → 1.06 s CPU.
+- Peak RSS grows with the dictionary: python 1.7 → 2.1 GB, linux 6.7 →
+  9.8 GB, enwik9 5.8 → 9.0 GB at 10 cores (`RAYON_NUM_THREADS` bounds it).
+- Create CPU is flat within the host's ±8% spread except enwik9 +16%
+  (one 64 MiB-dictionary optimal parse per 64 MiB group).
+- `max-ratio-seekable` / `archive` keep 4 MiB frames for bounded reads
+  (python 21.35%).
+
+## Dependencies
+
+The dependency floors move to current: the merged `omnizip` crate's
+`lzma` module (0.21.144) replaces `omnizip-lzma` (#525), so the xz block
+header declares its real dictionary property; every per-module
+`omnizip-*` crate pins 0.21.136, except `omnizip-brotli` held at
+0.21.117 (0.21.136 changes the encoder output and slows q5 10–30×;
+omnizip-rs#919).
+
+## Compatibility
+
+The default profile is unchanged (`v1_freeze_pin` untouched); `max-ratio`
+images change size and bytes. No reader change: a 64 MiB group sits
+exactly at the default drop ceiling.
+
+PRs: [limnifs/limnifs#541](https://github.com/limnifs/limnifs/pull/541) ·
+[#543](https://github.com/limnifs/limnifs/pull/543) ·
+issue [#525](https://github.com/limnifs/limnifs/issues/525) ·
+release [v0.4.3](https://github.com/limnifs/limnifs/releases/tag/limni-v0.4.3).

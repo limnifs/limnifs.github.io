@@ -62,7 +62,7 @@ const architecture = [
   },
   {
     title: 'Solid windows — ratio without losing locality',
-    body: 'Consecutive drops compress together in 16–32 MiB solid groups (one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0, greedy_match_len 64 + stride 2 — a 32 MiB dictionary for text-class groups, pb 2 for weight-class groups, and incompressible runs coalesced into ~4 MiB STORE drops.',
+    body: 'Consecutive drops compress together in up to 64 MiB solid groups (8 MiB in max-ratio-fast, 64 MiB in max-ratio; one work-stealing parallel group pass); max-ratio adds xz preset 5 with nice_match 64, lc 4, pb 0, greedy_match_len 64 + stride 2 — a 64 MiB dictionary for text-class groups, pb 2 for weight-class groups, and incompressible runs coalesced into ~4 MiB STORE drops.',
   },
   {
     title: 'Content-addressed identity — dedup by construction',
@@ -328,7 +328,7 @@ const architecture = [
       The four dimensions a format is chosen on, on one file — gpt2 weights (548 MB) at four profiles
       (<code class="font-[var(--lm-mono)]">limnifs-bench readbench</code>; CPU time on a shared host,
       load ~80–100, median of 3 runs; disk bytes exact). A random read decodes one decode unit:
-      4–64 KiB chunks in the speed tiers, an 8 MiB zstd-19 solid group in max-ratio-fast, a 32 MiB
+      4–64 KiB chunks in the speed tiers, an 8 MiB zstd-19 solid group in max-ratio-fast, a 64 MiB
       xz solid group in max-ratio.
     </p>
     <div class="mt-6 overflow-x-auto">
@@ -365,7 +365,7 @@ const architecture = [
       Sequential read = <code>read_to_end</code> of the file through <code>ImageReader</code> (single thread);
       random 8 KiB = cache-bypassed <code>read_at</code> at random offsets. <code>balanced</code> is the
       interactive profile (30 µs random read); <code>max-ratio</code> is the archive tier (a random read
-      decodes a 32 MiB solid group: ~0.64 s CPU) — write fast, <code>limni deepen</code> later.
+      decodes a 64 MiB solid group: 1.14 s CPU on the python sample) — write fast, <code>limni deepen</code> later.
       Method, source-tree sample and profile guide: <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
     </p>
 
@@ -406,7 +406,7 @@ const architecture = [
 
     <h3 class="mt-14">Archive-tier frame size — the <code>max-ratio-seekable</code> profile.</h3>
     <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
-      <code>max-ratio</code> packs text into 32 MiB xz solid groups with no seekable container, so a
+      <code>max-ratio</code> packs text into 64 MiB xz solid groups with no seekable container, so a
       random read decodes the whole group. <code>max-ratio-seekable</code> emits each group as an
       LMSK container of 4 MiB frames — the footer already records every frame's length, so any
       frame size is readable by every released reader, and the other profiles keep the default
@@ -445,7 +445,8 @@ const architecture = [
     <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
       Per-frame independence costs +0.5 to +1.2 pp of ratio for 4–11× cheaper random reads and
       sub-file reads that decode only their covering frames; at 2–4 MiB frames create is no
-      penalty. Measure with <code>limnifs-bench framewrite</code> + <code>readbench</code>; method
+      penalty. The 64 MiB solid row is the v0.4.3 re-measurement; frame rows were measured at
+      the 32 MiB baseline (#477). Measure with <code>limnifs-bench framewrite</code> + <code>readbench</code>; method
       and numbers in <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
     </p>
   </section>

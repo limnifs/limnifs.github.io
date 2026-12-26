@@ -17,7 +17,7 @@ export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 
 /** Date of the numbers shown on this page (latest re-measurements). */
-export const MEASURED_AT = '2026-12-24'
+export const MEASURED_AT = '2026-12-26'
 
 export type Verdict = 'win' | 'parity' | 'gap' | 'tie'
 
@@ -36,10 +36,10 @@ export interface RatioRow {
 
 /** Compression ratio — best LimniFS profile vs the best competitor per dataset. */
 export const RATIO_ROWS: RatioRow[] = [
-  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.54%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '9.97%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.59%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.35%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.48%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '9.81%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.33%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
+  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.34%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'resnet50 weights', profile: 'max-ratio', limnifs: '92.31%', competitor: '92.51%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.16%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'FITS synthetic', profile: 'max-ratio', limnifs: '25.34%', competitor: '29.47%', tool: 'tar+xz-6', verdict: 'win' },
@@ -49,11 +49,11 @@ export const RATIO_ROWS: RatioRow[] = [
   {
     dataset: 'Silesia corpus',
     profile: 'max-ratio',
-    limnifs: '23.36%',
+    limnifs: '23.25%',
     competitor: '23.36%',
     tool: 'tar+xz-6',
-    verdict: 'tie',
-    note: '23.3570% vs tar+xz-6 23.3550% — 4,119 B apart on 211,938,580 B (12 files). dwarfs -l6 25.10%, squashfs-zstd15 29.74%, erofs 42.53%; max-ratio-seekable 24.18%, balanced 43.96%.',
+    verdict: 'win',
+    note: '23.2517% vs tar+xz-6 23.3550% — 218,855 B ahead on 211,938,580 B (12 files). 64 MiB solid groups (v0.4.3); was a tie at 32 MiB. dwarfs -l6 25.10%, squashfs-zstd15 29.74%, erofs 42.53%.',
   },
   {
     dataset: 'tiny-files (50k files)',
@@ -78,11 +78,11 @@ export const RATIO_ROWS: RatioRow[] = [
   {
     dataset: 'enwik9',
     profile: 'max-ratio',
-    limnifs: '22.69%',
+    limnifs: '22.10%',
     competitor: '23.34%',
     tool: 'tar+xz-6',
     verdict: 'win',
-    note: '22.6899% vs tar+xz-6 23.3402% (−0.65 pp) and tar+zstd-19 23.5333% (−0.84 pp) on the 1,000,000,000 B XML; create CPU 763 s vs 684 s (xz-6) / 834 s (zstd-19). max-ratio-seekable 24.66%, balanced 38.05%.',
+    note: '22.0971% vs tar+xz-6 23.3402% (−1.24 pp) and tar+zstd-19 23.5333% (−1.43 pp) on the 1,000,000,000 B XML; 64 MiB solid groups (v0.4.3); create CPU 818 s (was 707 s at 32 MiB).',
   },
 ]
 
@@ -160,7 +160,7 @@ export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
   },
   {
     value: '3/3',
-    label: 'source trees beat tar+xz-6 at max-ratio: php 8.54 vs 8.80, linux 9.97 vs 10.35, python 20.59 vs 20.67',
+    label: 'source trees beat tar+xz-6 at max-ratio: php 8.48 vs 8.80, linux 9.81 vs 10.35, python 20.33 vs 20.67',
   },
   {
     value: '~60×',
@@ -194,7 +194,7 @@ export const READ_PROFILE_ROWS: ReadProfileRow[] = [
   { profile: 'max-speed', image: '512.8 MB', ratio: '93.56%', create: '4.3 s CPU', seqRead: '653 MB/s', randomRead: '72 µs', decodeUnit: '4 KiB chunks' },
   { profile: 'balanced', image: '499.0 MB', ratio: '91.04%', create: '1.7 s CPU', seqRead: '857 MB/s', randomRead: '30 µs', decodeUnit: '64 KiB chunks' },
   { profile: 'max-ratio-fast', image: '462.0 MB', ratio: '84.29%', create: '12.5 s CPU', seqRead: '186 MB/s', randomRead: '34 ms', decodeUnit: '8 MiB zstd-19 group' },
-  { profile: 'max-ratio', image: '456.9 MB', ratio: '83.35%', create: '212 s CPU', seqRead: '~2 MB/s', randomRead: '0.64 s', decodeUnit: '32 MiB xz group' },
+  { profile: 'max-ratio', image: '456.8 MB', ratio: '83.34%', create: '208 s CPU', seqRead: '~2 MB/s', randomRead: '3.3 s (gpt2)', decodeUnit: '64 MiB xz group' },
 ]
 
 export interface ReadCompareRow {
@@ -227,9 +227,11 @@ export interface FrameRow {
  * max-ratio, `limnifs-bench framewrite` + `readbench`; CPU time on a shared
  * host, disk bytes exact. Create CPU is after the #482 frame-sized codec
  * probe (the group codec is picked on one frame; image bytes unchanged).
+ * The 64 MiB solid row is the #543 (v0.4.3) re-measurement at the current
+ * default; the frame rows are the #477/#481 session at the 32 MiB baseline.
  */
 export const FRAME_ROWS: FrameRow[] = [
-  { framing: '32 MiB solid (default)', image: '20.56 MB', ratio: '20.59%', create: '52.8 s', randomRead: '0.79 s', seqRead: '0.72 s' },
+  { framing: '64 MiB solid (default)', image: '20.30 MB', ratio: '20.33%', create: '44.6 s', randomRead: '1.14 s', seqRead: '1.06 s' },
   { framing: '8 MiB frames', image: '21.06 MB', ratio: '21.09%', create: '54.1 s', randomRead: '0.19 s', seqRead: '0.34 s' },
   { framing: '4 MiB frames (max-ratio-seekable)', image: '21.33 MB', ratio: '21.36%', create: '42.8 s', randomRead: '0.14 s', seqRead: '0.21 s' },
   { framing: '2 MiB frames', image: '21.72 MB', ratio: '21.76%', create: '39.6 s', randomRead: '0.071 s', seqRead: '0.18 s' },

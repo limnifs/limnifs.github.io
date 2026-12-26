@@ -54,11 +54,11 @@ const repos = [
 
 <BaseLayout>
   <!-- RELEASE BANNER -->
-  <a href="/blog/2026-12-26-v0.4.2-content-addressed-dictionaries/" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
+  <a href="/blog/2026-12-26-v0.4.3-64mib-solid-groups/" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>v0.4.2.</strong> Dictionaries are content-addressed drops: the dictionary section (v2) indexes <code class="font-[var(--lm-mono)]">DropId</code>-committed dictionary bytes through the slab index — 34 bytes an entry, verified on load, committed transitively through the Merkle root — and vault reads and compaction stay dictionary-aware. Named write profiles now record themselves in the image's profile descriptor, reported by <code class="font-[var(--lm-mono)]">limni inspect</code>.
+        <strong>v0.4.3.</strong> <code class="font-[var(--lm-mono)]">max-ratio</code> solid groups double to 64 MiB with a matching 64 MiB text-class xz dictionary: Silesia 23.2517% vs tar+xz-6 23.3550% (was a tie), enwik9 22.0971% vs 23.3402% — every classic corpus now beats its best competitor. A solid group never exceeds the configured size, and <code class="font-[var(--lm-mono)]">solid_group_bytes</code> above the reader's ceiling is a config error.
       </span>
       <span class="text-sm text-[var(--lm-text-3)]">Read the post →</span>
     </div>

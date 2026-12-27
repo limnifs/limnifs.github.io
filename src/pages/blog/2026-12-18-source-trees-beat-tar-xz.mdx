@@ -23,6 +23,52 @@ Every number is a row in
 [benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
 and the three images `limni verify --deep` clean (56 / 121 / 66 drops).
 
+## How each step was measured
+
+Four releases in four days only count if each one is attributable, so
+every step was measured the same way: `limni limn --profile max-ratio`
+on the same dataset state, sizes accounted as manifest + slabs + metadata
+sidecar, with the bench `dir_size` as the denominator (linux
+1,393,643,174 B, php 146,847,088 B). The host is shared and its load
+swings between runs, so **user CPU is quoted next to every wall time** —
+a wall number alone would be scheduler noise dressed as a result.
+
+Knob decisions were made on interleaved single-thread probes of a 16 MiB
+linux source sample, which is small enough to sweep and representative
+enough to rank. The xz preset sweep is the clearest example:
+
+| xz preset | Ratio on the 16 MiB linux sample | Encode time |
+|---|---:|---:|
+| zstd-19 (reference) | 18.040% | 11.83 s |
+| xz-4 | 16.572% | 17.76 s |
+| xz-5 | 15.688% | 24.24 s |
+| xz-6 | 15.458% | 43.48 s |
+| xz-2 | 15.410% | 54.13 s |
+
+Level 5 is the knee: level 4's `nice_match 16` finds shorter matches,
+and level 6 buys 0.23 pp for 1.8× the encode time. Everything after that
+came from changing *what* xz is allowed to see, not from turning the
+preset up.
+
+## The metadata blob was the biggest single lever
+
+The scorecard's own accounting pointed at it: with the metadata blob at
+xz preset 1, php's 20.4 MB raw blob compressed to 3,050,140 B — 14.94%
+of the raw blob, and a sixth of the whole image. Moving it to preset 5
+(14.94% / 0.80 s → 12.52% / 4.71 s; preset 6 gives 12.18% at 5.77 s) and
+letting `nice_match 64` apply to it as well took php's blob to
+2,485,988 B and linux's to 11,837,528 B (from 14,614,952 B).
+
+That pass is not free and it is not serial, either. Because solid-group
+ids are plaintext hashes, `apply_solid_groups` can finalise the drop
+mapping and slice rewrites before anything is compressed, encode the
+metadata blob and hand it to a worker thread, then run the solid-group
+pass concurrently. The xz-5 metadata pass costs about 4.7 s of CPU on
+php and roughly 17 s on linux's 73.9 MB blob, and it is entirely hidden
+behind the group pass — create wall time stays at the group-pass bound.
+That overlap is the difference between a ratio win and a ratio win
+nobody can afford.
+
 ## What moved the needle
 
 - **xz preset 5 first, 40% short-circuit** (`0.3.73`): the ratio-tier
@@ -49,6 +95,25 @@ and the three images `limni verify --deep` clean (56 / 121 / 66 drops).
   (python's 112 "incompressible" drops: 6.04 MB, average 7.74 bits/byte,
   ZSTD-fast 90.2% / XZ 88.3%).
 
+Two of those deserve the detail, because they are the kind of fix that
+only a measurement can ask for. The `nice_match` result came from
+sweeping the match-finder knobs and finding that the chain depth was
+**not** the ratio lever at all — depth 24, 32 and 48 produce identical
+output — while `nice_match` is: n32 15.688%, n48 15.530%, n64 15.458%,
+which is the preset-6 tuning at preset-5 cost. Higher is not better:
+nice 128 (15.338%) and 273 (15.333%) both measure worse than 64, and the
+BT4 chain depth is far worse (20.032%), so there is no further xz
+quality lever to pull on this corpus.
+
+The compressibility probe replaced a guess with a test. The entropy
+classifier had been routing every chunk at or above 7.5 bits/byte
+straight to STORE without trying a codec; python's 112
+"incompressible" chunks average 7.74 bits/byte, yet ZSTD-fast takes them
+to 90.2% and XZ to 88.3%. A bounded 256 KiB cheapest-level ZSTD probe
+now promotes anything that strictly shrinks into the tournament and the
+solid groups, while uniform random data — which never shrinks — stays
+STORE. python's STORE drops fell from 112 (6.04 MB) to 56 (2.05 MB).
+
 ## A correctness bug found by `verify --deep`
 
 While chasing the python row we ran `verify --deep` on the image and it
@@ -70,6 +135,31 @@ self-check before accepting any FLAC payload. Filed upstream: [omnizip/omnizip-r
 
 python `verify --deep`: 69/69 drops match (was 5/127 mismatched since
 the FLAC categorizer was enabled).
+
+## What the win cost, and what it did not buy
+
+Three honest costs, all measured rather than waved at:
+
+- **CPU.** The `nice_match 64` step takes about 30% more user CPU on php
+  (27.3 → 35.6 s); linux measured 515 s of user CPU in the same run
+  against 406 s logged under a different host load, which is exactly why
+  the scorecard refuses to quote wall time as a result.
+- **Solid-group size trades parallelism for ratio.** Doubling groups
+  16 → 32 MiB took php's group pass from 83.2 s to 118.5 s (~1.42×) on
+  the loaded host, because php now compresses 5 groups instead of 8.
+  The archive-tier create floor (≥ 10 MB/s) needs a quiet-host
+  re-measure after that change, and that is recorded as an open item
+  rather than assumed.
+- **`max-ratio` remains encoder-bound.** The ratio tier is CPU-bound in
+  xz, and the standing target of creating within 3× of `balanced`'s wall
+  time is not met by any of these four releases. `max-ratio` is the
+  archive tier — the profile you run once and read for years — and these
+  numbers are about how small it gets, not how fast it gets there.
+
+Nor is the source-tree row "finished": the residual after the 32 MiB
+group change is the per-group LZMA model reset plus container and
+metadata representation, and the next lever (a larger xz dictionary on
+text-class groups) is a separate change with its own measurement.
 
 ## Where it's measured
 

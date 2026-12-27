@@ -53,6 +53,23 @@ const foldedRedirects_0_3_77 = Object.fromEntries(
   ]),
 )
 
+// The early-line version notes (v0.1.0 and v0.2.51) were folded the same
+// way, into the digest covering the project's first month: src/blog-archive/
+// holds the archived posts, outside the src/pages/blog route glob, so they
+// no longer build, list, or feed, and each former URL redirects to the
+// entry for its version in that digest's milestone list.
+const EARLY_LINE_DIGEST = '2026-12-28-limnifs-0-1-0-0-3-9-the-early-line'
+const FOLDED_EARLY_LINE_NOTES = {
+  '2026-08-01-v0.1.0-release': 'v0-1-0',
+  '2026-08-22-v0.2.51-release': 'v0-2-51',
+}
+const foldedRedirects_early_line = Object.fromEntries(
+  Object.entries(FOLDED_EARLY_LINE_NOTES).map(([slug, anchor]) => [
+    `/blog/${slug}`,
+    `/blog/${EARLY_LINE_DIGEST}/#${anchor}`,
+  ]),
+)
+
 // LimniFS — site config
 // Served at https://www.limnifs.org (and https://limnifs.github.io).
 export default defineConfig({
@@ -67,7 +84,11 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
-  redirects: { ...foldedRedirects, ...foldedRedirects_0_3_77 },
+  redirects: {
+    ...foldedRedirects,
+    ...foldedRedirects_0_3_77,
+    ...foldedRedirects_early_line,
+  },
   vite: {
     plugins: [tailwindcss()],
   },

@@ -13,6 +13,50 @@ Nine passes between v0.3.78 and v0.3.86 took extract from behind
 `RAYON_NUM_THREADS=1`), every one of the 12 catalog datasets now
 retires fewer instructions than `unsquashfs`.
 
+## Why instructions, and how the passes were compared
+
+A shared dev host has a load average that swings between 30 and 150
+while these runs are happening, so wall clock measures the scheduler as
+much as the code. Instructions retired do not care what else the machine
+was doing, they are comparable across runs hours apart, and they are
+honest about a change that merely moved work around. Every pass was
+therefore measured two ways: single-thread instruction counts (min of
+interleaved runs, `RAYON_NUM_THREADS=1`), and an interleaved A/B wall
+comparison against `unsquashfs` on the same images — the first to prove
+the work actually shrank, the second to prove a user can feel it.
+
+Each pass also re-verified rather than trusted: byte-exact content,
+permission bits and nanosecond mtimes against the source trees, and the
+`limnifs-bench extractperf` gates, whose floors were never lowered to
+make a pass look finished.
+
+## The shape of the nine passes
+
+The work was not one insight but a sequence, and the instruction counts
+show which passes paid:
+
+| Pass | Release | What it attacked | What it measured |
+|---|---|---|---|
+| 1–4 | `0.3.78`–`0.3.80` | zstd sequence/literal decode, per-file bookkeeping, the extract driver | 7 of 12 datasets at or below `unsquashfs`; taxi-csv still 11.77 B vs 3.96 B |
+| 5 | `0.3.81` | the compact CXF2 CSV payload, column-major decode, streaming num-xform | taxi-csv 11.77 B → 4.64 B (2.5×) |
+| 6 | `0.3.84` | zstd seq/lit hot loop, 8-worker small-file trees | python reaches parity (4.77 B vs 4.83 B); 9 of 12 at or below |
+| 8 | `0.3.85` | outlined per-column fills, seekable-drop streaming | all 12 at or below; taxi-csv 4.64 B → 2.97 B (0.74×) |
+| 9 | `0.3.86` | scratch reuse, walk/driver trims, hash task grouping | python 5.28 B → 5.02 B (0.95×); wall 1.33× at load ~47 |
+
+The biggest single win came from the payload, not the decoder. Under
+CXF2 the taxi-csv columnar payload picks the smallest compact column
+stream per column — constant, dictionary with u8/u16/bit-packed indices,
+fixed-width, a canonical date table, u8-length strings, or the existing
+i64 delta+transpose — and then wraps it in one codec byte: ZSTD when it
+compresses at least 8×, LZ4 when it is close to ZSTD and saves 25%, raw
+when ZSTD saves under about a third, which is the taxi case. Extraction
+then skips the entropy decoder entirely for those segments. The image
+went 74.68 MB (19.82%) → 61.91 MB (16.42%) *and* got cheaper to read,
+because the compact encoding was chosen for decode speed over a
+slightly-smaller LZ4 variant (52.06 MB / 13.82%) that would have cost
+more to reconstruct. The reader still accepts the older CXF1 payload, so
+images written before the change keep extracting.
+
 ## What was expensive
 
 A single-thread profile of the python tree put the cost in three
@@ -95,3 +139,36 @@ python 1.5× clause recorded as an accepted limit.
 Full tables and methodology:
 [benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
 · live: [/performance/](/performance/).
+
+## What is still behind, and why
+
+Parity in instructions is not parity in everything. The rows still under
+1.00× in the wall table share one cause: **typed transforms decode by
+reconstruction**. A CSV segment has to be re-rendered cell by cell, a
+FITS plane re-interleaved, and that work is real user CPU, not overhead
+to be scheduled away. Sampling the python extract puts roughly 90% of
+its user time in the in-tree pure-Rust decoders working through 58 MB of
+LZ4 and 36 MB of ZSTD drops; python's user CPU is about 0.20 s against
+`unsquashfs`'s 0.09 s, even though our syscalls are cheaper (four per
+file against five or six). Closing that is a decoder-speed program, not
+an extract-driver one — which is exactly the kind of conclusion only an
+instruction profile can hand you.
+
+One pass was reverted, and it belongs in the record as much as the wins:
+a fused per-slice `pwrite` path looked like a simplification and
+regressed every single-file corpus on a quiet host (gpt2 0.23 → 0.77 s
+with sys CPU 0.11 → 0.27 s, resnet50 0.054 → 0.128 s, whisper-tiny 0.24
+→ 0.33 s, wav-synthetic 0.028 → 0.040 s), because one write per small
+slice replaces the decode-ahead pipeline's coalesced 1 MiB writes. It
+never shipped in a release.
+
+## What a user should take from it
+
+The parity claim is deliberately narrow, and it is the narrowness that
+makes it worth trusting: on the same images, with one thread, LimniFS
+extract now does less work than `unsquashfs` on every dataset in the
+catalog, and the wall clock follows on a quiet host (1.33× on python at
+load ~47, 1.47× on the repetitive corpus, 1.43× on whisper-tiny). Where
+it does not follow, the reason is measured and named — the filesystem's
+per-file floor, or a transform that earns its ratio back on the write
+side and spends it on the read side.

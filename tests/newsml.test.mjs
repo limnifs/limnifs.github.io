@@ -70,14 +70,14 @@ test('NewsML-G2 spoke feed emission', () => {
   const newsItems = xml.match(/<newsItem\b/g) ?? []
   assert.strictEqual(newsItems.length, stems.length)
 
-  // Every canonical equals https://www.limnifs.org/blog/<date>-<slug>
+  // Every canonical equals https://www.limnifs.org/blog/<date>-<slug>/
   // and its built page dist/blog/<date>-<slug>/index.html exists.
   const canonicals = [
     ...xml.matchAll(/<link\s+rel="irel:canonical"\s+href="([^"]+)"\s*\/>/g),
   ].map((m) => m[1])
   assert.deepStrictEqual(
     canonicals.slice().sort(),
-    stems.map((stem) => `https://www.limnifs.org/blog/${stem}`),
+    stems.map((stem) => `https://www.limnifs.org/blog/${stem}/`),
   )
   for (const stem of stems) {
     assert.ok(

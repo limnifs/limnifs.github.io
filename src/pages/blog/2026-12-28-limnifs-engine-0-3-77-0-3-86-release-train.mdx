@@ -1,0 +1,427 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "LimniFS engine 0.3.77–0.3.86: extract instruction parity, 100k files in 1.93 s"
+description: "Ten LimniFS engine releases, v0.3.77 to v0.3.86, took extract from a 1.2–2.3× CPU win to single-thread instruction parity with unsquashfs across all 12 catalog datasets, took the 100k-file create from 11.87 s to 2.92 s wall and verified it at 1.93 s median where mksquashfs takes 105–108 s, shipped the compact CXF2 CSV payload (taxi-csv balanced 19.82% → 16.42%) and the fix for the ratio-gate regression its column selection caused, and gave max-ratio two optimal-parser knobs."
+pubDate: "2026-12-28"
+author: "LimniFS Team"
+tags: ["release", "benchmarks", "performance"]
+---
+
+Between 19 and 21 December the LimniFS engine shipped ten releases, v0.3.77
+through v0.3.86. Every one of them carried a version-titled note on this
+site; those ten notes are folded into this digest, and each former URL
+redirects to its entry in the per-version list at the end of this page.
+
+The through-line is speed, because the ratio argument was already settled
+when the train opened. v0.3.73 to v0.3.76 had walked `max-ratio` past
+`tar+xz-6` on all three source-tree corpora
+([the max-ratio wave](/blog/2026-12-18-source-trees-beat-tar-xz/)), and the
+notes that record ratios (v0.3.77 through v0.3.80) carry the same three
+numbers: php 8.608%, linux 10.037%, python 20.617%. What remained were
+three issues about time — extract throughput on large and typed corpora
+([#383](https://github.com/limnifs/limnifs/issues/383)), create time on
+many-small-file trees
+([#385](https://github.com/limnifs/limnifs/issues/385)), and the archive-tier
+create budget on linux
+([#386](https://github.com/limnifs/limnifs/issues/386)). By the end of the
+span, extract retires fewer single-thread instructions than `unsquashfs` on
+every dataset in the benchmark catalog, the 100k-file create is verified at
+1.93 s median where `mksquashfs` needs 105–108 s on the same tree, and the
+write side has a compact CSV payload, a streaming FITS restore and two new
+parser knobs.
+
+Figures below are the engine's scorecard numbers on the corpora named in each
+row, with the method each note stated. Extract instruction counts are
+single-thread (`/usr/bin/time -l`, `RAYON_NUM_THREADS=1`, minimum of
+interleaved runs) unless the row says CPU; the v0.3.77 wave was measured as
+user+sys CPU on interleaved A/B pairs; create-side figures are wall medians
+over interleaved pairs. Host load is quoted where a note quoted it, because
+load moves the wall columns and not the instruction columns. Per-release
+detail lives in the
+[engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+and the
+[compare view, v0.3.76 → v0.3.86](https://github.com/limnifs/limnifs/compare/limni-v0.3.76...limni-v0.3.86).
+
+## Extract, wave one: stop copying the bytes
+
+v0.3.77 changed the shape of the path before it touched a decoder. Extract
+had been decoding every slice through the global cached slab store — a mutex,
+an `Arc` copy and an eviction per chunk — and then copying the bytes three to
+five times on the way to the output file. A zero-copy slice seam
+(`PlaintextSlice`, `SlabSource::slice_plaintext`) lets a slice of a STORE
+drop borrow straight from the slab mapping, and the decoded-drop cache is now
+kept only for drops that more than one slice references. Files of 64 slices
+or more write batch N while rayon decodes batch N+1, single-slice batches
+skip the rayon bridge, and mtime and mode are stamped through the open
+handle. A fast ZSTD frame driver (`zstd_fast`) drives omnizip-zstd's public
+frame, block, literals and sequences API with slice-copy match execution
+instead of the reference per-byte `i % distance` loop — three to five times
+faster on match-heavy payloads — and the typed transforms got fast paths of
+their own: num-xform decompresses its planes in parallel behind a
+block-parallel prefix sum, and csv-xform renders integer columns directly
+into disjoint output slices.
+
+Measured at `balanced`, interleaved A/B on a loaded shared host (user+sys CPU
+is the stable column):
+
+| dataset | extract CPU s before → after | speed-up | vs unsquashfs |
+|---|---:|---:|---:|
+| random | 0.131 → 0.058 | 2.26× | 1.21× |
+| zeros | 0.045 → 0.025 | 1.80× | 1.28× |
+| gpt2 | 0.703 → 0.357 | 1.97× | 1.01× |
+| resnet50 | 0.181 → 0.099 | 1.83× | 1.01× |
+| whisper-tiny | 0.350 → 0.225 | 1.56× | 0.88× |
+| repetitive | 0.053 → 0.037 | 1.43× | 0.95× |
+| fits-synthetic | 0.166 → 0.122 | 1.36× | 0.48× |
+| wav-synthetic | 0.070 → 0.050 | 1.40× | 0.64× |
+| csv-synthetic | 0.154 → 0.089 | 1.73× | 0.39× |
+| taxi-csv | 3.965 → 2.902 | 1.37× | 0.20× |
+| python | 1.357 → 1.172 | 1.16× | ~parity |
+| php | 4.704 → 3.852 | 1.22× | 1.78× |
+
+The model-weight and dedup shapes came out at or above `unsquashfs`; the
+remaining gaps were typed-transform rows, where the cost had moved inside the
+codec decoders — csv-xform's ZSTD sequences, RICEPP and FLAC. The same
+release wired the gates that kept every later pass honest: a
+`limnifs-bench extractperf` canary with six fixtures and wall + CPU floors,
+in the PR canary job and the release perf gate.
+
+## Extract, wave two: the decoders move in tree
+
+v0.3.78 followed the profile into the zstd decoder. The columnar csv-xform
+payload and the num-xform planes both decode through `omnizip-zstd`, whose
+reference sequence executor and Huffman literal decoder were the hot loops,
+so v0.3.78 added in-tree equivalents inside `zstd_fast`, pinned byte-for-byte
+against the reference decoder by differential tests. `zstd_seq` fuses
+sequence decode and execute over flat tables with an inlined reverse bit
+reader (same bit-read order as the reference: OF → ML → conditional reload →
+LL) and slice-copy match execution; `zstd_lit` is a compact
+`1 << tableLog` Huffman lookup with the same four-symbols-per-reload
+orchestration; an unrolled four-accumulator XXH64 frame checksum is
+bit-identical to `zstd_frame_checksum`. csv-xform's column parse went
+single-pass, num-xform's re-interleave went chunked, and `extractperf` gained
+an `lz4-chunks` fixture in the whisper-tiny shape.
+
+The third pass (v0.3.79) brought an in-tree LZ4 block decoder
+(`codec::lz4_fast`, slice copies plus inline fixed-size copies where the
+reference pushed match bytes one at a time), shared fast copies for 1–16-byte
+literals and matches, more ZSTD trims (output capacity hint, multi-frame
+single buffer, padded 512-entry sequence tables, an in-tree Huffman weight
+reader, local repeat offsets), a single-range streaming csv-xform fill with a
+3–4 digit fast path — and a syscall diet in the driver: files grouped by
+parent directory with one `openat` handle per group, create-with-mode
+`open`, and on macOS a single combined `fsetattrlist` identity stamp instead
+of a separate `fchmod`. The fourth pass (v0.3.80) gave the seekable LMSK v2
+extract path the same freedom every non-seekable codec already had — it no
+longer re-hashes per-frame BLAKE3 commitments on extract, while footer
+validation, structural checks, the checked decoders, `verify`,
+`verify --deep` and `check` still verify them, pinned by a new test — plus
+match-copy outlining with 17–32-byte inline copies and a worker pool capped
+at 4 on many-small-file trees, where more workers only contend for syscalls.
+
+Instructions retired, single-thread, each row against its own recorded
+baseline:
+
+| release | dataset | instructions before → after | speed-up |
+|---|---|---:|---:|
+| v0.3.78 | taxi-csv | 27.19 B → 15.71 B | 1.73× |
+| v0.3.78 | csv-synthetic | 0.958 B → 0.523 B | 1.83× |
+| v0.3.78 | fits-synthetic | 1.548 B → 0.499 B | 3.10× |
+| v0.3.78 | wav-synthetic | 0.408 B → 0.208 B | 1.96× |
+| v0.3.78 | python | 7.14 B → 6.12 B | 1.17× |
+| v0.3.79 | gpt2 | 2.486 B → 0.718 B | 3.46× |
+| v0.3.79 | repetitive | 0.326 B → 0.127 B | 2.57× |
+| v0.3.79 | whisper-tiny | 1.003 B → 0.604 B | 1.66× |
+| v0.3.79 | resnet50 | 0.270 B → 0.143 B | 1.89× |
+| v0.3.79 | python | 6.686 B → 5.087 B | 1.31× |
+| v0.3.79 | php | 20.736 B → 17.456 B | 1.19× |
+| v0.3.80 | wav-synthetic | 0.197 B → 0.090 B | 2.18× |
+| v0.3.80 | csv-synthetic | 0.448 B → 0.393 B | 1.14× |
+| v0.3.80 | taxi-csv | 13.188 B → 11.766 B | 1.12× |
+
+fits-synthetic reached instruction parity with `unsquashfs` at v0.3.78
+(0.499 B against 0.546 B). What was left after v0.3.80, the note called
+structural, in three parts: python's 1.5× wall target sat below a filesystem
+floor, since a C microbenchmark of the same four-syscall-per-file sequence
+over the same 4,434 files measures 0.376–0.429 s single-thread against
+`unsquashfs`' 0.300 s, while 1.5× would need about 0.20 s; taxi-csv's
+columnar intermediate is about 680 MB for a 377 MB CSV, so payload decode and
+write alone cost 7.46 B instructions against `unsquashfs`' 3.95 B total; and
+fits-synthetic already used fewer instructions than `unsquashfs` but decoded
+serially before writing in parallel.
+
+## CXF2: a compact CSV payload, and the regression the ratio gate caught
+
+The taxi-csv answer was a different transform container, and it arrived in
+the fifth pass. v0.3.81 replaced the csv-xform payload with **CXF2**
+(codec `0x25`): the smallest compact column stream per column, wrapped with a
+payload-codec byte. Column kinds are `0x02` const, `0x03`/`0x04`/`0x07`
+dictionary (u8 / u16 / bit-packed indices), `0x05` fixed-width, `0x06`
+u8-length strings and `0x08` canonical datetime (a date table plus packed
+`(day_index << 17) | seconds_of_day`), with `0x00` string and `0x01` integer
+unchanged; the payload codec is `0x00` raw, `0x01` LZ4 block or `0x02` ZSTD,
+and the writer picks the cheapest — taxi-csv picks raw, skipping the entropy
+decoder entirely. The reader accepts `CXF1` and `CXF2`, the writer emits
+`CXF2`, and the container is documented in
+[limnifs/spec](https://github.com/limnifs/spec) PR #38.
+
+For taxi-csv the uncompressed columnar payload falls from about 6.8 MiB to
+about 0.67 MiB per 4 MiB segment, the `balanced` image from 74.68 MB (19.82%)
+to 61.91 MB (16.42%), and extract instructions from 11.77 B to 4.64 B — wall
+0.39× → 0.87× of `unsquashfs`, CPU 1.13×. That is the only ratio improvement
+a profile records in this span, and it nearly cost a regression elsewhere.
+
+The nightly scorecard ratio gate flagged it: `csv-synthetic/balanced` and
+`competitive` at 6.74% against a 0.07% baseline, `max-ratio-fast` at 2.23%.
+CXF2 had been choosing each column's stream by **raw** byte size, and on
+csv-synthetic every `id` value in a 4 MB segment has six digits, so the
+fixed-width stream (6 bytes a row) beat the 8-byte delta-plus-transpose lanes
+on raw size — while compressing far worse, being decimal text. On segment 1
+(147,131 rows):
+
+| payload of segment 1 (147,131 rows) | raw | zstd-1 |
+|---|---:|---:|
+| id fixed, quantity dict packed (what CXF2 chose) | 1,313,776 | 351,112 |
+| id delta transpose | 1,608,036 | 3,891 |
+| id + quantity delta transpose | 2,594,264 | 3,219 |
+
+v0.3.83 fixed the selection rule: canonical-integer columns now choose
+between delta+transpose, the dictionary stream and fixed-width by a
+Fastest-band ZSTD trial compression of each candidate body instead of raw
+size, while non-integer columns keep the raw-size choice that had shrunk
+taxi-csv. The gate went quiet.
+
+| csv-synthetic profile | baseline | v0.3.81 | v0.3.83 |
+|---|---:|---:|---:|
+| balanced | 0.074% | 6.7447% | 0.0742% |
+| competitive | 0.074% | 6.7447% | 0.0742% |
+| max-ratio-fast | 0.074% | 2.2344% | 0.0307% |
+| max-ratio | 0.018% | 0.0213% | 0.0213% |
+
+taxi-csv `balanced` stayed byte-identical to v0.3.81 — 61,916,327 bytes
+(16.43%) — because its random location-id columns keep `dict u8`, which the
+trial compression confirms too (28,410 B compressed against 88,041 B for
+delta on `PULocationID`). The fix is pinned by the
+`cxf2_int_column_kind_is_chosen_by_trial_compression` unit test.
+
+## FITS: streaming restores
+
+fits-synthetic was the third structural gap, and v0.3.81 closed it with
+`transform_num::decode_be16_to_file`, which fuses plane decode, prefix sum,
+re-interleave and parallel positioned writes straight into the output file —
+no full-file intermediate. fits-synthetic extracts **1.4× faster than
+`unsquashfs`** (five-rep 0.030 s against 0.042 s), on top of the instruction
+parity v0.3.78 had already reached.
+
+## The create path: 100k files in 1.93 s
+
+The write side of this train is issue #385's 100k-file target. v0.3.77
+cleared the per-file overhead: a zero-copy stat path
+(`DirEntry::metadata` / `fstatat`), inline prefetch folded into the same
+survey task, parallel directory-grouped inline hashing with cached hashes,
+bounded rayon worker sizing, lazy dictionary training with a 1 MiB floor, and
+a pre-reserved metadata encode — plus a `createperf` many-small-files canary
+(100 dirs × 50 files × 1 KiB, CPU floor). The 100k-file / 105 MB synthetic
+tree at `balanced` went from 11.87 s to a 6.37 s wall median (1.86×), CPU
+7.25 → 6.62 s, output byte-identical; the 50k tiny-files tree went 4.41 →
+3.54 s wall.
+
+v0.3.78 made the survey one syscall per directory instead of one per file on
+macOS: `getattrlistbulk(2)` returns name plus `lstat` data for a batch of
+about 1,000 entries, its parser compares every field against
+`symlink_metadata` in its tests, and it falls back to `read_dir` on any
+unsupported filesystem. Inline payloads are read with `openat` relative to
+the directory fd. Two more pieces rode along: a Fastest metadata tier — a
+metadata blob of 16 MiB or more, dominated by inline content, in the ZSTD
+`Fast` quality band now compresses at `Fastest` (2.03 s → 0.20 s CPU on the
+100k tree's 112 MB blob), with the profile level honoured byte-for-byte below
+the threshold — and a parallel metadata hash (BLAKE3 `update_rayon` above
+1 MiB, same digest).
+
+100k-file / 105 MB tree, `balanced`, five interleaved pairs, each row against
+the baseline the note recorded:
+
+| | before | after |
+|---|---:|---:|
+| v0.3.77: wall median | 11.87 s | **6.37 s** |
+| v0.3.78: wall median | 4.63 s | **2.92 s** |
+| v0.3.78: user CPU | 2.52 s | **0.66 s** |
+| v0.3.78: instructions | 51.4e9 | **23.3e9** (−55%) |
+| v0.3.78: metadata compress CPU | 1,915–2,035 ms | **200–211 ms** |
+
+The two wall rows are separate recordings of the same v0.3.77 state on a
+shared host, so read each against its own baseline. Output is deterministic
+(5 of 5 runs identical hashes), `limni verify --deep` is clean, and trees
+below the metadata threshold are byte-identical. The tier is not free: php's
+`balanced` image pays +0.47 pp for it (19.48% → 19.95%), and the 100k
+metadata blob comes out 3.3% smaller.
+
+v0.3.79 then verified the target with the official v0.3.78 release binary:
+five runs at load 86 gave 1.83–2.06 s wall, **median 1.93 s** against the
+≤ 2.5 s target, while `mksquashfs` took 105–108 s on the same tree — 54–56×
+slower, well past the ≤ `mksquashfs`/7 bar. Issue #385 is closed.
+
+## Solid groups and the max-ratio budget
+
+Issue #386 — the archive-tier create budget on linux — moved in three steps
+and stayed open. v0.3.77 replaced `apply_solid_groups`' synchronised batches,
+where each batch waited for its slowest group (a group's encode cost ranges
+7–20 s), with one work-stealing `par_iter` over all groups, results
+re-sequenced so the output is byte-identical: linux `max-ratio` create wall
+median 174.8 s → 101.0 s across three interleaved pairs, CPU neutral, ratio
+unchanged at 10.037%. The ≤ 3× balanced target was not met — the xz encoder
+is the cost — and the frontier was measured and recorded: `nice_match`
+16/19/20/32/64, BT4, zstd-19/22, lazy xz, tier mixes, with the ≤ 1 pp ratio
+budget capping the encoder short of 3×.
+
+v0.3.79 took omnizip-lzma 0.21.133's faster BT4 match-finder walk — one 8-byte
+XOR resolves match extension and tree direction, a branchless left/right
+update, slice-windowed match lengths, a boxed fixed `opts` table — at
+byte-identical output: the linux `max-ratio` image keeps its slab hashes
+(139,880,050 B, 10.037%) while instructions fall 3.225e12 → 2.721e12 (1.19×).
+Upstream's assessment stands alongside it: no xz-class encoder is 3× faster
+at ≤ 1 pp ratio cost, the BT4 optimal path is within about 10% of C
+`xz 5.8.4`, and the rest is algorithm.
+
+v0.3.82 is the write-side step that turned knobs on: `max-ratio` enables
+omnizip-lzma 0.21.135's `greedy_match_len` (the optimal parser's DP
+short-circuits to a greedy decision once the longest match or rep reaches N
+bytes) and `skip_insert_stride` (every Nth skipped position is inserted into
+the BT4 finder), wired through `CodecTunables` and `XzTunables`. With both at
+0 the parse reproduces 0.21.133 byte-for-byte; `max-ratio` sets 40 and 2
+alongside preset 5, `nice_match 64`, `lc 4`, `pb 0` and 32 MiB solid groups.
+On a 4 MiB linux-source slice, single thread (`xz_compress_with_options`,
+16 MiB dictionary, `lc 4`, `pb 0`, `nice_match 64`), interleaved pairs:
+
+| knobs | ratio | delta vs base | wall |
+|---|---:|---:|---:|
+| base (0, 0) | 13.3608% | — | 46.7 / 34.9 s |
+| greedy 40, stride 2 | 13.5662% | +0.205 pp | 32.5 / 31.6 s |
+
+The output round-trips byte-identically and the ratio cost sits inside the
+≤ 1 pp budget, for about 1.2× less wall. The ≤ 3× balanced-time target
+remains unreachable with this encoder: even with a free match finder, the
+optimal parse alone costs several times the balanced instruction budget.
+
+## The last two passes, and the filesystem floor
+
+The sixth pass (v0.3.84) rewrote the zstd hot loop again — per-block FSE
+tables built inline into exact-size entries with stack scratch and no
+intermediate vectors, static predefined table slices, inline single-entry RLE
+tables that allocate nothing, a 2-state interleaved FSE weight decoder, a
+fixed `1 << 11` Huffman lookup that drops the bounds check, and a
+shifted-window four-symbol decode loop with one miss check per group — and
+raised the small-file worker cap to 8. It also reverted a fused per-slice
+`pwrite` path it had tried: on a quiet host it regressed the single-file
+corpora badly (gpt2 minwall 0.23 → 0.77 s, resnet50 0.054 → 0.128 s,
+whisper-tiny 0.24 → 0.33 s, wav-synthetic 0.028 → 0.040 s), because one
+`pwrite` per small slice replaced the decode-ahead pipeline's coalesced 1 MiB
+`BufWriter` writes. Python extract came out 1.328 s → 0.811 s minwall in a
+quiet run (1.64×), gpt2 minwall 0.41 → 0.23 s.
+
+The eighth pass (v0.3.85) is where the catalog flips. A CXF2 decode rewrite —
+outlined per-column fills (`fill_ints`, `fill_strings`, `fill_dict`,
+`fill_datetime`) so each loop gets its own register allocation, raw-pointer
+hot loops with a compile-time delimiter width, an 8×8 byte transpose in three
+mask/shift stages for i64 delta columns, bit-length digit counting off padded
+pow10 tables, table-driven `HH:MM:SS` rendering — plus seekable-drop
+streaming: `decompress_append` decodes zstd frames straight into an existing
+output buffer with per-frame match validation preserved, and
+`decode_seekable_to_file` streams a whole-drop seekable container to the
+extract file through one reused 256 KiB frame buffer instead of materialising
+25 MiB of plaintext.
+
+| dataset | v0.3.84 | v0.3.85 | unsquashfs | limni / unsquashfs |
+|---|---:|---:|---:|---:|
+| taxi-csv (CXF2 image) | 4.643 B | **2.970 B** | 3.995 B | **0.74×** |
+| csv-synthetic (fresh CXF2) | 0.413 B | **0.264 B** | 0.298 B | **0.89×** |
+| csv-synthetic (prebuilt CXF1) | 0.429 B | **0.283 B** | 0.301 B | **0.94×** |
+| wav-synthetic | 0.093 B | **0.072 B** | 0.074 B | **0.97×** |
+
+Spot-checks on the other catalog datasets were unchanged (python 1.01×, php
+1.01×, fits 1.00×, whisper-tiny 0.96×, gpt2 0.94×, resnet50 0.96×, zeros
+0.99×, random 0.98×, repetitive 0.96× — host noise), which is the point: all
+twelve catalog datasets now sit at or below `unsquashfs` on single-thread
+instructions, and wav-synthetic also beats it on wall (0.013/0.016 s against
+0.016/0.019 s min/median). Round-trips stayed byte, mode and mtime exact
+across eight bench images.
+
+The ninth pass (v0.3.86) took the remaining allocations and serial work:
+zstd sequence FSE tables reuse the slot's `Vec` storage across blocks, the
+Huffman lookup table is rebuilt in place, and the weights, weight-FSE table
+and decoded literals live in a per-frame scratch. The extract walk stopped
+joining paths twice per file (the seen-inode map stores a task index), stopped
+allocating a `CString` per file (short names are NUL-terminated in a stack
+buffer), takes inline metadata without copying it, and has the worker that
+finishes a directory's file group stamp that directory's identity through the
+handle it already holds — the post-pool reopen pass now runs only for
+directories without files, 19 of 331 on python. Task grouping became one hash
+lookup per file instead of sorting by repeated `Path::parent()` comparisons:
+5–40 ms → 0.6–1.9 ms serial on the python tree. Python single-thread CPU went
+0.800 → 0.750 s, instructions 5.276 → 5.018 B (0.95×), and a wall A/B at load
+~47 gave 0.557 → 0.466 s against `unsquashfs`' 0.620 s — 1.33×.
+
+What the ninth pass also did was name the floor. On the python tree the four
+per-file kernel operations (`openat`, `write`, `close`, `fsetattrlist`) are
+about 70% of worker samples, and APFS serialises per-file extent allocation:
+4,434 writes of 22.5 KiB cost 0.41 s of sys time at 8 threads with no wall
+speedup, while writes into pre-allocated space scale perfectly — and neither
+`F_PREALLOCATE` nor `ftruncate` avoids it. Both extractors issue the same four
+kernel operations per file, so the 1.5× wall target is bounded by the
+filesystem, not by decode. The full twelve-dataset instruction table, the
+five-rep wall table and that analysis are in
+[How LimniFS extract reached unsquashfs parity](/blog/2026-12-21-extract-parity/),
+which records [#383](https://github.com/limnifs/limnifs/issues/383) closed
+with the python 1.5× clause as an accepted limit.
+
+## What to adopt
+
+Take **v0.3.86** if you are on anything older in this train: it carries the
+extract passes, both create-path waves, CXF2 with the trial-compression fix
+and the parser knobs. Six behaviour notes before you move.
+
+- **CSV payloads written by v0.3.81 or later are CXF2** (codec `0x25`), and
+  the reader that accepts both `CXF1` and `CXF2` shipped in the same release —
+  an image carrying CXF2 columns needs a v0.3.81-or-later reader. Older images
+  stay readable.
+- **Extract no longer re-hashes per-frame BLAKE3 commitments on the seekable
+  path** (v0.3.80). Footer and structural checks still run; run `limni
+  verify`, `verify --deep` or `check` when you want the commitments verified.
+- **The Fastest metadata tier applies to metadata blobs of 16 MiB or more**
+  (v0.3.78) and costs php's `balanced` image +0.47 pp; trees below the
+  threshold are byte-identical.
+- **`max-ratio` output changes at v0.3.82**, with `greedy_match_len 40` and
+  `skip_insert_stride 2` trading +0.205 pp for about 1.2× on the measured
+  slice. Both knobs at 0 reproduce 0.21.133 byte-for-byte.
+- **The ratio cost shows up on a full corpus.** v0.3.87's own re-measurement
+  puts the state it inherited at php 8.7705%, linux 10.2771% and python
+  20.8238% — the last of those above `tar+xz-6`'s 20.67% — and attributes the
+  python cost to the v0.3.82 knobs, which it then re-tuned
+  (`greedy_match_len 64`) back to 20.6428%. If `max-ratio` ratio matters more
+  to you than create time, the release to be on is
+  [v0.3.87](/blog/2026-12-22-v0.3.87-ratio-frontier/) or later.
+- **Do not chase the python 1.5× extract wall target.** It sits below the
+  four-syscall-per-file floor APFS imposes; the instruction column is where
+  this train's extract gains live.
+
+For the numbers behind any single row, the
+[engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+records each release, the
+[compare view](https://github.com/limnifs/limnifs/compare/limni-v0.3.76...limni-v0.3.86)
+shows the code, the
+[benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
+carries the full tables, and [www.limnifs.org/performance](/performance/) the
+live summary.
+
+## The releases, v0.3.77 to v0.3.86
+
+- <span id="v0-3-77"></span>**0.3.77** — 2026-12-19 — extract wave one: zero-copy slices, a decode-ahead pipeline, a fast ZSTD frame driver; the small-file create diet (100k tree 11.87 → 6.37 s); work-stealing solid groups (linux `max-ratio` 174.8 → 101.0 s)
+- <span id="v0-3-78"></span>**0.3.78** — 2026-12-19 — extract wave two: in-tree zstd sequence and literal decoders, a fast XXH64; the macOS `getattrlistbulk` survey and the Fastest metadata tier (100k tree 4.63 → 2.92 s)
+- <span id="v0-3-79"></span>**0.3.79** — 2026-12-19 — extract pass 3: an in-tree LZ4 decoder, the `openat` + create-with-mode diet; omnizip-lzma 0.21.133 (1.19× on the BT4 walk); #385 verified at 1.93 s median and closed
+- <span id="v0-3-80"></span>**0.3.80** — 2026-12-20 — extract pass 4: the seekable extract seam stops re-hashing per-frame commitments, match-copy outlining, the worker-pool cap of 4
+- <span id="v0-3-81"></span>**0.3.81** — 2026-12-20 — extract pass 5: the CXF2 csv-xform payload (taxi-csv `balanced` 19.82% → 16.42%) and streaming num-xform (fits-synthetic 1.4× `unsquashfs`)
+- <span id="v0-3-82"></span>**0.3.82** — 2026-12-20 — `max-ratio` enables omnizip-lzma 0.21.135's `greedy_match_len 40` and `skip_insert_stride 2`
+- <span id="v0-3-83"></span>**0.3.83** — 2026-12-20 — csv-xform integer columns chosen by trial compression, fixing the csv-synthetic ratio-gate regression
+- <span id="v0-3-84"></span>**0.3.84** — 2026-12-20 — extract pass 6: the zstd sequence/literal hot loop, the worker cap of 8, and the fused per-slice `pwrite` reverted
+- <span id="v0-3-85"></span>**0.3.85** — 2026-12-21 — extract pass 8: the CXF2 decode rewrite and seekable-drop streaming; all 12 catalog datasets at or below `unsquashfs` instructions
+- <span id="v0-3-86"></span>**0.3.86** — 2026-12-21 — extract pass 9: zstd scratch reuse, worker directory stamping, hash task grouping

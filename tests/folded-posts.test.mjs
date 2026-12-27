@@ -14,6 +14,8 @@ const DATED_POST_RE = /^(\d{4}-\d{2}-\d{2}-.+)\.mdx$/
 
 // The trains folded so far, with the release span each digest covers
 // (inclusive), so a note cannot be redirected into another train's digest.
+// The early-line digest spans v0.1.0–v0.3.9, below every later train, so it
+// is listed last: a note resolves to the first train that covers it.
 const FOLDED_TRAINS = [
   {
     digest: '2026-12-28-limnifs-engine-0-3-77-0-3-86-release-train',
@@ -24,6 +26,11 @@ const FOLDED_TRAINS = [
     digest: '2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train',
     from: [0, 3, 88],
     to: [0, 4, 4],
+  },
+  {
+    digest: '2026-12-28-limnifs-0-1-0-0-3-9-the-early-line',
+    from: [0, 1, 0],
+    to: [0, 3, 9],
   },
 ]
 

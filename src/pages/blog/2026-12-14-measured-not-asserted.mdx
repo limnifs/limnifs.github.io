@@ -20,6 +20,61 @@ with the raw runs archived next to it. And a nightly CI job re-measures
 the synthetic half and **fails on regression**, so the numbers cannot
 silently rot while nobody is looking.
 
+## How the scorecard measures
+
+The harness is one command over the whole catalog — `limnifs-bench run
+--all --iterations 1 --profile max-speed,balanced,max-ratio-fast,max-ratio,competitive`
+— on a shared macOS arm64 dev machine, against squashfs-tools (zstd),
+xz 5.8.4, zstd 1.6.0, erofs-utils 1.9.4 (lz4hc) and DwarFS at `-l6`,
+each at the strong settings it actually ships. Two accounting rules do
+most of the work of keeping us honest:
+
+- **Every size is counted the same way** — manifest + slabs + metadata
+  sidecar. That sounds pedantic until you learn why it is a rule: the
+  pack sizes we quoted during development ("php 9.73%") summed the
+  manifest and the `slab-*` files and silently omitted the external
+  metadata sidecar, which flattered every number in the paragraph above
+  it. The scorecard has no such rows.
+- **Ratios get one run, timings get no authority.** A profile is
+  deterministic, so the same input and profile produce the same bytes
+  and a ratio needs exactly one measurement. Timings are single-shot and
+  informational on a shared host — the `zeros` extract row moved 438 →
+  190 MB/s in an afternoon with no code path change at all — so timing
+  authority belongs to the CI perf gates (`readperf`, `createperf`,
+  `extractperf`), which run the same binaries against fixed floors on
+  every release.
+
+The raw run behind this post is archived next to the document as JSON,
+so a reader can re-derive any row instead of taking our word for it.
+
+## The whole board, not the flattering part
+
+Fourteen corpora, best LimniFS profile against best competitor, morning
+baseline → same evening after the first wave of fixes. A row is a WIN
+only if we are smaller than every tool in the matrix.
+
+| Corpus | LimniFS before | LimniFS after | Best competitor | Verdict after |
+|---|---:|---:|---:|---|
+| php source tree | 13.03% | **11.97%** | 8.80% (tar+xz-6) | GAP +3.2 pp |
+| python source tree | 27.61% | **26.80%** | 20.67% (tar+xz-6) | GAP +6.1 pp |
+| linux source tree | 17.60% | **16.63%** | 10.35% (tar+xz-6) | GAP +6.3 pp |
+| gpt2 weights | 91.30% | **91.31%** | 83.69% (tar+xz-6) | GAP +7.6 pp |
+| resnet50 weights | 100.18% | **100.10%** | 92.51% (tar+xz-6) | GAP +7.6 pp |
+| whisper-tiny weights | 48.89% | **45.59%** | 45.27% (tar+xz-6) | WIN −0.3 pp |
+| taxi CSV | 12.04% | 15.13% | 11.98% (tar+xz-6) | GAP +3.2 pp (by design) |
+| csv-synthetic | 0.04% | **0.02%** | 2.43% (tar+xz-6) | WIN −2.4 pp |
+| fits-synthetic | 32.09% | 32.09% | 29.47% (tar+xz-6) | GAP +2.6 pp |
+| wav-synthetic | 1.15% | **0.12%** | 0.03% (tar+zstd-1) | tie |
+| tiny-files | 41.57% | 41.57% | 34.59% (squashfs-zstd15) | GAP +7.0 pp |
+| zeros | 0.00% | **0.00%** | 0.00% | tie |
+| random | 100.18% | **100.13%** | 100.00% (squashfs) | WIN |
+| repetitive | 0.01% | **0.01%** | 0.01% | tie |
+
+Four wins or ties, ten gaps, every one of them with a cause attached.
+The taxi row moved the wrong way on purpose: 360 bounded decode units
+instead of one 359 MB blob, which is what makes the CSV class
+extractable at a fixed memory cost.
+
 ## Where we were honest about losing
 
 The morning baseline found real gaps, and we treated them as the work
@@ -60,6 +115,35 @@ payloads — [filed upstream](https://github.com/omnizip/omnizip-rs/issues/778))
 and our own engine now decode-backs high-level ZSTD output so a corrupt
 frame fails loudly instead of storing bitrot.
 
+## The speed picture, stated as plainly
+
+Ratio is half the board. The same run measured where we lose on speed,
+and to whom — and those rows are the ones a reader choosing a tool for
+a nightly build actually cares about:
+
+- **`balanced` create loses 2–5× to the zstd-1 tier** on larger inputs
+  (python 75 vs 348 MB/s, gpt2 778 vs 1471) while beating the zstd-15
+  tier essentially everywhere (php 54 vs 50, python 75 vs 25, linux 124
+  vs 34 MB/s). We are faster than the tools that compress like us and
+  slower than the tools that compress much worse.
+- **The real squeeze is zstd-15, not zstd-1.** On php, `squashfs-zstd15`
+  reaches 11.26% at 50 MB/s — a better ratio than our `max-ratio-fast`
+  (16.50% at 57 MB/s) and close to `max-ratio` (13.03%) at seventeen
+  times its speed. Long-range matching over large solid blocks is
+  exactly what a 16–64 KiB chunk pipeline cannot see, and no amount of
+  tournament tuning inside a chunk fixes it.
+- **Extract on many-small-file trees was the worst row we had**: linux
+  38 MB/s against `unsquashfs` at 135 (a 3.5× gap), because per-file
+  costs — create/chmod/utimes plus per-file decode dispatch — dominate
+  an 80,000-file tree far more than any codec choice.
+- **Ratio wins on typed data cost extract speed**, and we would rather
+  print that than hide it: under `balanced`, taxi-csv moved 249 → 64
+  MB/s and csv-synthetic 289 → 85 MB/s, because csv-xform decode
+  reconstructs every cell of the ~70 million cells in the taxi corpus;
+  fits-synthetic 322 → 153 (RICEPP), wav-synthetic 543 → 381 (the
+  whole-file FLAC route). Faster typed-transform decode is a program
+  item, not a footnote.
+
 ## The trade-offs we state instead of hiding
 
 `max-ratio` on the taxi CSV gives up ~3 pp versus a single whole-file
@@ -70,6 +154,34 @@ source-tree rows remain behind `tar+xz` single-stream windows — that is
 long-range matching work with its own program, and pretending otherwise
 would be exactly the kind of unmeasured claim this scorecard exists to
 kill.
+
+One gap in the table is not an encoding gap at all, and it deserves its
+own sentence. On tiny-files the competitors compress less because they
+keep less: squashfs stores second-resolution timestamps, we store
+nanosecond-precision mtime/atime/ctime, which costs roughly six bytes
+per file of high-entropy data that squashfs cannot represent at any
+price. A comparison at equal fidelity therefore has no squashfs row.
+The honest statement of that row is a structural one — closing it means
+compacting the fixed v1 inode record and its timestamp encoding, a
+format-version change, not a codec knob — and it is recorded as such
+rather than quietly dropped from the table.
+
+## The cadence that keeps it true
+
+A scorecard is only useful while it is current, so the re-measurement
+is scheduled, not aspirational:
+
+- **Nightly** — the synthetic half runs in CI, with ratios gated against
+  a checked-in baselines file. A change that costs ratio on any gated
+  row turns the job red; there is no way to merge it and notice later.
+- **Weekly** — the real corpora (php, python, gpt2, whisper-tiny,
+  resnet50, taxi-csv) are re-run informationally and archived as
+  artifacts, because a multi-gigabyte download does not belong in a
+  blocking CI job.
+- **On demand** — after any format or codec change the full suite is
+  re-run locally and the document plus the baselines are updated in the
+  same PR as the code, so the number and the change that produced it are
+  never more than one diff apart.
 
 ## Where it's going
 

@@ -1,0 +1,194 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "LimniFS 0.1.0–0.3.9: the early line, from first image to a gated release"
+description: "The first month of LimniFS, v0.1.0 to v0.3.9, in one place: a pure-Rust, content-addressed image format with BLAKE3 identity and a Merkle root; a codec stack that grew to 18 variants with read-write images and nine profiles; crates on crates.io behind trusted publishing and offline Ed25519 signatures; a read path rebuilt around seekable drops; and a release pipeline where every performance claim is a CI gate."
+pubDate: "2026-12-28"
+author: "LimniFS Team"
+tags: ["release", "format", "filesystem", "rust"]
+---
+
+LimniFS shipped its first release on 1 August 2026 and its ninth of the
+0.3 line twenty-six days later. Two of the notes published about that
+stretch were version notes rather than feature articles — the v0.1.0
+announcement and the v0.2.51 note — so they are folded into this digest,
+and each of their former URLs now redirects to its entry in the
+milestone list at the end of this page. Three articles from the same
+period stand on their own and stay live: the
+[codec-stack and read-write image release](/blog/2026-08-05-v0.2.36-release/),
+[the read-path rebuild](/blog/2026-08-26-v0.3.0-release/), and
+[the nine-release hardening arc](/blog/2026-08-27-v0.3.9-release/).
+
+The through-line of the early line is not "many releases". It is that
+every property LimniFS is sold on today was decided in that month:
+identity is content, the implementation is pure Rust, a published image
+can be verified offline, and a performance claim without a CI gate
+behind it does not ship. Per-version detail lives in the
+[engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+and the
+[compare view, v0.1.0 → v0.3.9](https://github.com/limnifs/limnifs/compare/limni-v0.1.0...limni-v0.3.9).
+
+## A format where identity is content
+
+The first release already carried the whole design. A `.lim` image is
+three separately-versioned layers — a drop store of content-addressed
+chunks, a metadata tree, and a signed manifest root — and no layer
+reaches into another's bytes.
+
+Every chunk is identified by `DropId = BLAKE3(plaintext)`. The codec,
+the encryption and the erasure coding are *representations* and never
+part of identity, which is what makes three things true at once:
+identical chunks deduplicate across files and images, re-encoding with a
+different codec does not change who a chunk is, and integrity is checked
+by recomputing a hash rather than by trusting metadata. The manifest's
+root hash commits to the entire image, so one Ed25519 signature verifies
+the drop store, the metadata tree, the slab index, the feature flags and
+the history together.
+
+Compression is per content class rather than per file: text gets ZSTD,
+binary gets LZ4, incompressible data is stored, and each security
+capability sits behind its own Cargo feature — `key-wrap` for HPKE
+X25519 key wrap, `signing` for Ed25519 manifests, `http` for HTTP/S3/IPFS
+locators, `fuse` for read-only mounting — so the default build stays
+sovereign. The workspace is `#![forbid(unsafe_code)]` with zero C
+dependencies, which is a claim about build behaviour, not ideology: the
+default build compiles on any machine with a Rust toolchain, no
+pkg-config, no autotools, which is what makes the format usable
+air-gapped, in reproducible-build environments, and on CI targets that
+have no C cross-compiler.
+
+Seven codecs shipped in that first release — Store, LZ4, ZSTD, Brotli,
+DEFLATE, Snappy and decode-only XZ/LZMA2 — with dispatch by registration,
+so adding a codec is one file and one `register()` call. On a 440 MB text
+corpus against DwarFS 0.15.6, v0.1.0 measured 0.62 s create against
+1.00 s (1.6× faster), 0.59 s extract against 1.37 s (2.3× faster), and
+an image 8% smaller. The parallel writer and the content classifier did
+the work: chunks are classified and routed to their codec in parallel,
+with BLAKE3's rayon feature handling the hashing.
+
+The "why another format" argument has not changed since, and it is worth
+restating because it is the reason the project exists. `tar.gz` and
+`tar.xz` are universal but have no random access, no content addressing
+and no integrity beyond a per-block CRC. SquashFS is mature but needs
+kernel support or FUSE and is not content-addressed. DwarFS has excellent
+ratio and speed but a C++ codebase with build dependencies that do not
+survive air-gapped or fully reproducible builds. OSTree and casync are
+built for system updates and incremental sync, not for standalone image
+distribution.
+
+## The codec stack goes pure-Rust, and images go read-write
+
+Four weeks later the format was a different class of thing, and the
+[0.2.36 article](/blog/2026-08-05-v0.2.36-release/) covers it in full:
+read-write images with a crash-safe write-ahead log and an atomic
+`rename(2)` manifest swap, a tournament codec selector with short-circuit,
+nine profiles spanning the speed/ratio/read-heavy/write-heavy space,
+streaming writes, mmap-bounded peak memory, a cross-file compress cache,
+and **18 codec variants** — 16 of 17 omnizip crates with zero external
+dependencies.
+
+Two numbers from that release explain the shape of the month. The
+cumulative create-speed table showed what removing redundant work is
+worth: csv-synthetic 7.7×, wav-synthetic 8.8×, fits-synthetic 6.9×,
+tiny-files at max-ratio 4.7×, with ratios unchanged. And the
+where-we-stand table showed the format winning or tying ratio on every
+synthetic dataset while extract speed stayed dominated by decode cost.
+
+That release also set a habit the project still keeps: bugs found by
+measuring are filed upstream and the fix is absorbed in the next release.
+The from-spec LZ4 encoder in omnizip-lz4 0.14.18 produced output its own
+decoder rejected at the code-nibble-15 boundary; omnizip-rs fixed it
+within one release cycle and `lz4_flex` left the dependency tree
+entirely. A broken package-merge in `omnizip-libdeflate` was replaced
+with standard Huffman plus zlib CPI length limiting, which re-enabled the
+dynamic-Huffman path and bought 10–20% better ratio on text and binary
+inputs.
+
+## Crates you can verify, and a week of create speed
+
+By v0.2.51 the interesting work had moved from the format to what
+surrounds it: the five crates were on crates.io, and nothing shipped from
+a laptop again. `release-plz` owns versioning and publishes
+`limnifs-format`, `limnifs-ocb3`, `limnifs-core`, `limnifs-write` and
+`limni` in dependency order; the CI job exchanges a GitHub OIDC token for
+a short-lived crates.io token, so **no long-lived registry token exists
+anywhere**; every tag builds seven binaries (linux-gnu ×2, static musl
+×2, macOS ×2, Windows) with SHA-256 checksums and a CycloneDX SBOM per
+crate attached to the GitHub Release.
+
+Signing went offline in the same release: `limni sign-keygen`, `limni
+--sign-key` and `limni verify-sig` provide Ed25519 signatures over the
+image's ManifestRoot with OpenSSL-compatible PEM keys — three independent
+tamper checks (root match, signer identity, signature) and no network, no
+sigstore dependency.
+
+The ratio story of that release was the one the project had been chasing
+since v0.1.0. On the synthetic CSV benchmark (750K rows of structured
+records, 20 MB), the 0.16.7x omnizip codec line — block splitting plus
+context clustering in the from-spec Brotli encoder — put LimniFS's CSV
+ratio at **2.99% against the C Brotli reference encoder's own 6.23%**,
+a 2.1× win on the reference implementation's home ground:
+
+| Format | Create | Ratio |
+|---|---:|---:|
+| LimniFS (`balanced`) | 2.25 s | **2.99%** |
+| tar + zstd | 0.04 s | 4.79% |
+| DwarFS | 38.6 s | 3.59% |
+| SquashFS (zstd) | 0.02 s | 16.35% |
+
+The same release took create speed on that dataset down by 39× in a week,
+from three changes. The tree walk now overlaps compression — files flow
+to rayon workers through a bounded channel while the walk is still
+descending, with byte-identical output verified on a 400 MB tree. Drop
+level dedup images a container-layer-shaped tree (4,000 files, 262 MB,
+100 unique contents) in 0.2 s flat: 100 drops, a deterministic Merkle
+root, and cache hits shared by refcount instead of copied. And a quiet
+config bug was found by measuring: `inline_threshold` was documented
+per-profile but silently ignored. Once it applied, the measurements
+settled a design question — for tiny files, inline routing beats slab
+routing on both size and speed (87.1% and 4.6 s against 108.3% and 68.4 s
+on 50K unique 1 KiB files), because the shared inline table already
+dedups and one metadata stream compresses better than 50,000 independent
+chunks.
+
+Resilience came from the same month's scars: a panicking codec now
+degrades to the next candidate (Brotli → ZSTD → STORE) instead of killing
+the write — a guard that earned its keep twice in one month when upstream
+encoder bugs surfaced on inputs of 16 MB and above.
+
+## The read path catches up, and the gates go hard
+
+The
+[read-path rebuild](/blog/2026-08-26-v0.3.0-release/) fixed the problem
+the format's own success had created: a mounted 19.5 MB file read through
+8 KiB windows re-decompressed about 48 GiB. Seekable drop containers in
+the format itself, SIEVE caching, O(1) slab lookups and a public reader
+API fixed it at four layers — a cold window now decodes one 256 KiB
+frame instead of the whole drop, 85× faster first reads and 84× faster
+cold windowed reads at a 0.2% size cost. The release also carried the
+early line's one deliberate compatibility break, stated in the version
+number: the v0.2.65 image format is incompatible with 0.2.64 and earlier,
+so images written before it must be re-packed once.
+
+Nine patch releases in roughly thirty-six hours followed, and the
+[hardening arc](/blog/2026-08-27-v0.3.9-release/) is worth reading as a
+method rather than a version list: three serial tails found and
+parallelised (Phase-1 chunk hashing, dictionary re-compression,
+single-file extract decode), hard performance gates in CI for both read
+and create paths, a Windows gate that runs the full test suite and caught
+a real bug on its first run, and a self-healing release pipeline. The
+last release of the line changed no LimniFS code at all — it moved all 19
+omnizip codec dependencies from 0.16.96 to 0.21.7 and the create canary
+went 85 → 99 MB/s from the dependency change alone.
+
+## The milestones, v0.1.0 to v0.3.9
+
+- <span id="v0-1-0"></span>**0.1.0** — 2026-08-01 — the first release: a pure-Rust, content-addressed, Merkle-rooted image format with BLAKE3 drop identity, seven codecs, feature-flagged crypto and Reed-Solomon erasure coding; 1.6× faster create and 2.3× faster extract than DwarFS 0.15.6 on a 440 MB text corpus, at 8% smaller
+- **0.2.36** — 2026-08-05 — read-write images with a crash-safe WAL, a short-circuit tournament selector, nine profiles, 18 codec variants, the cross-file compress cache and 5–8× cumulative create speedups — [the full article](/blog/2026-08-05-v0.2.36-release/)
+- <span id="v0-2-51"></span>**0.2.51** — 2026-08-22 — the first crates.io releases behind trusted publishing, seven-platform binaries with SBOMs, offline Ed25519 signing, CSV ratio at 2.99% against the C Brotli reference's 6.23%, and a 39× create-speed week
+- **0.3.0** — 2026-08-26 — the read path rebuilt around seekable drops, SIEVE caching and a public reader API: 85× faster first reads at a 0.2% size cost — [the full article](/blog/2026-08-26-v0.3.0-release/)
+- **0.3.9** — 2026-08-27 — every hot path parallel, every path gated: three serial tails closed, hard CI gates for read and create, Windows running the whole suite, and the omnizip 0.21.7 ride-in — [the full article](/blog/2026-08-27-v0.3.9-release/)
+
+Everything after this line — the measured scorecard, the source-tree and
+extract-parity waves, and the release trains that followed — is on the
+[news index](/blog/), and the current numbers are always on the
+[performance page](/performance/).

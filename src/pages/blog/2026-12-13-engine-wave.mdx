@@ -104,19 +104,54 @@ DMS policy section (Shamir k-of-n) ships through the same writer path.
 ## And four fmt2 research spikes
 
 `limnifs-bench spikes` runs the time-boxed prototypes with verdicts
-(full write-up in `docs/fmt2-spike-results.md`):
+(full write-up in `docs/fmt2-spike-results.md`). Every spike
+round-trips or asserts correctness before it reports a number — these
+are working prototypes, not sketches — and none of them changes the v1
+wire format. Each verdict is an owner decision, which is why the numbers
+are printed next to the conclusion:
 
-- **VectorCDC (RAM)**: 11.5× faster than the FastCDC gear loop, but
-  −35.6 pp dedup on the edit probe — conditional, chunker-descriptor
-  profiles only.
-- **Absolute-offset LZ**: exact 4 KiB random-read touch, but the naive
-  entropy stage loses 25× ratio — parked pending a range-coder budget.
-- **Typed transform graphs** (CSV delta + transpose): **1,288× smaller
-  than flat ZSTD** on numeric telemetry — GO to prototype.
-- **Neural cold-text**: ceiling is 0.234 bits/byte (Brotli q11);
-  cold-tier-only candle prototype with explicit kill criteria.
+| Spike | The measurement | Verdict |
+|---|---|---|
+| **VectorCDC (RAM hashless chunker)** | 23.89 GB/s vs FastCDC's 2.08 GB/s (11.5×) on a 32 MiB corpus — but 58.54% dedup after 64 edits vs FastCDC's 94.14% (−35.6 pp) | conditional: chunker-descriptor profiles only |
+| **Absolute-offset LZ** | a 4 KiB random read touches exactly 4,096 B vs 262,144 B for a 256 KiB LMSK frame — but 68.8% vs 2.84% (a 25× ratio loss in the naive entropy stage) | parked pending a range-coder budget |
+| **Typed transform graphs (CSV delta + transpose)** | 559 B vs flat ZSTD's 720,113 B on 100k rows of telemetry — 1,288× smaller, 17.4 ms encode / 21.4 ms decode | GO to prototype |
+| **Neural cold-text** | ceiling 0.234 bits/byte against Brotli q11 on the cold-text sample | cold-tier candle prototype with explicit kill criteria |
+
+The two negative verdicts are as load-bearing as the positive one: a
+hashless chunker that is 11.5× faster and loses a third of its dedup is
+exactly the trade a backup engine must refuse, and the absolute-offset
+layout solves random-read amplification outright while its prototype
+entropy stage gives back 25× the space it saves. Recording that with
+numbers is what lets the program spend its next quarter on the range
+coder instead of re-litigating the chunker.
 
 Every claim above is enforced by tests on `main` — from a 10,000-snapshot
 vault lookup test to a CLI end-to-end bitrot-repair round trip. The
 format grew three optional sections and not one breaking change: v1
 readers still read everything they could before.
+
+## Using the primitives today
+
+None of this sits behind a feature branch; it is in the engine, and the
+CLI surface is the same one the tests drive:
+
+```bash
+# write an image with erasure coding: 4 data shards, 2 parity shards
+limni limn ./my-tree my.lim --ec-k 4 --ec-m 2
+
+# recompute the manifest root and audit drop content hashes
+limni verify --deep my.lim
+
+# reconstruct up to m corrupt or truncated shards per slab, byte-exactly
+limni repair my.lim
+```
+
+The writer-side switches are `WriteConfig` fields rather than CLI flags
+because they are policy, not per-command whims: `carry_forward` turns on
+stat-tuple carry-forward against a previous snapshot, and
+`capture_extended_metadata` opts a tree into the inode metadata superset
+— both off by default, so an image written without them is what it would
+have been before this wave. The verification primitives sit in
+`limnifs-core::verify`, so a storage product can audit a cold tier by
+sampled plan (`sample_plan` / `verify_sampled`, deterministic via
+Floyd's algorithm) without shelling out to the CLI at all.

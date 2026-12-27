@@ -33,6 +33,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install wasm-pack
         uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          # Pinned: the action's "latest" resolves through an unauthenticated
+          # GitHub API call and falls back to wasm-pack v0.9.1 when rate-limited,
+          # whose wasm-opt cannot parse current rustc output ("Only 1 table
+          # definition allowed in MVP").
+          version: v0.15.2
       - name: Build DropViz wasm
         run: wasm-pack build --release --target web --out-dir ../../public/wasm wasm/dropviz
       - name: Verify DropViz artifacts

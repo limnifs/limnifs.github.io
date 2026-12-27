@@ -12,6 +12,28 @@ import config from '../astro.config.mjs'
 const ARCHIVE_DIR = 'src/blog-archive'
 const DATED_POST_RE = /^(\d{4}-\d{2}-\d{2}-.+)\.mdx$/
 
+// The trains folded so far, with the release span each digest covers
+// (inclusive), so a note cannot be redirected into another train's digest.
+const FOLDED_TRAINS = [
+  {
+    digest: '2026-12-28-limnifs-engine-0-3-77-0-3-86-release-train',
+    from: [0, 3, 77],
+    to: [0, 3, 86],
+  },
+  {
+    digest: '2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train',
+    from: [0, 3, 88],
+    to: [0, 4, 4],
+  },
+]
+
+function compareVersions(a, b) {
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i]
+  }
+  return 0
+}
+
 function ensureBuild() {
   if (!existsSync(join('dist', 'index.html'))) {
     execFileSync('npm', ['run', 'build'], { stdio: 'pipe' })
@@ -44,6 +66,30 @@ test('folded release-train posts', async (t) => {
     const live = readdirSync('src/pages/blog').filter((name) => DATED_POST_RE.test(name))
     const both = archived.filter((name) => live.includes(name))
     assert.deepStrictEqual(both, [], `posts both live and archived: ${both.join(', ')}`)
+  })
+
+  await t.test('every archived note redirects into the digest for its own train', () => {
+    for (const name of archived) {
+      const slug = name.replace(/\.mdx$/, '')
+      const version = slug.match(/v(\d+)\.(\d+)\.(\d+)/)
+      assert.ok(version, `archived post without a release version: ${name}`)
+      const tuple = version.slice(1).map(Number)
+      const anchor = `v${tuple.join('-')}`
+      const train = FOLDED_TRAINS.find(
+        ({ from, to }) =>
+          compareVersions(from, tuple) <= 0 && compareVersions(tuple, to) <= 0,
+      )
+      assert.ok(train, `no folded train covers release ${tuple.join('.')}`)
+      assert.strictEqual(
+        redirects[`/blog/${slug}`],
+        `/blog/${train.digest}/#${anchor}`,
+        `${slug} does not redirect to its own entry in ${train.digest}`,
+      )
+      assert.ok(
+        existsSync(join('src', 'pages', 'blog', `${train.digest}.mdx`)),
+        `digest post is not a live blog page: ${train.digest}`,
+      )
+    }
   })
 
   await t.test('every redirect target is a built digest page with that anchor', () => {

@@ -28,6 +28,31 @@ const foldedRedirects = Object.fromEntries(
   ]),
 )
 
+// The LimniFS engine 0.3.77–0.3.86 release notes were folded the same way,
+// into the digest for that earlier train: src/blog-archive/ holds the
+// archived posts, outside the src/pages/blog route glob, so they no longer
+// build, list, or feed, and each former URL redirects to the entry for its
+// version in that digest's per-version list.
+const ENGINE_DIGEST_0_3_77 = '2026-12-28-limnifs-engine-0-3-77-0-3-86-release-train'
+const FOLDED_ENGINE_NOTES_0_3_77 = {
+  '2026-12-19-v0.3.77-extract-small-files': 'v0-3-77',
+  '2026-12-19-v0.3.78-extract-decoders-bulk-survey': 'v0-3-78',
+  '2026-12-19-v0.3.79-extract-pass3-bt4-walk': 'v0-3-79',
+  '2026-12-20-v0.3.80-extract-pass4': 'v0-3-80',
+  '2026-12-20-v0.3.81-cxf2-streaming-num-xform': 'v0-3-81',
+  '2026-12-20-v0.3.82-max-ratio-optimal-parser': 'v0-3-82',
+  '2026-12-20-v0.3.83-cxf2-integer-kind-fix': 'v0-3-83',
+  '2026-12-20-v0.3.84-extract-pass6-zstd-hotloop': 'v0-3-84',
+  '2026-12-21-v0.3.85-cxf2-decode-seekable-stream': 'v0-3-85',
+  '2026-12-21-v0.3.86-extract-pass9-zstd-scratch-grouping': 'v0-3-86',
+}
+const foldedRedirects_0_3_77 = Object.fromEntries(
+  Object.entries(FOLDED_ENGINE_NOTES_0_3_77).map(([slug, anchor]) => [
+    `/blog/${slug}`,
+    `/blog/${ENGINE_DIGEST_0_3_77}/#${anchor}`,
+  ]),
+)
+
 // LimniFS — site config
 // Served at https://www.limnifs.org (and https://limnifs.github.io).
 export default defineConfig({
@@ -42,7 +67,7 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
-  redirects: foldedRedirects,
+  redirects: { ...foldedRedirects, ...foldedRedirects_0_3_77 },
   vite: {
     plugins: [tailwindcss()],
   },

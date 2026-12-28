@@ -54,11 +54,11 @@ const repos = [
 
 <BaseLayout>
   <!-- RELEASE BANNER -->
-  <a href="/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/#v0-4-5" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
+  <a href="/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/#v0-4-6" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>v0.4.5.</strong> <code class="font-[var(--lm-mono)]">max-ratio</code> runs its xz step through two new transforms: <code class="font-[var(--lm-mono)]">text-xform</code> (0x32 — frequent words as two-byte codes ahead of xz: enwik9 22.10% → 21.18%, php 8.48% → 8.38%, python 20.33% → 20.17%) and <code class="font-[var(--lm-mono)]">shuffle+xz</code> (0x33 — float32 byte-shuffle ahead of the tuned xz stream: gpt2 83.34% → 77.45%), plus the new <code class="font-[var(--lm-mono)]">max-ratio-ultra</code>, <code class="font-[var(--lm-mono)]">max-ratio-blocks</code> and <code class="font-[var(--lm-mono)]">balanced-solid</code> profiles and BCJ filters for ARM, ARM-Thumb, PowerPC and SPARC.
+        <strong>v0.4.6.</strong> Proof-carrying range reads verify a file byte range against the manifest root alone, <code class="font-[var(--lm-mono)]">max-ratio</code>'s xz step runs through <code class="font-[var(--lm-mono)]">xml-xform</code> (0x34 — text-xform's word dictionary plus XML tag tokens: enwik9 21.18% → 21.16%), <code class="font-[var(--lm-mono)]">limni toc</code> emits the lazy-pull per-file slab-range index, and the fuzz harness runs 17 targets.
       </span>
       <span class="text-sm text-[var(--lm-text-3)]">Read the post →</span>
     </div>

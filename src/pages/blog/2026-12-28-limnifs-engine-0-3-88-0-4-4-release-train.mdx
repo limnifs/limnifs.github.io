@@ -381,7 +381,7 @@ and the compatibility rules in
 and
 [`docs/api-stability.md`](https://github.com/limnifs/limnifs/blob/main/docs/api-stability.md).
 
-## The releases, v0.3.88 to v0.4.4
+## The releases, v0.3.88 to v0.4.5
 
 - <span id="v0-3-88"></span>**0.3.88** — 2026-12-22 — `metadata-xform` (0x29) takes tiny-files to 13.73%, incompressible-chunk coalescing takes random to 100.0026%, a 32 MiB xz dictionary takes linux under 10%; extract and `balanced` create trims
 - <span id="v0-3-89"></span>**0.3.89** — 2026-12-22 — LMSK v1 is the default seekable container again, LMSK v2 is opt-in, vault snapshots keep v2, and a cross-version reader gate extracts with the 0.3.66 and 0.3.87 release readers
@@ -395,3 +395,4 @@ and
 - <span id="v0-4-2"></span>**0.4.2** — 2026-12-26 — dictionaries become content-addressed drops (dictionary section v2), dictionary-aware vault reads and compaction, write profiles record their name
 - <span id="v0-4-3"></span>**0.4.3** — 2026-12-26 — 64 MiB solid groups and a 64 MiB xz dictionary: every classic corpus beats tar+xz-6; the never-exceed group rule and the drop-ceiling config check
 - <span id="v0-4-4"></span>**0.4.4** — 2026-12-27 — `LIMNIFS_SOLID_GROUP_MEMORY_BUDGET_MB` bounds the solid-group pass, `http-tls` moves to `aws-lc-rs`, and RustCrypto 0.11 / `getrandom` 0.4 / `thiserror` 2 / `toml` 1.2
+- <span id="v0-4-5"></span>**0.4.5** — 2026-12-28 — `text-xform` (0x32) and `shuffle+xz` (0x33) in `max-ratio`: enwik9 22.10% → 21.18%, gpt2 83.34% → 77.45%, php 8.48% → 8.38%, python 20.33% → 20.17%; plus `max-ratio-ultra`, `max-ratio-blocks`, `balanced-solid`, BCJ composites `0x2A`–`0x31`, the memory-budget default (half the installed RAM), whole-second mtimes, direct STORE writes; no post on this site, from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)

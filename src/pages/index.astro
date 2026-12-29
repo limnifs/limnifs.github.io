@@ -54,11 +54,11 @@ const repos = [
 
 <BaseLayout>
   <!-- RELEASE BANNER -->
-  <a href="/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/#v0-4-6" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
+  <a href="/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/#v0-4-7" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>v0.4.6.</strong> Proof-carrying range reads verify a file byte range against the manifest root alone, <code class="font-[var(--lm-mono)]">max-ratio</code>'s xz step runs through <code class="font-[var(--lm-mono)]">xml-xform</code> (0x34 — text-xform's word dictionary plus XML tag tokens: enwik9 21.18% → 21.16%), <code class="font-[var(--lm-mono)]">limni toc</code> emits the lazy-pull per-file slab-range index, and the fuzz harness runs 17 targets.
+        <strong>v0.4.7.</strong> Limnium's engine issues land in one patch release: JSON schema + serde for the PoR, erasure, proof and anchor-report types, the public deep verify + self-healing repair orchestrator, <code class="font-[var(--lm-mono)]">erase_drops</code> by drop id, the <code class="font-[var(--lm-mono)]">Locator</code>/<code class="font-[var(--lm-mono)]">MultiLocator</code> custom-transport extension point, hybrid X25519 + ML-KEM-768 key wrap (<code class="font-[var(--lm-mono)]">key-wrap-pq</code>), the pluggable external-key interface, the EROFS reader/verifier and the independent <code class="font-[var(--lm-mono)]">limnifs-reader</code>; <code class="font-[var(--lm-mono)]">max-ratio</code> gains cross-group warm-start, <code class="font-[var(--lm-mono)]">ml-xform</code> (0x35), <code class="font-[var(--lm-mono)]">precomp-deflate</code>/<code class="font-[var(--lm-mono)]">precomp-jpeg</code> (0x36/0x37) and the shared corpus dictionary.
       </span>
       <span class="text-sm text-[var(--lm-text-3)]">Read the post →</span>
     </div>

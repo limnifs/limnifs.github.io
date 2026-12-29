@@ -381,7 +381,7 @@ and the compatibility rules in
 and
 [`docs/api-stability.md`](https://github.com/limnifs/limnifs/blob/main/docs/api-stability.md).
 
-## The releases, v0.3.88 to v0.4.6
+## The releases, v0.3.88 to v0.4.7
 
 - <span id="v0-3-88"></span>**0.3.88** — 2026-12-22 — `metadata-xform` (0x29) takes tiny-files to 13.73%, incompressible-chunk coalescing takes random to 100.0026%, a 32 MiB xz dictionary takes linux under 10%; extract and `balanced` create trims
 - <span id="v0-3-89"></span>**0.3.89** — 2026-12-22 — LMSK v1 is the default seekable container again, LMSK v2 is opt-in, vault snapshots keep v2, and a cross-version reader gate extracts with the 0.3.66 and 0.3.87 release readers
@@ -397,3 +397,4 @@ and
 - <span id="v0-4-4"></span>**0.4.4** — 2026-12-27 — `LIMNIFS_SOLID_GROUP_MEMORY_BUDGET_MB` bounds the solid-group pass, `http-tls` moves to `aws-lc-rs`, and RustCrypto 0.11 / `getrandom` 0.4 / `thiserror` 2 / `toml` 1.2
 - <span id="v0-4-5"></span>**0.4.5** — 2026-12-28 — `text-xform` (0x32) and `shuffle+xz` (0x33) in `max-ratio`: enwik9 22.10% → 21.18%, gpt2 83.34% → 77.45%, php 8.48% → 8.38%, python 20.33% → 20.17%; plus `max-ratio-ultra`, `max-ratio-blocks`, `balanced-solid`, BCJ composites `0x2A`–`0x31`, the memory-budget default (half the installed RAM), whole-second mtimes, direct STORE writes; no post on this site, from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
 - <span id="v0-4-6"></span>**0.4.6** — 2026-12-29 — proof-carrying range reads (`RangeProof`, `prove_range`, `verify_range`, `limni prove-range` / `verify-range`), `xml-xform` (0x34) as `max-ratio`'s xz step (enwik9 21.18% → 21.16%, linux −5,660 B, silesia −3,028 B, php/python unchanged), the lazy-pull TOC (`limnifs_core::toc`, `limni toc`) and the fuzz harness at 17 targets; no post on this site, from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-7"></span>**0.4.7** — 2026-12-29 — Limnium engine program: serde + JSON schemas for the PoR, erasure, proof and anchor-report types (#591), `deep_verify_and_repair` (#592), `erase_drops` by drop id (#593), the `Locator`/`MultiLocator` custom-transport extension point with structured remote error classes (#594), hybrid X25519 + ML-KEM-768 key wrap (`key-wrap-pq`, #570), the pluggable external-key custody interface (#595), the EROFS reader/verifier (#596) and the versioned format spec + SHA-256-pinned vectors + independent `limnifs-reader` (#571); `max-ratio` gains cross-group warm-start (#557), `ml-xform` (0x35, #560), `precomp-deflate`/`precomp-jpeg` (0x36/0x37, #562) and the shared corpus dictionary (#564); from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)

@@ -1,0 +1,359 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import rawMatrix from '../../data/competitor-matrix.json'
+import type { CompetitorMatrix } from '../../data/benchmark-types'
+import {
+  FEATURE_COLUMNS,
+  FEATURE_ROWS,
+  DECISIONS,
+  NOT_FOR,
+  COMPETITOR_MATRIX_DOC,
+  DASHBOARD_DOC,
+  SCORECARD_DOC,
+  REAL_WORKLOADS_DOC,
+  type Cell,
+} from '../../data/compare'
+
+const matrix = rawMatrix as unknown as CompetitorMatrix
+const strong = matrix.strong_matrix
+const snapshot = matrix.shipped_defaults.documented_snapshot
+const latestLosses = strong.losses.filter((x) => x.series === 'latest')
+const matrixLosses = strong.losses.filter((x) => x.series === 'matrix_date')
+
+const STRONG_TOOLS: Array<{ id: string; label: string }> = [
+  { id: '7z-mx9', label: '7z -mx9' },
+  { id: 'xz-9e', label: 'xz -9e' },
+  { id: 'brotli-q11-lw', label: 'brotli q11 lw' },
+  { id: 'zstd-22-long', label: 'zstd -22 long' },
+]
+
+const markOf: Record<Cell, string> = { yes: '✓', partial: '~', no: '✗' }
+const markClass: Record<Cell, string> = {
+  yes: 'text-[var(--lm-accent)]',
+  partial: 'text-[var(--lm-text-2)]',
+  no: 'text-[var(--lm-text-3)]',
+}
+
+const pct = (v: number | null | undefined, digits = 4) =>
+  v === null || v === undefined ? 'n/a' : `${v.toFixed(digits)}%`
+const pp = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(4)} pp`
+const bytes = (v: number | null | undefined) =>
+  v === null || v === undefined ? 'n/a' : v.toLocaleString('en-US')
+---
+
+<BaseLayout
+  title="Compare — LimniFS"
+  description="How LimniFS compares with tar+xz, SquashFS, DwarFS, EROFS, composefs and OCI layers: a feature matrix, when to choose LimniFS, and the measured head-to-heads — including where LimniFS loses."
+>
+  <section class="relative overflow-hidden pt-32 pb-10">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >λ</span>
+    </div>
+    <div class="relative mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">λιμνη · COMPARE</p>
+      <h1 class="mt-3">Choose for the job.<br />Check the measurements.</h1>
+      <p class="mt-6 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        A feature matrix grounded in the v0.4.14 docs, a decision list that links the use-case
+        pages, and the dated head-to-head numbers from the published competitor matrix — with the
+        rows where LimniFS loses shown alongside the wins.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3 text-sm">
+        <a class="lm-btn lm-btn-primary" href="/benchmarks/">Full benchmark dashboard</a>
+        <a class="lm-btn lm-btn-ghost" href="/use-cases/">Use cases</a>
+        <a class="lm-btn lm-btn-ghost" href="/performance/">Performance</a>
+      </div>
+      <p class="mt-3 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+        Benchmark JSON synced from limnifs/limnifs ({matrix.schema}) · generated
+        {matrix.generated_by} · committed
+        <a class="font-medium text-[var(--lm-accent)]" href={COMPETITOR_MATRIX_DOC}>competitor matrix</a> ·
+        <a class="font-medium text-[var(--lm-accent)]" href={SCORECARD_DOC}>scorecard</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">FEATURE MATRIX</p>
+    <h2>What each format is.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">✓</span> yes ·
+      <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">~</span> partial / external ·
+      <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">✗</span> no.
+      Hand-written from the v0.4.14 repository docs (README, docs/configuration.md, docs/read-api.md,
+      docs/erofs.md, docs/format-spec.md, docs/custom-locators.md, docs/lazy-pull-toc.md, docs/por.md,
+      docs/anchoring.md, docs/selective-disclosure.md, docs/cryptographic-erasure.md,
+      docs/landscape-2027.md §3).
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[1500px] text-left text-xs">
+        <thead>
+          <tr>
+            <th class="sticky left-0 bg-[var(--lm-bg)]">Format</th>
+            {FEATURE_COLUMNS.map((col) => <th>{col.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            FEATURE_ROWS.map((row) => (
+              <tr>
+                <td class="sticky left-0 bg-[var(--lm-bg)] font-semibold text-[var(--lm-text-1)]">
+                  {row.href ? (
+                    <a class="hover:text-[var(--lm-accent)]" href={row.href}>{row.name}</a>
+                  ) : (
+                    row.name
+                  )}
+                </td>
+                {FEATURE_COLUMNS.map((col) => {
+                  const cell = row.cells[col.id]
+                  return (
+                    <td>
+                      <span class={`font-[var(--lm-mono)] text-sm ${markClass[cell.mark]}`}>
+                        {markOf[cell.mark]}
+                      </span>
+                      {cell.note && (
+                        <span class="ml-1 text-[10px] leading-tight text-[var(--lm-text-3)]">{cell.note}</span>
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      Deliberately <strong>not claimed</strong> for v0.4.14 because they are not in the CLI/README:
+      OCI registry push/pull, composefs CLI export, SquashFS/DwarFS input readers for
+      <code>limni convert</code>, and Sigstore keyless signing. LimniFS exports EROFS
+      (<code>limni export-erofs</code>) and signs manifests with Ed25519 / ML-DSA keys.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">WHEN TO CHOOSE LIMNIFS</p>
+    <h2>Decision list.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Match the job to a use-case page; each page carries the commands, evidence and honest limits.
+    </p>
+    <div class="mt-6 grid gap-4">
+      {
+        DECISIONS.map((d) => (
+          <article class="lm-card p-5">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <h3 class="text-base font-semibold text-[var(--lm-text-1)]">{d.job}</h3>
+              <a href={d.href} class="text-sm font-medium text-[var(--lm-accent)]">{d.linkLabel} →</a>
+            </div>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{d.verdict}</p>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="lm-card mt-6 p-5">
+      <h3 class="text-base font-semibold text-[var(--lm-text-1)]">When not to choose LimniFS (v0.4.14)</h3>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+        {NOT_FOR.map((item) => <li>— {item}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">HEAD-TO-HEAD · STRONGEST SAME-CLASS TOOLS</p>
+    <h2>Compression ratio, with the losses visible.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Raw <code>competitor_matrix.py</code> measurements from {strong.date} ({strong.platform}):
+      the same <code>tar cf -</code> stream piped through each tool at its strongest same-class
+      settings, compressed bytes counted without storing them. Competitor columns are raw bytes /
+      corpus plaintext. The <code>max-ratio</code> columns are LimniFS rows recorded in the dated
+      scorecard sections (matrix date vs latest engine 0.4.9) — different dates and engines, not a
+      same-day re-run. Ratio is %, lower is better.
+    </p>
+
+    <h3 class="mt-6 text-base font-semibold text-[var(--lm-text-1)]">Tools, versions and exact flags</h3>
+    <div class="mt-3 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-xs">
+        <thead>
+          <tr><th>Tool</th><th>Version</th><th>Exact flags</th></tr>
+        </thead>
+        <tbody>
+          {
+            strong.tools.map((t) => (
+              <tr>
+                <td class="font-[var(--lm-mono)]">{t.id}</td>
+                <td>{t.version}</td>
+                <td class="font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-2)]">{t.flags}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[1100px] text-left text-xs">
+        <thead>
+          <tr>
+            <th>Corpus (plaintext B)</th>
+            <th class="text-right">max-ratio (matrix date)</th>
+            <th class="text-right">max-ratio-ultra</th>
+            <th class="text-right">max-ratio (latest 0.4.9)</th>
+            {STRONG_TOOLS.map((t) => <th class="text-right">{t.label}</th>)}
+            <th class="text-right">Best competitor</th>
+            <th>Verdict (latest)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            strong.corpora.map((c) => {
+              const vLatest = c.verdicts.latest ?? c.verdicts.matrix_date
+              const vMatrix = c.verdicts.matrix_date
+              const best = c.best_competitor
+              return (
+                <tr>
+                  <td class="font-[var(--lm-mono)]">
+                    {c.corpus} <span class="text-[var(--lm-text-3)]">({bytes(c.plaintext_bytes)})</span>
+                  </td>
+                  <td class="text-right font-[var(--lm-mono)]">{pct(c.limnifs.matrix_date?.ratio_percent)}</td>
+                  <td class="text-right font-[var(--lm-mono)]">{pct(c.limnifs.matrix_date_ultra?.ratio_percent)}</td>
+                  <td class="text-right font-[var(--lm-mono)]">{pct(c.limnifs.latest?.ratio_percent)}</td>
+                  {STRONG_TOOLS.map((t) => (
+                    <td class="text-right font-[var(--lm-mono)]">
+                      {c.competitors[t.id]?.installed === false ? 'n/a' : pct(c.competitors[t.id]?.ratio_percent)}
+                    </td>
+                  ))}
+                  <td class="text-right font-[var(--lm-mono)]">
+                    {pct(best.ratio_percent)} <span class="text-[var(--lm-text-3)]">({best.tool})</span>
+                  </td>
+                  <td>
+                    {vLatest && (
+                      <span
+                        class="font-[var(--lm-mono)]"
+                        style={vLatest.result === 'loss' ? 'color: var(--color-vermillion-deep)' : undefined}
+                      >
+                        {vLatest.result.toUpperCase()} {pp(vLatest.gap_pp)} vs {vLatest.best_tool}
+                      </span>
+                    )}
+                    {vMatrix && (
+                      <span class="block text-[10px] text-[var(--lm-text-3)]">
+                        matrix date: {vMatrix.result.toUpperCase()} {pp(vMatrix.gap_pp)}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt-8 text-base font-semibold text-[var(--lm-text-1)]">Where LimniFS loses in this matrix</h3>
+    <ul class="mt-3 space-y-1.5 text-sm leading-relaxed text-[var(--lm-text-2)]">
+      {
+        latestLosses.map((x) => (
+          <li>
+            <span class="font-[var(--lm-mono)] text-xs">{x.corpus}</span> — latest max-ratio{' '}
+            <span style="color: var(--color-vermillion-deep)" class="font-[var(--lm-mono)] text-xs">
+              {pp(x.gap_pp)}
+            </span>{' '}
+            behind <span class="font-[var(--lm-mono)] text-xs">{x.best_tool}</span>{' '}
+            ({pct(x.limnifs_ratio_percent)} vs {pct(x.best_ratio_percent)}), {x.date}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      At the {strong.date} matrix date the losses were:
+      {matrixLosses.map((x) => ` ${x.corpus} ${pp(x.gap_pp)} vs ${x.best_tool};`).join('')}
+      see <a class="font-medium text-[var(--lm-accent)]" href={COMPETITOR_MATRIX_DOC}>competitor-matrix.md</a>
+      for every bytes/wall cell and the create-cost table.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">HEAD-TO-HEAD · SHIPPED-DEFAULT SCORECARD FORMATS</p>
+    <h2>Against tar+xz, SquashFS, DwarFS, EROFS.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The scorecard's v0.3.88 snapshot (2026-12-22): <code>max-ratio</code> vs the best competitor
+      per dataset among the shipped-default formats (tar+xz-6, tar+zstd-1, SquashFS zstd-1 and
+      zstd-15, DwarFS -l6, EROFS lz4hc). Exact flags and versions are in
+      <a class="font-medium text-[var(--lm-accent)]" href="/benchmarks/">the dashboard</a>.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th class="text-right">max-ratio (v0.3.88)</th>
+            <th class="text-right">Best competitor</th>
+            <th>Tool</th>
+            <th class="text-right">Gap</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            snapshot.rows.map((r) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{r.dataset}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(r.limnifs_ratio_percent)}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(r.best_competitor_ratio_percent, 2)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{r.best_competitor_tool}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pp(r.gap_pp ?? 0)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">
+                  {(r.result ?? '').toUpperCase()}
+                  {r.result === 'parity' && <span class="ml-1 text-[var(--lm-text-3)]">within 0.003 pp</span>}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The latest 0.4.9 <code>max-ratio</code> rows (e.g. php 8.3726%, python 20.1440%, enwik9
+      20.9589%, silesia 22.6421%, gpt2 77.4483%, whisper-tiny 43.0074%, resnet50 85.1062%, linux
+      9.9167%) are in the <a class="font-medium text-[var(--lm-accent)]" href="/benchmarks/">dashboard</a>
+      and <a class="font-medium text-[var(--lm-accent)]" href={COMPETITOR_MATRIX_DOC}>competitor-matrix.md</a>;
+      real layered workloads (OCI layers, package mirror, Whisper-tiny serializations) are in
+      <a class="font-medium text-[var(--lm-accent)]" href={REAL_WORKLOADS_DOC}>docs/real-workloads.md</a>.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8 pb-20">
+    <p class="lm-eyebrow mb-3">WHERE LIMNIFS LOSES — THE REST OF THE RECORD</p>
+    <h2>Limits named.</h2>
+    <div class="mt-6 grid gap-4">
+      {
+        matrix.documented_losses.map((item) => (
+          <article class="lm-card p-5">
+            <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">{item.area} · {item.date}</p>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+              <strong class="text-[var(--lm-text-1)]">{item.summary}</strong> {item.details}
+            </p>
+            <p class="mt-2 font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-3)]">{item.source}</p>
+          </article>
+        ))
+      }
+    </div>
+    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+      <a href="/benchmarks/" class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Benchmark dashboard</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          Tables, flags, hosts and dates rendered from the CI-published JSON — plus the raw JSON and
+          the run-it-yourself script.
+        </p>
+      </a>
+      <a href={DASHBOARD_DOC} class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">docs/prominence/benchmark-dashboard.md</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          The generated Markdown dashboard with the losses, raw runs, engine 0.4.9 rows and exact
+          flags, in the limnifs/limnifs repository.
+        </p>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

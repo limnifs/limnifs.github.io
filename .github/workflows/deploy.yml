@@ -44,6 +44,9 @@ jobs:
       - name: Verify DropViz artifacts
         run: test -s public/wasm/dropviz.js && test -s public/wasm/dropviz_bg.wasm
 
+      - name: Refresh benchmark data from limnifs/limnifs (published JSON)
+        run: node scripts/sync-benchmark-data.mjs || echo "::warning::benchmark data sync failed; using committed JSON"
+
       - name: Build
         run: npm run build
         env:

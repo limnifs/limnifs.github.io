@@ -5,7 +5,7 @@ const specSections = [
   { name: 'Identity',            href: '/spec/identity/',       note: '§1 — DropId = BLAKE3(plaintext), ManifestRoot, the representation plane' },
   { name: 'Drop store',          href: '/spec/drop-store/',     note: '§3 — slabs, drop records, solid windows, Reed–Solomon shards' },
   { name: 'Metadata',            href: '/spec/metadata/',       note: '§4 — inodes, the deterministic Merkle B-tree, slice maps' },
-  { name: 'Manifest',            href: '/spec/manifest/',       note: '§5 — the 16-byte header, nine sections, the Merkle root' },
+  { name: 'Manifest',            href: '/spec/manifest/',       note: '§5 — the 16-byte header, ten Merkle slots, the Merkle root' },
   { name: 'Addressing',          href: '/spec/addressing/',     note: '§6 — locators and address resolution' },
   { name: 'Overlays',            href: '/spec/overlays/',       note: '§7 — overlay chains' },
   { name: 'Derivations',         href: '/spec/derivations/',    note: '§8 — delta, flatten, turnover' },
@@ -22,6 +22,7 @@ const specSections = [
 
 const ways = [
   { name: 'Get started', href: '/get-started/', note: 'Install limni, create a first .lim image, and pick a profile.' },
+  { name: 'CLI reference', href: '/docs/cli/', note: 'Every limni subcommand and flag, generated from limni --help, with the build feature gate for each optional flag.' },
   { name: 'Product overview', href: '/product/', note: 'What LimniFS is, the three layers, the decisions behind the format, and its scope and limits.' },
   { name: 'Audiences', href: '/audiences/', note: 'Who LimniFS is for — five team profiles with capabilities, evidence and limits.' },
   { name: 'Use cases', href: '/use-cases/', note: 'Seven jobs to be done, from model distribution to long-term archival and remote reads.' },

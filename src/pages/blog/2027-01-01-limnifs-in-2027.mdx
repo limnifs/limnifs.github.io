@@ -100,9 +100,13 @@ with S3 SigV4 signing behind opt-in `s3-auth`, solid-window `balanced`
 (php 19.28% → 11.42%, python 35.65% → 24.74%, linux 26.53% → 13.85%,
 silesia 43.96% → 29.88%), a 128 MiB drop ceiling, the internal security
 pre-audit package for limnifs/limnifs#491 and the
-`docs/landscape-2027.md` memo; the
-[changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
-is the record of every release.
+`docs/landscape-2027.md` memo, and closed at **v0.4.16** with PPMd7 on
+text solid groups (enwik9 ≤19.6685%, 0.24 pp ahead of brotli 1.2.1 q11
+lw), opt-in tensor-level `ml-tensor-delta` (codec 0x39), a byte-exact
+zlib re-encoder in `precomp-deflate`, and per-class adaptive LMSK v2
+frames in `archive`; the [release-train digest](/blog/2027-01-01-limnifs-engine-0-4-10-0-4-16-release-train/)
+and the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+are the record of every release.
 
 The site changed with the work. It now presents an
 [audience- and use-case-based information architecture](/audiences/),
@@ -134,10 +138,10 @@ citing dated measured numbers.
   solid-group decode unit caps it. The issue evaluates a
   context-modelling or PPM-class coder, a text model that carries state
   across solid groups, and richer `text-xform` / `xml-xform` coding.
-  Acceptance: a dated scorecard section on the four text corpora at the
-  strongest same-class settings, `max-ratio` within 0.2 pp of the best
-  general-purpose tool on all four, create CPU and RSS within the budget
-  knobs, and no regression on the non-text rows.
+  v0.4.16 shipped PPMd7 on ≥8 MiB non-binary solid groups and took
+  enwik9 to ≤19.6685% (0.24 pp ahead of brotli q11 lw); php, python and
+  linux still trail brotli by 0.088 / 0.278 / 0.299 pp (scorecard,
+  2026-12-31).
 - **ML tensor-level dedup and delta ([#656](https://github.com/limnifs/limnifs/issues/656)).**
   Chunk-level dedupe finds whole-block repeats between model versions and
   serializations; tensor-level dedup and delta address the partial
@@ -198,15 +202,21 @@ audit), #69 (translations), #70 (a CLI reference generated from
   groups took a cold random 8 KiB read from 0.63 to 1.14 s CPU on python
   and to 3.3 s CPU on gpt2 weights, sequential read of the 4.3 MB python
   file from 0.61 to 1.06 s CPU, and peak RSS to 2.1 GB on python, 9.8 GB
-  on linux and 9.0 GB on enwik9 at 10 cores. `archive` and
-  `max-ratio-seekable` keep 4 MiB frames for bounded reads (python
-  21.35%). The memory budget bounds the pass without changing output
-  bytes.
-- **Text ratio still trails large-window Brotli.** The gap at 0.4.9 is
-  +1.05 pp on enwik9, +0.30 pp on linux, +0.28 pp on python and +0.09 pp
-  on php; closing it is workstream #655, not a 2026 result. Create CPU is
-  real: `max-ratio` measured 763 s on enwik9 against `tar+xz-6`'s 684 s
-  at v0.4.0, and 818 s at 64 MiB groups (was 707 s at 32 MiB).
+  on linux and 9.0 GB on enwik9 at 10 cores. `archive` emits per-class adaptive LMSK v2 frames (4 MiB brotli-lw
+  text / 2 MiB shuffle+zstd weight): on bounded trees a cold 8 KiB read is
+  21.4–35.5 ms CPU on python (+1.54–1.95 pp ratio) and 7.3 ms on gpt2
+  (−0.18 pp), while `max-ratio-seekable` keeps 4 MiB LMSK v1 frames
+  (python 21.35%). The memory budget bounds the pass without changing
+  output bytes.
+- **Text ratio: enwik9 ahead, php/python/linux still trail large-window
+  Brotli.** At the 0.4.9 scorecard the gaps were +1.05 pp on enwik9,
+  +0.30 pp on linux, +0.28 pp on python and +0.09 pp on php. v0.4.16's
+  PPMd7 (`max-ratio`, ≥8 MiB non-binary solid groups) took enwik9 to
+  ≤19.6685% — 0.24 pp ahead of brotli 1.2.1 `-q 11 --large_window=30`
+  (19.9103%) — while php (+0.088 pp), python (+0.278 pp) and linux
+  (+0.299 pp) keep their documented losses. Create CPU is real:
+  `max-ratio` measured 763 s on enwik9 against `tar+xz-6`'s 684 s at
+  v0.4.0, and 818 s at 64 MiB groups (was 707 s at 32 MiB).
 - **`brotli-lw` stays opt-in.** Codec 0x38 is registered and selectable
   through `tournament.codecs` but is in no built-in profile: it never
   beat `xml-xform` on valid groups (#640).
@@ -240,11 +250,11 @@ audit), #69 (translations), #70 (a CLI reference generated from
   (`flax_model.msgpack`) instead of an ~84 MiB archive.
 - **Windows binaries do not mount.** FUSE mount is Unix-only; the
   Windows and macOS read-only mount paths are #662.
-- **The newest engine releases have changelog records, not site notes.**
-  v0.4.10–v0.4.15 shipped on 30–31 December after the last release
-  digest; their detail lives in the
-  [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
-  and the [v0.4.4 → v0.4.15 compare view](https://github.com/limnifs/limnifs/compare/limni-v0.4.4...limni-v0.4.15).
+- **The 30–31 December releases have a digest, not per-version notes.**
+  v0.4.10–v0.4.16 shipped after the last release digest; their record is
+  the [release-train digest](/blog/2027-01-01-limnifs-engine-0-4-10-0-4-16-release-train/),
+  the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+  and the [v0.4.4 → v0.4.16 compare view](https://github.com/limnifs/limnifs/compare/limni-v0.4.4...limni-v0.4.16).
 
 ## The LimniFS team thanks the community and wishes a happy New Year
 

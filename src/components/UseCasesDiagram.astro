@@ -28,11 +28,11 @@
 
   {/* Five scenario nodes around the center */}
   {[
-    { x: 80,  y: 70,  label: 'Packaging',  sub: 'tebako · single-file exe', icon: '📦' },
-    { x: 400, y: 70,  label: 'CI / Builds', sub: 'tiny deltas · HTTP range', icon: '🔄' },
-    { x: 50,  y: 290, label: 'Archival',   sub: 'EC · DMS escrow', icon: '🗄' },
-    { x: 400, y: 290, label: 'IPFS',        sub: 'multihash · CAR · P2P', icon: '🌐' },
-    { x: 240, y: 330, label: 'Containers',  sub: 'composefs · signed', icon: '🐳' },
+    { x: 80,  y: 70,  label: 'Packaging',  sub: 'app images · .lim', icon: '📦' },
+    { x: 400, y: 70,  label: 'CI / Builds', sub: 'layers · HTTP range', icon: '🔄' },
+    { x: 50,  y: 290, label: 'Archival',   sub: 'EC · deepen · anchors', icon: '🗄' },
+    { x: 400, y: 290, label: 'IPFS',        sub: 'ipfs: locator · multihash', icon: '🌐' },
+    { x: 240, y: 330, label: 'Containers',  sub: 'OCI layout · EROFS export', icon: '🐳' },
   ].map((node) => (
     <g>
       {/* Connection line */}

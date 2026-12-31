@@ -1,9 +1,28 @@
 ---
-// Archived: the five-scenario page was superseded by the Use cases
-// section (src/pages/use-cases/). This file is outside src/pages and is
-// not built or routed; /scenarios/ is a meta-refresh stub to /use-cases/.
-// Retained for history only — some commands and claims here are not part
-// of the v0.4.14 CLI (see limnifs.github.io issue #68).
+// ARCHIVED — retained for history only; this file is NOT built or routed.
+//
+// The five-scenario page was superseded by the Use cases section
+// (src/pages/use-cases/). This file lives outside src/pages so Astro never
+// builds it; /scenarios/ is a meta-refresh stub to /use-cases/.
+//
+// The commands and claims below are the original design-stage copy and are
+// NOT a description of the v0.4.16 CLI or repository. Known items that do
+// not exist in v0.4.16 (see limnifs.github.io issue #68):
+//   - limni delta, limni push (with --sign fulcio), limni export-car,
+//     limni import-car, limni pin, limni sweep/dms/archive/tier flags
+//   - limni mount --kernel-path composefs / --overlay / --verify-signature
+//     (v0.4.16 mount is a read-only FUSE mount and nothing else)
+//   - gs:// and az:// as built-in locators (s3://, http(s)://, ipfs:// and
+//     custom Locator implementations are the v0.4.16 built-ins)
+//   - hot/warm/cold storage-class hints as a CLI feature (slab hints §5.11
+//     are a library/manifest primitive) and a "cuckoo drop registry" CLI
+//     (the deletable cuckoo filter is a library primitive, §5.12)
+//   - tebako adoption (the repository carries a proposal:
+//     docs/tebako-integration-proposal.md)
+//   - limni-p2p:// as a shipped locator or mirror racing (the v0.4.16
+//     reader fails over across locators in manifest order)
+//
+// Current, sourced content: /use-cases/, /get-started/, /docs/cli/.
 import BaseLayout from '../layouts/BaseLayout.astro'
 
 const scenarios = [
@@ -62,7 +81,7 @@ limni mount build-N.lim --overlay delta-N-to-N+1.lim /mnt/build`,
     problem:
       'OCI images are not content-addressed at the right granularity. SquashFS has no signed roots. composefs requires metadata in a specific format. None of them compose: signing, content addressing, range streaming, and kernel-native mounting all live in different ecosystems.',
     solution: [
-      '**<code>.lim</code> images are content-addressed at the drop level** (small files dedup) and Merkle-rooted at the image level (signed identity).',
+      '**<code>.lim</code> images are content-addressed at the drop level** (small files dedup) and Merkle-rooted at the image level (signed identity). <em>(Archived: the <code>limni push</code> / composefs mount commands below never shipped; v0.4.16 has <code>limni export-oci</code> and <code>limni export-erofs</code>.)</em>',
       'The metadata layer is a deterministic Merkle B-tree — naturally aligned with composefs\'s verified-mount model.',
       'Optional sigstore signature bundle over the <code>ManifestRoot</code>; the kernel verifies before mounting.',
       'Slabs cache locally; the locator layer fills the cache from any registry, mirror, or P2P source.',
@@ -81,7 +100,7 @@ limni mount my-app.lim /mnt/app --kernel-path composefs --verify-signature`,
     problem:
       'You must keep records for decades. Drives fail. Custodians leave. Storage classes are expensive. Compression that was good enough at write time is wasteful ten years later — but re-encoding breaks every existing reference.',
     solution: [
-      '**Per-slab Reed-Solomon erasure coding** (k of k+m) keeps data readable even when whole storage backends disappear.',
+      '**Per-slab Reed-Solomon erasure coding** (k of k+m) keeps data readable even when whole storage backends disappear. <em>(Archived: the <code>limni archive --ec k=4,m=2</code> syntax below is not the v0.4.16 CLI; use <code>limni limn --ec-k 4 --ec-m 2</code> and <code>limni repair</code>.)</em>',
       '**Shamir k-of-n DMS escrow** splits the image key across custodians; the image stays readable if any k of them cooperate.',
       '**Hypolimnion deepening** re-compresses cold drops in the background (zstd, lzma, brotli per Seine class). Identity never changes; references stay valid.',
       'Manifest carries EC + DMS metadata inline — the format itself encodes the durability story.',
@@ -106,7 +125,7 @@ limni deepen records.lim -o records-v2.lim --codec brotli:11`,
       '**<code>DropId = BLAKE3(plaintext)</code>** is multihash-compatible. Every drop is pinnable as an IPFS CID.',
       'Slabs batch many drops into one object — the Taobao TFS lesson. No per-block overhead.',
       'Overlay chains pin as DAGs; the manifest references base slabs at their CIDs.',
-      'Optional <code>limni-p2p://</code> locator races mirrors in parallel; lying locators are caught by <code>BLAKE3 == DropId</code> verification and demoted.',
+      'Optional <code>limni-p2p://</code> locator races mirrors in parallel; lying locators are caught by <code>BLAKE3 == DropId</code> verification and demoted. <em>(Archived: v0.4.16 has no <code>limni-p2p://</code> locator implementation and no parallel mirror racing. It registers file/http(s)/s3/ipfs and custom Locator schemes, fails over across mirrors in manifest order with classified retry, and verifies every fetched window against its <code>DropId</code>.)</em>',
     ],
     code: `# export a .lim as an IPFS CAR (one DAG, pinnable anywhere)
 limni export-car my-app.lim -o my-app.car
@@ -121,10 +140,26 @@ limni pin --ipfs my-app.lim`,
 ---
 
 <BaseLayout
-  title="Scenarios — LimniFS"
-  description="Five problems LimniFS solves: software packaging (tebako), CI/build artifact distribution, container-adjacent images, archival/compliance, and IPFS / decentralized distribution."
+  title="Archived: Scenarios — LimniFS"
+  description="Archived design-stage scenarios page, kept for history and not built. Current content lives at /use-cases/."
 >
-  <section class="relative overflow-hidden pt-32 pb-12">
+  <section class="mx-auto max-w-5xl px-6 pt-32">
+    <div class="lm-card border-l-4 p-5" style="border-left-color: var(--color-vermillion);">
+      <p class="lm-eyebrow mb-2">.archived · not built · not current</p>
+      <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+        This five-scenario page is archived for history and is not routed. Its code samples come
+        from the design stage and several commands and claims never shipped in the v0.4.16 CLI:
+        <code>limni delta</code>, <code>limni push</code> (<code>--sign fulcio</code>),
+        <code>limni export-car</code> / <code>import-car</code> / <code>pin</code>,
+        <code>limni mount --kernel-path composefs</code>, <code>gs://</code> / <code>az://</code> as
+        built-in locators, storage-class hints and the cuckoo drop registry as CLI features, and
+        tebako adoption (a proposal only). See <a href="/use-cases/" class="font-medium text-[var(--lm-accent)]">Use cases</a>
+        and the <a href="/docs/cli/" class="font-medium text-[var(--lm-accent)]">CLI reference</a> for the current record.
+      </p>
+    </div>
+  </section>
+
+  <section class="relative overflow-hidden pt-12 pb-12">
     <div class="mx-auto max-w-5xl px-6">
       <p class="lm-eyebrow lm-animate-rise">.scenarios · what is limnifs for</p>
       <h1 class="lm-animate-rise lm-delay-1 mt-3">Five lakes.<br /><span class="lm-text-gradient italic">Five uses.</span></h1>

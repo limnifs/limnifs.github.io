@@ -68,7 +68,7 @@ distributed      Ceph, GlusterFS, Taobao TFS*    OCI layers, IPFS/UnixFS, casync
             <td>✓ tiers</td>
             <td>✓ 3 merge tiers</td>
             <td>✓ registry</td>
-            <td>✓ sigstore</td>
+            <td>✓ Ed25519 / ML-DSA (Sigstore bundles verify-only)</td>
             <td>✓ per-slab RS</td>
             <td>✓ locator reg.</td>
             <td>✓ spec-first</td>
@@ -99,11 +99,11 @@ distributed      Ceph, GlusterFS, Taobao TFS*    OCI layers, IPFS/UnixFS, casync
       </div>
       <div>
         <h3>SquashFS</h3>
-        <p><strong>Take:</strong> simplicity, ubiquity, kernel mountability. <strong>Reject:</strong> one codec per image, no dedup, no distribution story. SquashFS is the baseline LimniFS must beat on ratio (trivial) and on mount convenience (the FUSE + composefs paths exist for this).</p>
+        <p><strong>Take:</strong> simplicity, ubiquity, kernel mountability. <strong>Reject:</strong> one codec per image, no dedup, no distribution story. SquashFS is the baseline LimniFS must beat on ratio; on mount convenience the FUSE mount and the EROFS export (<code>limni export-erofs</code>) exist for this.</p>
       </div>
       <div>
         <h3>EROFS</h3>
-        <p><strong>Take:</strong> kernel-native read performance, per-file compression choice. <strong>Reject:</strong> kernel-coupled metadata evolution, no identity plane (fs-verity is external), no crypto/deltas. LimniFS's composefs-style path borrows EROFS <em>as a component</em> rather than competing with it.</p>
+        <p><strong>Take:</strong> kernel-native read performance, per-file compression choice. <strong>Reject:</strong> kernel-coupled metadata evolution, no identity plane (fs-verity is external), no crypto/deltas. LimniFS exports a plain-profile EROFS image (<code>limni export-erofs</code>) so a kernel EROFS driver can mount an extracted image; there is no composefs export in the v0.4.16 CLI.</p>
       </div>
       <div>
         <h3>composefs</h3>
@@ -111,7 +111,7 @@ distributed      Ceph, GlusterFS, Taobao TFS*    OCI layers, IPFS/UnixFS, casync
       </div>
       <div>
         <h3>OCI images</h3>
-        <p><strong>Take:</strong> registry UX, content-addressed blobs, cosign-style signing (sigstore). <strong>Reject:</strong> tar-layer granularity (ordered, poor dedup, whole-layer pull for one file). LimniFS deltas + range streaming are the direct answer to OCI's two worst properties.</p>
+        <p><strong>Take:</strong> registry UX, content-addressed blobs, cosign-style signing (sigstore). <strong>Reject:</strong> tar-layer granularity (ordered, poor dedup, whole-layer pull for one file). LimniFS layers + range streaming are the direct answer to OCI's two worst properties; <code>limni export-oci</code> writes a local OCI image layout directory (it does not push to a registry).</p>
       </div>
       <div>
         <h3>casync</h3>
@@ -173,14 +173,14 @@ distributed      Ceph, GlusterFS, Taobao TFS*    OCI layers, IPFS/UnixFS, casync
       <li><strong class="text-[var(--lm-text-1)]">Staged compression.</strong> DwarFS-class ratios with tar-class write latency. Nobody else re-compresses in the background while keeping identity stable.</li>
       <li><strong class="text-[var(--lm-text-1)]">Metadata-only flatten.</strong> Folding a delta chain costs O(metadata) with zero data movement. OCI, git, and DwarFS all move bytes to merge.</li>
       <li><strong class="text-[var(--lm-text-1)]">Crypto/redundancy/DMS in the format.</strong> AEAD registry, per-recipient HPKE, per-slab RS, dead man's switch — as registry-gated representations, not bolt-ons. borg/restic prove demand; no mountable image format has it.</li>
-      <li><strong class="text-[var(--lm-text-1)]">Locator-agnostic distribution.</strong> The same image mounts from a file, an HTTP static host, S3, or IPFS with mirror racing — streaming-native, no full download, lying mirrors detected by construction.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Locator-agnostic distribution.</strong> The same image reads from a file, an HTTP static host, S3, or IPFS — streaming-native, no full download; mirrors fail over in manifest order and every fetched window is verified against its <code>DropId</code>.</li>
     </ol>
 
     {/* Honest weaknesses */}
     <h2 class="mt-12">Honest weaknesses (what others do better)</h2>
     <ul class="mt-6 space-y-3 lm-prose list-disc pl-6">
-      <li><strong class="text-[var(--lm-text-1)]">Kernel-native random read:</strong> EROFS beats any FUSE path; our composefs path closes most of the gap on Linux only.</li>
-      <li><strong class="text-[var(--lm-text-1)]">Ecosystem/tooling:</strong> SquashFS and OCI are everywhere; LimniFS starts with one CLI and one consumer (tebako).</li>
+      <li><strong class="text-[var(--lm-text-1)]">Kernel-native random read:</strong> EROFS beats any FUSE path; <code>limni export-erofs</code> produces a plain EROFS image for a kernel mount, and there is no composefs export in the v0.4.16 CLI.</li>
+      <li><strong class="text-[var(--lm-text-1)]">Ecosystem/tooling:</strong> SquashFS and OCI are everywhere; LimniFS starts with one CLI, the Rust library and the WASM package (the tebako adapter is a proposal, <code>docs/tebako-integration-proposal.md</code>).</li>
       <li><strong class="text-[var(--lm-text-1)]">Mutable workloads:</strong> anyone needing read-write needs ZFS/btrfs/ext4, full stop. LimniFS will never serve them — that is positioning, not a bug.</li>
       <li><strong class="text-[var(--lm-text-1)]">Maturity of threat model:</strong> borg/restic have years of adversarial review; LimniFS's crypto is new and must earn trust via the conformance/fuzz program and external audit before Phase 2 ships encrypted images broadly.</li>
     </ul>

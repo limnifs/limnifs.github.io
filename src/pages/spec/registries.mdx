@@ -130,6 +130,14 @@ import SpecNav from '../../components/SpecNav.astro'
             <tr><td><code>0x27</code></td><td>num-xform</td><td>experimental</td><td>numeric-array byte/nibble-plane transform — FITS (<a href="https://github.com/limnifs/spec/blob/main/bit-level/52-num-xform-container.md" class="text-[var(--lm-accent)]">bit-level/52</a>)</td></tr>
             <tr><td><code>0x28</code></td><td>pcm-xform</td><td>experimental</td><td>PCM-audio sample-delta transform — WAV/AIFF <code>PXF1</code> (<a href="https://github.com/limnifs/spec/blob/main/bit-level/53-pcm-xform-container.md" class="text-[var(--lm-accent)]">bit-level/53</a>)</td></tr>
             <tr><td><code>0x29</code></td><td>metadata-xform</td><td>experimental</td><td>metadata-blob columnar transform — metadata reference payload <code>MXF1</code> (<a href="https://github.com/limnifs/spec/blob/main/bit-level/54-metadata-xform-container.md" class="text-[var(--lm-accent)]">bit-level/54</a>)</td></tr>
+            <tr><td><code>0x32</code></td><td>text-xform</td><td>experimental</td><td>word-replacing text transform over xz — <code>TXF1</code>; frequent words as two-byte codes, raw fallback</td></tr>
+            <tr><td><code>0x33</code></td><td>shuffle+xz</td><td>experimental</td><td>byte-shuffle ahead of the tuned xz stream, item_size 4 or 8 chosen per group (weight class)</td></tr>
+            <tr><td><code>0x34</code></td><td>xml-xform</td><td>experimental</td><td>word + XML markup-token transform over xz — <code>XMF1</code></td></tr>
+            <tr><td><code>0x35</code></td><td>ml-xform</td><td>experimental</td><td>ML model-container canonicalization — <code>MLF1</code> (safetensors / PyTorch zip / HDF5)</td></tr>
+            <tr><td><code>0x36</code></td><td>precomp-deflate</td><td>experimental</td><td>precomp deflate-stream recompression — <code>PCD2</code> (byte-exact zlib re-encoder in meta mode 2, v0.4.16), legacy <code>PCD1</code></td></tr>
+            <tr><td><code>0x37</code></td><td>precomp-jpeg</td><td>experimental</td><td>precomp baseline and progressive JPEG recompression — <code>PCJ2</code> / <code>PCJ3</code>, legacy <code>PCJ1</code></td></tr>
+            <tr><td><code>0x38</code></td><td>brotli-lw</td><td>experimental (opt-in)</td><td>Brotli q11 large-window (WBITS 25–30); used by <code>archive</code> text-class frames; not in any other built-in profile</td></tr>
+            <tr><td><code>0x39</code></td><td>ml-tensor-delta</td><td>experimental (opt-in)</td><td>per-tensor ML dedup / delta — <code>MTD1</code>; needs a base image/vault for delta drops (<code>--ml-tensor</code>)</td></tr>
           </tbody>
         </table>
 
@@ -147,6 +155,15 @@ import SpecNav from '../../components/SpecNav.astro'
             <tr><td><code>limni-p2p:</code></td><td>experimental</td><td>peer-to-peer</td></tr>
           </tbody>
         </table>
+        <p>
+          Registry schemes are not the same as built-in transports. In v0.4.16 the built-in
+          locators are <code>file:</code>, <code>http:</code> (opt-in <code>http</code> feature),
+          <code>https:</code> (opt-in <code>http-tls</code>), <code>s3:</code> (<code>s3-auth</code>
+          adds SigV4 signing) and <code>ipfs:</code>; any other scheme — including
+          <code>gs:</code>, <code>az:</code> and <code>limni-p2p:</code> — resolves only through a
+          custom <code>Locator</code> implementation. Multi-locator reads fail over in manifest
+          order with classified retry; every fetched window is verified against its DropId.
+        </p>
 
         <h2>§13 — Classifier class registry (Seine)</h2>
         <p>Drops are classified for codec selection. <code>0x00 binary</code> is the fallback.</p>

@@ -83,7 +83,7 @@ const others = USE_CASES.filter((u) => u.slug !== useCase.slug).slice(0, 3)
       ))}
     </div>
     <p class="mt-4 text-xs leading-relaxed text-[var(--lm-text-3)]">
-      Numbers are drawn from the LimniFS v0.4.14 repository docs and the dated benchmark scorecard;
+      Numbers are drawn from the LimniFS v0.4.16 repository docs and the dated benchmark scorecard;
       read the <a href="/performance/" class="font-medium text-[var(--lm-accent)]">performance page</a> for method and context.
     </p>
   </section>
@@ -105,8 +105,9 @@ const others = USE_CASES.filter((u) => u.slug !== useCase.slug).slice(0, 3)
       ))}
     </div>
     <p class="mt-4 text-xs leading-relaxed text-[var(--lm-text-3)]">
-      The full CLI surface is defined in <a href="https://github.com/limnifs/limnifs/blob/main/limni/src/main.rs" class="font-medium text-[var(--lm-accent)]">limni/src/main.rs</a>;
-      some flags need optional build features (see the README feature-flag table).
+      Every command and flag is listed in the <a href="/docs/cli/" class="font-medium text-[var(--lm-accent)]">CLI reference</a>,
+      generated from <code>limni --help</code> — including the build feature gate for optional flags. The CLI surface is
+      defined in <a href="https://github.com/limnifs/limnifs/blob/main/limni/src/main.rs" class="font-medium text-[var(--lm-accent)]">limni/src/main.rs</a>.
     </p>
   </section>
 

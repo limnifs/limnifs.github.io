@@ -11,6 +11,9 @@ import {
   DASHBOARD_DOC,
   SCORECARD_DOC,
   REAL_WORKLOADS_DOC,
+  STRONG_UPDATES,
+  ARCHIVE_UPDATES,
+  ENWIK9_CLOSED_NOTE,
   type Cell,
 } from '../../data/compare'
 
@@ -56,7 +59,7 @@ const bytes = (v: number | null | undefined) =>
       <p class="lm-eyebrow">λιμνη · COMPARE</p>
       <h1 class="mt-3">Choose for the job.<br />Check the measurements.</h1>
       <p class="mt-6 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
-        A feature matrix grounded in the v0.4.14 docs, a decision list that links the use-case
+        A feature matrix grounded in the v0.4.16 docs, a decision list that links the use-case
         pages, and the dated head-to-head numbers from the published competitor matrix — with the
         rows where LimniFS loses shown alongside the wins.
       </p>
@@ -81,10 +84,10 @@ const bytes = (v: number | null | undefined) =>
       <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">✓</span> yes ·
       <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">~</span> partial / external ·
       <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">✗</span> no.
-      Hand-written from the v0.4.14 repository docs (README, docs/configuration.md, docs/read-api.md,
+      Hand-written from the v0.4.16 repository docs (README, docs/configuration.md, docs/read-api.md,
       docs/erofs.md, docs/format-spec.md, docs/custom-locators.md, docs/lazy-pull-toc.md, docs/por.md,
       docs/anchoring.md, docs/selective-disclosure.md, docs/cryptographic-erasure.md,
-      docs/landscape-2027.md §3).
+      docs/ml-tensor-dedup.md, docs/security-audit-scope.md, docs/landscape-2027.md §3).
     </p>
     <div class="mt-6 overflow-x-auto">
       <table class="lm-byte-table w-full min-w-[1500px] text-left text-xs">
@@ -125,10 +128,12 @@ const bytes = (v: number | null | undefined) =>
       </table>
     </div>
     <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
-      Deliberately <strong>not claimed</strong> for v0.4.14 because they are not in the CLI/README:
+      Deliberately <strong>not claimed</strong> for v0.4.16 because they are not in the CLI/README:
       OCI registry push/pull, composefs CLI export, SquashFS/DwarFS input readers for
-      <code>limni convert</code>, and Sigstore keyless signing. LimniFS exports EROFS
-      (<code>limni export-erofs</code>) and signs manifests with Ed25519 / ML-DSA keys.
+      <code>limni convert</code>, and Sigstore keyless signing. LimniFS exports a local OCI layout and
+      EROFS (<code>limni export-oci</code>, <code>limni export-erofs</code>), signs manifests with Ed25519 /
+      ML-DSA keys (.limsig sidecars), and verifies offline Sigstore keyless bundles
+      (<code>limni verify-sig --bundle</code>, verify-only).
     </p>
   </section>
 
@@ -153,14 +158,14 @@ const bytes = (v: number | null | undefined) =>
     </div>
 
     <div class="lm-card mt-6 p-5">
-      <h3 class="text-base font-semibold text-[var(--lm-text-1)]">When not to choose LimniFS (v0.4.14)</h3>
+      <h3 class="text-base font-semibold text-[var(--lm-text-1)]">When not to choose LimniFS (v0.4.16)</h3>
       <ul class="mt-3 space-y-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
         {NOT_FOR.map((item) => <li>— {item}</li>)}
       </ul>
     </div>
   </section>
 
-  <section class="mx-auto max-w-5xl px-6 py-8">
+  <section id="head-to-head-strongest-same-class-tools" class="mx-auto max-w-5xl px-6 py-8">
     <p class="lm-eyebrow mb-3">HEAD-TO-HEAD · STRONGEST SAME-CLASS TOOLS</p>
     <h2>Compression ratio, with the losses visible.</h2>
     <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
@@ -169,7 +174,8 @@ const bytes = (v: number | null | undefined) =>
       settings, compressed bytes counted without storing them. Competitor columns are raw bytes /
       corpus plaintext. The <code>max-ratio</code> columns are LimniFS rows recorded in the dated
       scorecard sections (matrix date vs latest engine 0.4.9) — different dates and engines, not a
-      same-day re-run. Ratio is %, lower is better.
+      same-day re-run. The v0.4.16 documented updates (2026-12-30/31) supersede the text rows and
+      are listed after the table. Ratio is %, lower is better.
     </p>
 
     <h3 class="mt-6 text-base font-semibold text-[var(--lm-text-1)]">Tools, versions and exact flags</h3>
@@ -199,7 +205,7 @@ const bytes = (v: number | null | undefined) =>
             <th>Corpus (plaintext B)</th>
             <th class="text-right">max-ratio (matrix date)</th>
             <th class="text-right">max-ratio-ultra</th>
-            <th class="text-right">max-ratio (latest 0.4.9)</th>
+            <th class="text-right">max-ratio (latest 0.4.9; see v0.4.16 updates)</th>
             {STRONG_TOOLS.map((t) => <th class="text-right">{t.label}</th>)}
             <th class="text-right">Best competitor</th>
             <th>Verdict (latest)</th>
@@ -250,7 +256,82 @@ const bytes = (v: number | null | undefined) =>
       </table>
     </div>
 
+    <h3 class="mt-8 text-base font-semibold text-[var(--lm-text-1)]">v0.4.16 documented updates (2026-12-30/31)</h3>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Exact values from the dated scorecard sections, where they supersede the engine 0.4.9 rows
+      above (the synced JSON is generated from a fixed set of source sections). Same strong
+      references, not a same-day re-run; each row cites its section.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-xs">
+        <thead>
+          <tr>
+            <th>Corpus</th>
+            <th class="text-right">LimniFS</th>
+            <th>Strong reference</th>
+            <th class="text-right">Gap</th>
+            <th>Verdict</th>
+            <th>Date</th>
+            <th>Source section</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            STRONG_UPDATES.map((u) => (
+              <tr>
+                <td class="font-[var(--lm-mono)]">{u.dataset}</td>
+                <td class="text-right font-[var(--lm-mono)]">{u.limnifs}</td>
+                <td class="font-[var(--lm-mono)]">{u.reference}</td>
+                <td
+                  class="text-right font-[var(--lm-mono)]"
+                  style={u.verdict === 'loss' ? 'color: var(--color-vermillion-deep)' : undefined}
+                >
+                  {u.gap}
+                </td>
+                <td class="font-[var(--lm-mono)]">{u.verdict.toUpperCase()}</td>
+                <td class="font-[var(--lm-mono)]">{u.date}</td>
+                <td class="text-[var(--lm-text-2)]">{u.source}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="mt-8 text-base font-semibold text-[var(--lm-text-1)]">Archive bounded reads (v0.4.16)</h3>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      <code>archive</code> emits per-class adaptive LMSK v2 frames (4 MiB <code>brotli-lw</code>
+      text / 2 MiB <code>shuffle+zstd</code> weight); a cold 8 KiB read decodes one frame. On the
+      bounded trees of the 2026-12-31 scorecard section (#658):
+    </p>
+    <div class="mt-4 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[620px] text-left text-xs">
+        <thead>
+          <tr><th>Tree</th><th class="text-right">Archive vs max-ratio</th><th class="text-right">Cold 8 KiB read</th></tr>
+        </thead>
+        <tbody>
+          {
+            ARCHIVE_UPDATES.map((a) => (
+              <tr>
+                <td class="font-[var(--lm-mono)]">{a.tree}</td>
+                <td class="text-right font-[var(--lm-mono)]">{a.ratioDelta}</td>
+                <td class="text-right font-[var(--lm-mono)]">{a.coldRead}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The python ratio target (+0.3 pp) was not met on the bounded trees (+1.54 / +1.95 pp) and is
+      tracked in #658; gpt2 is 0.18 pp smaller at archive ratio (0.29 pp over the 17-dump
+      aggregate). Archive images need a reader that knows LMSK v2 and codec 0x38 (limnifs-core ≥ 0.3.67).
+    </p>
+
     <h3 class="mt-8 text-base font-semibold text-[var(--lm-text-1)]">Where LimniFS loses in this matrix</h3>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The engine 0.4.9 "latest" series in the synced JSON (engine 0.4.16 updates above).
+    </p>
     <ul class="mt-3 space-y-1.5 text-sm leading-relaxed text-[var(--lm-text-2)]">
       {
         latestLosses.map((x) => (
@@ -261,6 +342,9 @@ const bytes = (v: number | null | undefined) =>
             </span>{' '}
             behind <span class="font-[var(--lm-mono)] text-xs">{x.best_tool}</span>{' '}
             ({pct(x.limnifs_ratio_percent)} vs {pct(x.best_ratio_percent)}), {x.date}
+            {x.corpus === 'enwik9' && (
+              <span class="block text-[11px] text-[var(--lm-text-3)]">{ENWIK9_CLOSED_NOTE}.</span>
+            )}
           </li>
         ))
       }
@@ -314,11 +398,12 @@ const bytes = (v: number | null | undefined) =>
       </table>
     </div>
     <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-3)]">
-      The latest 0.4.9 <code>max-ratio</code> rows (e.g. php 8.3726%, python 20.1440%, enwik9
-      20.9589%, silesia 22.6421%, gpt2 77.4483%, whisper-tiny 43.0074%, resnet50 85.1062%, linux
-      9.9167%) are in the <a class="font-medium text-[var(--lm-accent)]" href="/benchmarks/">dashboard</a>
-      and <a class="font-medium text-[var(--lm-accent)]" href={COMPETITOR_MATRIX_DOC}>competitor-matrix.md</a>;
-      real layered workloads (OCI layers, package mirror, Whisper-tiny serializations) are in
+      The latest 0.4.9 <code>max-ratio</code> rows (php 8.3726%, python 20.1440%, silesia 22.6421%,
+      gpt2 77.4483%, whisper-tiny 43.0074%, resnet50 85.1062%, linux 9.9167%) are in the
+      <a class="font-medium text-[var(--lm-accent)]" href="/benchmarks/">dashboard</a> and
+      <a class="font-medium text-[var(--lm-accent)]" href={COMPETITOR_MATRIX_DOC}>competitor-matrix.md</a>;
+      v0.4.16 supersedes enwik9 with ≤19.6685% (PPMd7, above) and adds the archive measurements.
+      Real layered workloads (OCI layers, package mirror, Whisper-tiny serializations) are in
       <a class="font-medium text-[var(--lm-accent)]" href={REAL_WORKLOADS_DOC}>docs/real-workloads.md</a>.
     </p>
   </section>
@@ -351,7 +436,7 @@ const bytes = (v: number | null | undefined) =>
         <h3 class="text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">docs/prominence/benchmark-dashboard.md</h3>
         <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
           The generated Markdown dashboard with the losses, raw runs, engine 0.4.9 rows and exact
-          flags, in the limnifs/limnifs repository.
+          flags, in the limnifs/limnifs repository (v0.4.16 scorecard updates are cited in the tables above).
         </p>
       </a>
     </div>

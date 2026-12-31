@@ -1,0 +1,76 @@
+name: CLI reference drift check
+
+# Informational, non-blocking: builds limni at the pinned release from
+# limnifs/limnifs with every feature enabled, captures `limni --help` and every
+# subcommand's `--help`, and compares the result with the committed
+# src/data/cli-help.snapshot.json + src/data/cli-reference.json. If drift is
+# reported, regenerate with
+#   node scripts/generate-cli-reference.mjs --binary <limni>
+# and commit the snapshot and reference.
+#
+# The offline half (reference vs committed snapshot) also runs in `npm test`.
+
+on:
+  schedule:
+    - cron: "30 6 * * 1" # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-reference
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: CLI reference drift check (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    env:
+      LIMNIFS_RELEASE_TAG: limni-v0.4.16
+      LIMNI_FEATURES: tar,sparse-index,xattr,fuse,key-wrap-pq,signing-mldsa,http,http-tls,s3-auth
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: limnifs/limnifs
+          ref: ${{ env.LIMNIFS_RELEASE_TAG }}
+          path: .limnifs
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build limni at the pinned release (all features)
+        working-directory: .limnifs
+        run: cargo build -p limni --features "$LIMNI_FEATURES"
+
+      - name: Check the committed CLI snapshot against the built binary
+        id: drift
+        continue-on-error: true
+        run: node scripts/generate-cli-reference.mjs --binary .limnifs/target/debug/limni --check
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## CLI reference drift check (informational)"
+            echo
+            echo "Result: \`${{ steps.drift.outcome }}\`"
+            echo
+            echo "Source: \`limnifs/limnifs\` at \`$LIMNIFS_RELEASE_TAG\`, features \`$LIMNI_FEATURES\`."
+            echo
+            if [ "${{ steps.drift.outcome }}" != "success" ]; then
+              echo 'Drift reported: rebuild limni and run'
+              echo '`node scripts/generate-cli-reference.mjs --binary <limni>`, then commit'
+              echo '`src/data/cli-help.snapshot.json` and `src/data/cli-reference.json`.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

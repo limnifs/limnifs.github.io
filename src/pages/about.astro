@@ -10,10 +10,10 @@ const kanji = [
 
 const principles = [
   { num: '01', name: 'Layered', body: 'Three independent layers — drop store, metadata, manifest. Each versioned, byte-addressable, independently parsed.' },
-  { num: '02', name: 'Immutable', body: 'A .lim image never changes. Mutation is derivation: delta, flatten, turnover. Each derivation is a new image with a new ManifestRoot.' },
+  { num: '02', name: 'Immutable', body: 'A .lim image never changes. Mutation is derivation: layers, turnover, deepen, and the spec delta/flatten operations. Each derivation is a new image with a new ManifestRoot.' },
   { num: '03', name: 'Merkle-rooted', body: 'The signed Merkle root is the image identity. Every byte is reachable from it; every claim is verifiable from it.' },
-  { num: '04', name: 'Network-native', body: 'The manifest detaches from the drop store. Slabs live behind any locator: file, HTTP, S3, IPFS, P2P. Mirror racing fetches in parallel.' },
-  { num: '05', name: 'Spec-first', body: 'The wire format is the spec. No FlatBuffers IDL, no Avro schema, no external serialization runtime. Python and Ruby adapters implement from the spec alone.' },
+  { num: '04', name: 'Network-native', body: 'The manifest detaches from the drop store. Slabs live behind file, http(s), s3, ipfs or any custom Locator; mirrors fail over in manifest order with classified retry.' },
+  { num: '05', name: 'Spec-first', body: 'The wire format is the spec. No FlatBuffers IDL, no Avro schema, no external serialization runtime. The Python reference reader implements from the spec alone.' },
   { num: '06', name: 'Custom', body: 'Owned wire format. No vtable overhead, no per-record schema tags, no external dependencies. Every byte is determined by SPEC.md.' },
 ]
 
@@ -120,7 +120,7 @@ const colors = [
         </li>
         <li class="flex gap-3">
           <span class="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
-          <span><strong class="text-[var(--lm-text-1)]">limn</strong> — to sketch a lake. The CLI verb for building: <code>limni limn ./my-app -o my-app.lim</code>.</span>
+          <span><strong class="text-[var(--lm-text-1)]">limn</strong> — to sketch a lake. The CLI verb for building: <code>limni limn ./my-app my-app.lim</code>.</span>
         </li>
       </ul>
     </div>

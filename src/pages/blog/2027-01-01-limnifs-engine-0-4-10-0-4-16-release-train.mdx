@@ -1,0 +1,179 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "LimniFS engine 0.4.10–0.4.16: solid-window balanced, S3 SigV4, security pre-audit, PPMd7 and tensor-level ML dedup"
+description: "Seven LimniFS engine releases, v0.4.10 to v0.4.16, shipped on 30–31 December: the default balanced profile folds chunk drops into 8 MiB ZSTD-6 solid-window groups (silesia 43.96% → 29.88%), S3 SigV4 signing behind opt-in s3-auth, a 128 MiB drop ceiling, the internal security pre-audit for #491, PPMd7 on large text solid groups (enwik9 ≤19.6685%, 0.24 pp ahead of brotli 1.2.1 q11 lw), opt-in tensor-level ml-tensor-delta, a byte-exact zlib re-encoder, and per-class adaptive LMSK v2 frames in archive."
+pubDate: "2027-01-01"
+author: "LimniFS Team"
+tags: ["release", "benchmarks", "format", "security"]
+---
+
+Between 30 and 31 December the LimniFS engine shipped seven releases,
+v0.4.10 through v0.4.16. They carried no separate notes on this site;
+this digest records them from the
+[engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+and the dated sections of
+[docs/benchmark-scorecard.md](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md).
+Every release kept the v1 freeze pin green, `WriteConfig::default_v0_1()`
+output unchanged, and MSRV 1.85.
+
+## Default `balanced` now sees across files
+
+v0.4.11 made the **default fast tier** fold eligible chunk drops into
+8 MiB solid-window groups compressed at ZSTD quality 6 (the LZ4 probe
+runs first; the 40% short-circuit is disabled so a group cannot skip
+the ZSTD pass). The chunking (64 KiB average FastCDC), metadata codec
+and dictionary policy are unchanged; `web` and `embedded` keep solid
+groups off and the smaller decode unit. Scorecard section *balanced
+solid window — 8 MiB ZSTD-6 groups at the fast tier (#637) — 2026-12-30*:
+
+| Corpus | `balanced` before (chunk only) | `balanced` after |
+|---|---:|---:|
+| php | 19.2774% | **11.4230%** |
+| python | 35.6485% | **24.7414%** |
+| linux | 26.5341% | **13.8515%** |
+| silesia | 43.9596% | **29.8826%** |
+
+Silesia at `balanced` is within 0.15 pp of `squashfs-zstd15` (29.74%);
+create CPU is about 2× the chunk-only profile and about half of
+`balanced-solid`'s. The decode unit becomes one 8 MiB group drop, as in
+`max-ratio-fast`.
+
+v0.4.11 also gated `max-ratio`'s cross-group warm-start on a
+deterministic plaintext-similarity sketch (#633: it opens on php,
+python, enwik9 and linux groups and skips silesia and weight groups,
+returning silesia create CPU from 548 s to 242 s), extended
+`shuffle+xz` to pick `item_size` 8 for 8-byte element data (#634),
+broadened `precomp-deflate` predictors to zlib levels 1–9 and
+`Z_FILTERED` (#635), added progressive (SOF2) JPEG support to
+`precomp-jpeg` (`PCJ3`, #636), and moved the codec modules to the
+unified `omnizip` 0.21.154 crate while `omnizip-brotli = 0.21.117` and
+`omnizip-lz4 = 0.21.136` stay frozen for the v1 freeze pin.
+
+## Remote reads: S3 SigV4 signing
+
+v0.4.10 added AWS SigV4 request signing for `s3://` locators behind the
+opt-in `s3-auth` feature (`limnifs-core` `S3Locator`, a pure-Rust
+signer over the existing `sha2` dependency; credentials from the
+`AWS_*` environment variables, optional session token). v0.4.11 exposed
+it on the CLI: `limni --remote` gains `--s3-auth` and `--s3-region`,
+with `--s3-endpoint` and `--ca-cert` applying to signed `s3://` reads.
+Without credentials `s3://` stays on the unsigned public-bucket path,
+and builds without `s3-auth` fail closed naming the feature. Default
+builds remain air-gapped and unsigned.
+
+## Compatibility, dependencies and the drop ceiling
+
+- **v0.4.12**: the writer's thread-local `COMPRESS_CACHE` is scoped to
+  one top-level write (#646); `LIMNIFS_WARM_FAST=1` opts into the fast
+  warm-start xz encoder (the default stays byte-identical); the
+  `brotli-lw` codec (0x38, Brotli q11 large-window) is registered as
+  opt-in via `tournament.codecs` and stays out of every built-in
+  profile.
+- **v0.4.13**: `omnizip` 0.21.158 fixes the `brotli-lw` encoder's
+  block-type switch width on a 32 MiB python group (a valid
+  `6,836,149 B` stream; the codec remains opt-in).
+- **v0.4.14**: `sha2` moves to 0.11 and the `hkdf` crate is replaced by
+  an in-tree RFC 5869 HKDF-SHA256, keeping key-wrap derivation
+  byte-identical and `ctutils` out of the tree. The reader's default
+  per-drop plaintext ceiling rises from 64 MiB to 128 MiB and
+  `solid_group_bytes` may be configured up to 128 MiB; built-in
+  profiles keep 64 MiB groups. An image with a drop above 64 MiB needs
+  a 0.4.14+ reader; raised-ceiling readers decode older images
+  unchanged.
+- **v0.4.10**: `limnifs_write::flatten` refuses a dictionary-bearing
+  layer by name (#632).
+
+## Security pre-audit
+
+v0.4.15 landed the internal security pre-audit for
+[limnifs/limnifs#491](https://github.com/limnifs/limnifs/issues/491)
+with the auditor package
+([`docs/security-audit-scope.md`](https://github.com/limnifs/limnifs/blob/main/docs/security-audit-scope.md))
+and regression-tested hardening: bounded allocations for wire-count
+metadata / xattr / slice / directory parsers, dense-ordinal slab
+sources, HTTP locator response caps (16 KiB header line, 64 KiB
+headers, 64 MiB body, `HttpLocator::with_max_response_bytes`) and
+control-character URI rejection, earlier LZ4/ZSTD decode checks and
+prealloc caps, a byte-bounded seekable footer cache, vault
+checkpoint/WAL allocation guards, a redacted `KeyPair` `Debug`, and an
+OCB3 input-size guard. The release also added the
+[`docs/landscape-2027.md`](https://github.com/limnifs/limnifs/blob/main/docs/landscape-2027.md)
+memo. The internal pre-audit is done; engaging an external auditor
+remains the owner's process and the v1.0 gate.
+
+## v0.4.16: PPMd7, tensor-level ML dedup, zlib re-encoding, adaptive archive frames
+
+**PPMd7 on text solid groups (#655).** `max-ratio` runs the registered
+PPMd7 codec (0x0C, order 8, 256 MiB budget) on solid groups of at least
+8 MiB whose majority class is not binary. On enwik9 the 13 measured
+groups all win; the conservative total (two unmeasured groups left
+unchanged) is **196,685,075 B = 19.6685%**, 0.24 pp ahead of brotli
+1.2.1 `-q 11 --large_window=30` (19.9103%) — the first tool to lead
+enwik9. php (8.3726% vs brotli 8.2849%), python (20.1440% vs 19.8659%)
+and linux (9.9143% vs 9.6155%) keep their documented losses; PPMd7
+loses on those groups and the tournament keeps the previous winner.
+Non-text rows are unchanged (weight groups classify Binary).
+
+**Tensor-level ML dedup and delta (codec 0x39, `ml-tensor-delta`,
+`MTD1`, #656).** An opt-in writer path splits safetensors, PyTorch zip,
+HDF5 and GGUF containers into per-tensor content-addressed drops and
+delta-encodes changed tensors against a base snapshot's tensor drops
+(XOR, float-dtype conversion, quantization-aware residuals). Measured
+at `balanced` against the byte-chunk baseline (scorecard, 2026-12-31):
+cumulative vault bytes are **73.0% / 44.2% / 37.7%** of baseline for
+the fine-tune (4 snapshots), GGUF quantization (6 snapshots) and
+Whisper-tiny cross-container (3 snapshots) families; GGUF update bytes
+are 20.3% of baseline and cross-container updates 0.15%. CLI:
+`limni limn --ml-tensor`, `limni layer --ml-tensor`, and `--base` on
+`verify --deep`. The default writer never emits 0x39.
+
+**Byte-exact zlib re-encoder (`precomp-deflate` 0x36, `PCD2` meta mode
+2, #657).** When the parse predictor reproduces a stream's token stream
+with zero deviations, the encoder runs a zlib-equivalent DEFLATE
+encoder and selects meta mode 2 only after a byte-for-byte comparison
+with the original. Mozilla JAR corpus: 3,306,164 B with xz → 1,924,499
+B (−41.79% vs xz; 19 of 19 jars decode byte-exactly).
+
+**Per-class adaptive LMSK v2 frames in `archive` / `max-ratio-blocks`
+(#658).** `archive` emits text-class groups as `brotli-lw` (0x38, q11)
+in 4 MiB frames and weight-class (`Binary`) groups as `shuffle+zstd`
+(0x0E, zstd-19) in 2 MiB frames, with per-frame BLAKE3 commitments. On
+bounded trees a cold 8 KiB read costs **21.4–35.5 ms CPU** on python
+and **7.3 ms** on a gpt2 slice (vs 206 ms–1.1 s for whole-group
+`max-ratio`). On gpt2, `archive` is 0.18 pp smaller than `max-ratio`
+on the bounded tree (77.1567% over the 17-dump aggregate vs 77.4483%);
+on the bounded python trees the target was **not** met (+1.54 / +1.95
+pp, tracked in #658). `max-ratio-seekable` remains the 4 MiB LMSK v1
+framed variant.
+
+## The releases, v0.4.10 to v0.4.16
+
+- <span id="v0-4-10"></span>**0.4.10** — 2026-12-30 — S3 SigV4 request signing behind opt-in `s3-auth` (`S3Locator` constructors, pure-Rust signer), `limnifs_write::flatten` refuses dictionary-bearing layers, and the scorecard's Engine 0.4.9 measurements table; no post on this site, from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-11"></span>**0.4.11** — 2026-12-31 — default `balanced` folds 8 MiB ZSTD-6 solid-window groups (php 11.42%, python 24.74%, linux 13.85%, silesia 29.88%), warm-start gate, `shuffle+xz` item_size 8, `precomp-deflate` levels 1–9, progressive JPEG (`PCJ3`), CLI `--s3-auth` / `--s3-region`, unified `omnizip` 0.21.154; from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-12"></span>**0.4.12** — 2026-12-31 — write-scoped `COMPRESS_CACHE`, `LIMNIFS_WARM_FAST` opt-in encoder, `omnizip` 0.21.155 (clock-free wasm Brotli decode) and the opt-in `brotli-lw` codec (0x38); from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-13"></span>**0.4.13** — 2026-12-31 — `omnizip` 0.21.158, the `brotli-lw` large-window encoder fix and engine updates; `brotli-lw` stays opt-in; from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-14"></span>**0.4.14** — 2026-12-31 — `sha2` 0.11 with in-tree RFC 5869 HKDF (no `hkdf` crate), reader per-drop ceiling 64 → 128 MiB and `solid_group_bytes` up to 128 MiB; no post on this site, from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-15"></span>**0.4.15** — 2026-12-31 — internal security pre-audit for #491 (`docs/security-audit-scope.md`) and hardening: bounded parser allocations, HTTP locator response/header caps and URI checks, decode/prealloc limits, redacted `KeyPair` `Debug`, OCB3 input cap; the `docs/landscape-2027.md` memo; from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- <span id="v0-4-16"></span>**0.4.16** — 2026-12-31 — `max-ratio` runs PPMd7 on ≥8 MiB non-binary solid groups (enwik9 ≤19.6685%, 0.24 pp ahead of brotli q11 lw), opt-in `ml-tensor-delta` (0x39, per-tensor drops and delta for safetensors/PyTorch/HDF5/GGUF), `precomp-deflate` byte-exact zlib re-encoder (`PCD2` meta mode 2), and `archive` per-class adaptive LMSK v2 frames (4 MiB `brotli-lw` text / 2 MiB `shuffle+zstd` weight); from the [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+
+## What to adopt
+
+- **Default users**: `balanced` is now solid-windowed; nothing to change.
+  `limni limn` output stays within the frozen v1 contract.
+- **Archive users**: `max-ratio` is smallest (and now ahead of brotli on
+  enwik9); `archive` bounds a cold 8 KiB read to one frame at ~max-ratio
+  size on weights and +1.5–1.95 pp on the measured python trees.
+- **ML checkpoint pipelines**: try `limni limn --ml-tensor` and
+  `limni layer --ml-tensor` against your snapshot family; measure before
+  switching — the path is opt-in and stores per-tensor drops.
+- **Private S3 reads**: build `limni` with `--features s3-auth` and pass
+  `--remote --s3-auth --s3-region <region>`.
+
+- Install and run your first image: [Get started](/get-started/)
+- The measured record: [Performance](/performance/), the
+  [benchmark dashboard](/benchmarks/) and
+  [Compare](/compare/)
+- The format: [Format](/format/), the [specification](/spec/), and
+  [read this archive in 20 years](/longevity/)
+- Design rationale and release notes: the [blog](/blog/) and the
+  [engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)

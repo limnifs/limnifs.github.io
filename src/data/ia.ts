@@ -1,9 +1,10 @@
 // Information architecture content: audiences (who LimniFS is for) and
 // use cases (what teams do with it).
 //
-// Every claim below is taken from the LimniFS v0.4.14 repository docs
+// Every claim below is taken from the LimniFS v0.4.16 repository docs
 // (README.md, docs/configuration.md, docs/read-api.md, docs/real-workloads.md,
 // docs/benchmark-scorecard.md, docs/erofs.md, docs/ml-xform.md,
+// docs/ml-tensor-dedup.md, docs/security-audit-scope.md,
 // docs/selective-disclosure.md, docs/cryptographic-erasure.md,
 // docs/wasm-ops.md, docs/anchoring.md, docs/por.md, docs/lazy-pull-toc.md).
 
@@ -70,6 +71,8 @@ export const DOC_LINKS = {
   readPerformance: { label: 'docs/read-performance.md', href: DOC('read-performance.md') },
   erofs: { label: 'docs/erofs.md', href: DOC('erofs.md') },
   mlXform: { label: 'docs/ml-xform.md', href: DOC('ml-xform.md') },
+  mlTensorDedup: { label: 'docs/ml-tensor-dedup.md', href: DOC('ml-tensor-dedup.md') },
+  securityAudit: { label: 'docs/security-audit-scope.md', href: DOC('security-audit-scope.md') },
   selectiveDisclosure: { label: 'docs/selective-disclosure.md', href: DOC('selective-disclosure.md') },
   cryptoErasure: { label: 'docs/cryptographic-erasure.md', href: DOC('cryptographic-erasure.md') },
   wasmOps: { label: 'docs/wasm-ops.md', href: DOC('wasm-ops.md') },
@@ -94,6 +97,7 @@ export const DOC_LINKS = {
   performance: { label: 'Performance', href: '/performance/' },
   longevity: { label: 'Read this archive in 20 years', href: '/longevity/' },
   getStarted: { label: 'Get started', href: '/get-started/' },
+  cliReference: { label: 'CLI reference', href: '/docs/cli/' },
   wasmDemo: { label: 'WASM ops demo', href: '/wasm-demo/' },
 } as const
 
@@ -125,9 +129,15 @@ export const AUDIENCES: Audience[] = [
         link: DOC_LINKS.mlXform,
       },
       {
+        title: 'Tensor-level dedup and delta (opt-in, 0.4.16)',
+        body:
+          'Codec 0x39 (`ml-tensor-delta`, `MTD1`) splits safetensors, PyTorch zip, HDF5 and GGUF containers into per-tensor content-addressed drops and delta-encodes changed tensors against a base snapshot (XOR, float-dtype conversion, quantization-aware residuals). CLI: `limni limn --ml-tensor`, `limni layer --ml-tensor`; `--base` resolves the chain in extract, cat, cat-multi, tar and `verify --deep`. The default writer never emits 0x39.',
+        link: DOC_LINKS.mlTensorDedup,
+      },
+      {
         title: 'Archive and seekable tiers',
         body:
-          'max-ratio runs shuffle+xz on weight bands; max-ratio-seekable / archive emit 4 MiB frames so a random read decodes one frame; balanced, web and embedded keep smaller decode units. Write fast now and deepen later without changing any DropId.',
+          'max-ratio runs shuffle+xz on weight bands and PPMd7 on ≥8 MiB non-binary solid groups; archive emits per-class adaptive LMSK v2 frames (4 MiB brotli-lw text / 2 MiB shuffle+zstd weight) and max-ratio-seekable 4 MiB LMSK v1 frames, so a random read decodes one frame; balanced, web and embedded keep smaller decode units. Write fast now and deepen later without changing any DropId.',
         link: { label: 'Profiles and tuning', href: '/performance/' },
       },
       {
@@ -163,12 +173,19 @@ export const AUDIENCES: Audience[] = [
         label: 'max-ratio gpt2 / whisper-tiny / resnet50 after shuffle+xz (scorecard, 2026-12-28)',
         source: DOC_LINKS.scorecard,
       },
+      {
+        value: '73.0% / 44.2% / 37.7%',
+        label:
+          'cumulative vault bytes vs the byte-chunk baseline with opt-in ml-tensor-delta: fine-tune (4 snapshots) / GGUF quantization (6 snapshots) / Whisper-tiny cross-container (3 snapshots); GGUF update bytes 20.3% and cross-container updates 0.15% of baseline (scorecard, 2026-12-31)',
+        source: DOC_LINKS.scorecard,
+      },
     ],
     limits: [
       'ml-xform canonicalizes the representation, not the identity: drop IDs stay BLAKE3 of the original container bytes, so cross-container chunk dedupe is not automatic in 0.4.x.',
       'ml-xform parses safetensors, stored PyTorch zip state dicts and old-style HDF5; Flax msgpack, compressed zips, chunked HDF5 and HDF5 v2/v3 superblocks fall back to opaque bytes.',
-      'max-ratio is the archive tier: create is slow and a cold random 8 KiB read decodes a solid group (1.14 s CPU on the python sample); use archive / max-ratio-seekable for bounded random reads at +0.5–1.2 pp ratio.',
-      'Vault snapshot commits are a library API in v0.4.14; the CLI ships standalone images, layers, and the read commands.',
+      'max-ratio is the archive tier: create is slow and a cold random 8 KiB read decodes a solid group (1.14 s CPU on the python sample). archive emits per-class adaptive LMSK v2 frames (brotli-lw 4 MiB text / shuffle+zstd 2 MiB weight): on bounded trees a cold 8 KiB read is 21.4–35.5 ms CPU on python (+1.54–1.95 pp ratio) and 7.3 ms on gpt2 (−0.18 pp); max-ratio-seekable keeps 4 MiB LMSK v1 frames (scorecard, 2026-12-31).',
+      'Vault snapshot commits are a library API in v0.4.16; the CLI ships standalone images, layers, and the read commands.',
+      'ml-tensor-delta is opt-in and its base resolution is local-chain only (no manifest-only remote base images); ONNX is not parsed and GGUF names are not mapped to Hugging Face names (scorecard, 2026-12-31).',
       'Extract of one large variant can be slower than tar+zstd (0.52–0.85 s vs 0.27–0.51 s in the Whisper-tiny run); the measured win is stored bytes and transfer.',
       'Real-workload numbers use the balanced profile on a shared host: byte counts are exact, timings are informational, and the tar baseline is zstd -3.',
     ],
@@ -192,7 +209,7 @@ export const AUDIENCES: Audience[] = [
       {
         title: 'Layered, content-addressed images',
         body:
-          'One .lim image packs a directory tree; DropId = BLAKE3(plaintext). `limni layer --base` writes an image that references a base image’s drops, storing only new content; `--base` resolves the chain in extract, cat, cat-multi and tar; `limni diff` reports tree operations between images.',
+          'One .lim image packs a directory tree; DropId = BLAKE3(plaintext). `limni layer <base> <source> -o <out>` writes an image that references a base image’s drops, storing only new content; `--base` resolves the chain in extract, cat, cat-multi, tar and `verify --deep`; `limni diff` reports tree operations between images.',
         link: { label: 'Drop store and slabs', href: '/spec/drop-store/' },
       },
       {
@@ -204,7 +221,7 @@ export const AUDIENCES: Audience[] = [
       {
         title: 'Serving profiles',
         body:
-          'web keeps a small decode unit (32 KiB average chunks, 64 KiB seekable frames, solid groups off) for static-site and web-asset trees; embedded targets tiny decode footprints (16 KiB chunks, 1 MiB max drop, 64 KiB frames); balanced is the default; max-ratio is the archive tier; max-ratio-seekable / archive bound random reads.',
+          'web keeps a small decode unit (32 KiB average chunks, 64 KiB seekable frames, solid groups off) for static-site and web-asset trees; embedded targets tiny decode footprints (16 KiB chunks, 1 MiB max drop, 64 KiB frames); balanced is the default; max-ratio is the archive tier; archive (per-class adaptive LMSK v2 frames) and max-ratio-seekable (4 MiB LMSK v1 frames) bound random reads.',
         link: DOC_LINKS.configuration,
       },
       {
@@ -241,6 +258,11 @@ export const AUDIENCES: Audience[] = [
         source: { label: 'Performance', href: '/performance/' },
       },
       {
+        value: '11.42% / 24.74% / 13.85% / 29.88%',
+        label: 'balanced (default) after the 8 MiB ZSTD-6 solid-window groups: php / python / linux / silesia (scorecard, 2026-12-30)',
+        source: DOC_LINKS.scorecard,
+      },
+      {
         value: '29.88%',
         label: 'Silesia at balanced vs squashfs-zstd15 29.74% — within 0.15 pp (scorecard, 2026-12-30)',
         source: DOC_LINKS.scorecard,
@@ -251,7 +273,7 @@ export const AUDIENCES: Audience[] = [
       'EROFS export is the plain uncompressed profile: no compression, no xattrs, no inline data, 4 KiB blocks, 64-byte extended inodes; images are static (no layer semantics); 32-bit block addressing supports up to 16 TiB.',
       'FUSE mount is read-only and Unix-only (Linux, macOS); Windows release binaries exist, but mount is not available there.',
       'limni convert accepts tar / tar.gz / tgz; SquashFS and DwarFS inputs are detected and rejected because no reader for either ships.',
-      'A composefs export is not part of the v0.4.14 CLI; EROFS plain images can be consumed by the kernel EROFS driver.',
+      'A composefs export is not part of the v0.4.16 CLI; EROFS plain images can be consumed by the kernel EROFS driver.',
       'Vault snapshot commits and pruning are library APIs; the CLI surface is image read/write, layer, diff, export, TOC and mount.',
       'Real-workload numbers use balanced on a shared host (byte counts exact, timings informational); on the OCI and package datasets a path-based tar diff layer was smaller than the vault update (7.94 / 8.01 MiB) although it has no content dedupe across snapshots.',
     ],
@@ -325,7 +347,7 @@ export const AUDIENCES: Audience[] = [
       },
     ],
     limits: [
-      'Vault snapshot commit, read and prune APIs are library-level in v0.4.14; the CLI covers sealing, wrap/rotate, erase/verify-erasure, Shamir shares, EC packing/repair and single-image operations.',
+      'Vault snapshot commit, read and prune APIs are library-level in v0.4.16; the CLI covers sealing, wrap/rotate, erase/verify-erasure, Shamir shares, EC packing/repair and single-image operations.',
       'Sealed containers cannot be frame-served: vault-level and per-drop sealing disable seekable frames.',
       '`verify --deep` needs slab bytes, and `--repair` rewrites slabs in place with local EC parity — it is refused for remote (--remote) slabs.',
       'Cryptographic erasure destroys keys only: slabs are not rewritten, metadata stays readable, shared drops become unreadable for every snapshot referencing them, backups and replicas must be erased too, and there is no secure-overwrite claim.',
@@ -402,7 +424,7 @@ export const AUDIENCES: Audience[] = [
       },
     ],
     limits: [
-      'A third-party security audit is not yet complete — it remains the v1.0 gate (#491) in the project roadmap.',
+      'The internal security pre-audit for #491 landed in v0.4.15 (docs/security-audit-scope.md); a third-party external audit is still the v1.0 gate (#491).',
       'The signature covers the ManifestRoot through a sidecar (.limsig), not the container bytes; verify-sig recomputes the root from the image.',
       'Selective disclosure has no zero-knowledge machinery and reveals path, ancestor entry names, inline content and adjacent metadata records; proof predicates are evaluated on values the verifier can see.',
       'Post-quantum signatures and hybrid key wrap are opt-in feature flags; the default build emits Ed25519 / X25519 v1 envelopes.',
@@ -454,7 +476,7 @@ export const AUDIENCES: Audience[] = [
     evidence: [
       {
         value: '3.5 MiB / 1.25 MiB',
-        label: 'limnifs-wasm bundle raw / gzip (0.4.7 + #616, wasm32-unknown-unknown, no wasm-opt)',
+        label: 'limnifs-wasm bundle raw / gzip: 3,659,397 B / 1,307,121 B (0.4.7 + #616, wasm32-unknown-unknown, no wasm-opt)',
         source: DOC_LINKS.wasmOps,
       },
       {
@@ -509,9 +531,15 @@ export const USE_CASES: UseCase[] = [
         link: DOC_LINKS.mlXform,
       },
       {
+        title: 'Tensor-level dedup and delta (opt-in, 0.4.16)',
+        body:
+          'Codec 0x39 (`ml-tensor-delta`, `MTD1`) writes safetensors, PyTorch zip, HDF5 and GGUF containers as per-tensor content-addressed drops and delta-encodes changed tensors against a base snapshot (XOR, float-dtype conversion, quantization-aware residuals). CLI: `limni limn --ml-tensor`, `limni layer --ml-tensor`; `--base` resolves the chain in extract, cat, cat-multi, tar and `verify --deep`. The default writer never emits 0x39.',
+        link: DOC_LINKS.mlTensorDedup,
+      },
+      {
         title: 'Tiered profiles and staged compression',
         body:
-          'balanced (default) folds 64 KiB chunks into 8 MiB zstd-6 solid-window groups; max-ratio adds shuffle+xz for weight bands; max-ratio-seekable / archive bound random reads in 4 MiB frames. Write fast, then `limni deepen` to max-ratio in place under unchanged DropIds.',
+          'balanced (default) folds 64 KiB chunks into 8 MiB zstd-6 solid-window groups; max-ratio adds shuffle+xz for weight bands and PPMd7 on ≥8 MiB non-binary solid groups; archive emits per-class adaptive LMSK v2 frames (4 MiB brotli-lw text / 2 MiB shuffle+zstd weight); max-ratio-seekable keeps 4 MiB LMSK v1 frames. Write fast, then `limni deepen` to max-ratio in place under unchanged DropIds.',
         link: DOC_LINKS.configuration,
       },
       {
@@ -547,6 +575,12 @@ export const USE_CASES: UseCase[] = [
         label: 'max-ratio gpt2 / whisper-tiny / resnet50 after shuffle+xz (scorecard, 2026-12-28)',
         source: DOC_LINKS.scorecard,
       },
+      {
+        value: '73.0% / 44.2% / 37.7%',
+        label:
+          'cumulative vault bytes vs the byte-chunk baseline with opt-in ml-tensor-delta: fine-tune (4 snapshots) / GGUF quantization (6 snapshots) / Whisper-tiny cross-container (3 snapshots); GGUF update bytes 20.3% and cross-container updates 0.15% of baseline (scorecard, 2026-12-31)',
+        source: DOC_LINKS.scorecard,
+      },
     ],
     commands: [
       {
@@ -554,8 +588,15 @@ export const USE_CASES: UseCase[] = [
         code: `# archive tier — smallest output
 limni limn ./checkpoint checkpoint.lim --profile max-ratio
 
-# archive tier with bounded random reads (4 MiB seekable frames)
+# archive tier with bounded random reads (adaptive LMSK v2 frames)
 limni limn ./checkpoint checkpoint-archive.lim --profile archive`,
+      },
+      {
+        title: 'Tensor-level dedup and delta against a base snapshot',
+        code: `# opt-in per-tensor drops (ml-tensor-delta, codec 0x39)
+limni limn ./checkpoint-v2 checkpoint-v2.lim --ml-tensor
+limni layer checkpoint-v2.lim ./checkpoint-v3 -o checkpoint-v3.lim --ml-tensor
+limni verify checkpoint-v3.lim --deep --base checkpoint-v2.lim`,
       },
       {
         title: 'Write fast, deepen later',
@@ -575,13 +616,14 @@ limni cat checkpoint.lim --remote /config.json`,
     limits: [
       'ml-xform makes canonical streams identical but keeps drop identity as BLAKE3 of the original container plaintext: cross-container chunk dedupe is not automatic in 0.4.x.',
       'Supported containers: safetensors, stored PyTorch zip state dicts and old-style HDF5; Flax msgpack, compressed zips, chunked HDF5 and HDF5 v2/v3 superblocks fall back to opaque storage.',
-      'Vault snapshot commits are a library API in v0.4.14 — there is no CLI snapshot or vault-read command.',
-      'max-ratio is the archive tier: slow create, and a cold random 8 KiB read decodes a solid group (1.14 s CPU on the python sample). Use archive / max-ratio-seekable for bounded reads at +0.5–1.2 pp ratio.',
+      'Vault snapshot commits are a library API in v0.4.16 — there is no CLI snapshot or vault-read command.',
+      'max-ratio is the archive tier: slow create, and a cold random 8 KiB read decodes a solid group (1.14 s CPU on the python sample). Use archive / max-ratio-seekable for bounded reads: archive on bounded python trees is +1.54–1.95 pp at 21.4–35.5 ms cold, and −0.18 pp on a gpt2 slice at 7.3 ms (scorecard, 2026-12-31).',
+      'ml-tensor-delta is opt-in: its base resolution is local-chain only, ONNX is not parsed, and GGUF names are not mapped to Hugging Face names (scorecard, 2026-12-31).',
       'Extract of one large variant can be slower than tar+zstd (0.52–0.85 s vs 0.27–0.51 s in the Whisper-tiny run); the win is stored bytes and transfer.',
       'Real-workload numbers use balanced on a shared host: byte counts exact, timings informational; the tar baseline is zstd -3.',
     ],
     audiences: ['ai-ml-infrastructure'],
-    docs: [DOC_LINKS.mlXform, DOC_LINKS.realWorkloads, DOC_LINKS.configuration, DOC_LINKS.readApi, DOC_LINKS.lazyPullToc],
+    docs: [DOC_LINKS.mlXform, DOC_LINKS.mlTensorDedup, DOC_LINKS.realWorkloads, DOC_LINKS.configuration, DOC_LINKS.readApi, DOC_LINKS.lazyPullToc],
   },
   {
     slug: 'image-distribution',
@@ -596,7 +638,7 @@ limni cat checkpoint.lim --remote /config.json`,
       {
         title: 'Layered images that share drops',
         body:
-          'One .lim image packs a directory tree; `limni layer --base` writes an image referencing the base’s drops and stores only new content. `--base` resolves the chain in extract, cat, cat-multi and tar; `limni diff` reports the tree operations between two images.',
+          'One .lim image packs a directory tree; `limni layer <base> <source> -o <out>` writes an image referencing the base’s drops and stores only new content. `--base` resolves the chain in extract, cat, cat-multi, tar and `verify --deep`; `limni diff` reports the tree operations between two images.',
         link: { label: 'Overlays and derivations', href: '/spec/overlays/' },
       },
       {
@@ -608,7 +650,7 @@ limni cat checkpoint.lim --remote /config.json`,
       {
         title: 'Profiles for every serving shape',
         body:
-          'web: 32 KiB chunks, 64 KiB seekable frames, solid groups off. embedded: 16 KiB chunks, 1 MiB drops, 64 KiB frames. balanced: 8 MiB zstd-6 groups. max-ratio: smallest output. archive / max-ratio-seekable: smallest with bounded random reads.',
+          'web: 32 KiB chunks, 64 KiB seekable frames, solid groups off. embedded: 16 KiB chunks, 1 MiB drops, 64 KiB frames. balanced: 8 MiB zstd-6 groups. max-ratio: smallest output. archive: per-class adaptive LMSK v2 frames; max-ratio-seekable: 4 MiB LMSK v1 frames.',
         link: DOC_LINKS.configuration,
       },
       {
@@ -637,6 +679,11 @@ limni cat checkpoint.lim --remote /config.json`,
       {
         value: '1.93 s',
         label: 'create a 100k-file / 105 MB tree vs 104.7–108.4 s mksquashfs (54–56×)',
+        source: DOC_LINKS.scorecard,
+      },
+      {
+        value: '11.42% / 24.74% / 13.85% / 29.88%',
+        label: 'balanced (default) after the 8 MiB ZSTD-6 solid-window groups: php / python / linux / silesia (scorecard, 2026-12-30)',
         source: DOC_LINKS.scorecard,
       },
       {
@@ -682,7 +729,7 @@ limni toc my-app.lim --out toc.json`,
       'EROFS export is the plain uncompressed profile: no compression, no xattrs, no inline data, 4 KiB blocks, 64-byte extended inodes; images are static (no layer semantics); 32-bit block addressing supports up to 16 TiB.',
       'FUSE mount is read-only and Unix-only (Linux, macOS); Windows binaries do not mount.',
       'limni convert accepts tar / tar.gz / tgz; SquashFS and DwarFS inputs are detected and rejected because no reader for either ships.',
-      'Composefs export is not part of the v0.4.14 CLI; EROFS plain images can be consumed by the kernel EROFS driver.',
+      'Composefs export is not part of the v0.4.16 CLI; EROFS plain images can be consumed by the kernel EROFS driver.',
       'Real-workload numbers use balanced on a shared host (byte counts exact, timings informational); on these datasets a path-based tar diff layer was smaller than the vault update (7.94 / 8.01 MiB) but has no content dedupe across snapshots.',
     ],
     audiences: ['platform-image-engineering', 'embedded-edge-wasm'],
@@ -757,8 +804,8 @@ limni verify data.lim --deep --repair`,
       {
         title: 'Seal a file and split a key',
         code: `# standalone XChaCha20-Poly1305 file seal
-limni seal report.tar report.tar.sealed --key <64-hex-key>
-limni open report.tar.sealed report.tar --key <64-hex-key>
+limni seal report.tar report.tar.sealed <64-hex-key>
+limni open report.tar.sealed report.tar <64-hex-key>
 
 # Shamir k-of-n shares
 limni shamir-split master.key --threshold 3 --shares 5`,
@@ -770,7 +817,7 @@ limni verify-erasure vault`,
       },
     ],
     limits: [
-      'Vault snapshot commit, read and prune APIs are library-level in v0.4.14; the CLI covers seal/open, wrap/rotate, erase/verify-erasure, Shamir shares, EC packing/repair and single-image add/delete/turnover/compact.',
+      'Vault snapshot commit, read and prune APIs are library-level in v0.4.16; the CLI covers seal/open, wrap/rotate, erase/verify-erasure, Shamir shares, EC packing/repair and single-image add/delete/turnover/compact.',
       'Sealed containers cannot be frame-served: vault-level and per-drop sealing disable seekable frames.',
       '`verify --deep` needs slab bytes; `--repair` rewrites slabs in place with local EC parity and is refused for remote (--remote) slabs.',
       'Cryptographic erasure is key destruction only: slabs are not rewritten, metadata stays readable, shared drops become unreadable for every snapshot that references them, copies/backups/replicas must be erased too, and there is no secure-overwrite claim.',
@@ -792,7 +839,7 @@ limni verify-erasure vault`,
       {
         title: 'Archive-tier compression',
         body:
-          'max-ratio uses 64 MiB solid groups with cross-group warm-start, xml-xform, shuffle+xz on weight bands and typed transforms, plus metadata-xform. 0.4.9 scorecard: silesia 22.6421%, enwik9 20.9589%, php 8.3726%, linux 9.9167%, python 20.1440%.',
+          'max-ratio uses 64 MiB solid groups with cross-group warm-start, xml-xform, shuffle+xz on weight bands, precomp-deflate / precomp-jpeg, metadata-xform and (v0.4.16) PPMd7 on ≥8 MiB non-binary solid groups. Scorecard 2026-12-31: enwik9 ≤19.6685% (0.24 pp ahead of brotli q11 lw), silesia 22.6421%, php 8.3726%, linux 9.9143%, python 20.1440%, gpt2 77.4483%.',
         link: DOC_LINKS.scorecard,
       },
       {
@@ -816,8 +863,9 @@ limni verify-erasure vault`,
     ],
     evidence: [
       {
-        value: '22.6421% / 20.9589%',
-        label: 'max-ratio Silesia and enwik9 (scorecard, 2026-12-30); enwik9 ahead of 7z -mx9 21.0644% and xz -9e 21.3370%',
+        value: '19.67% / 22.64%',
+        label:
+          'max-ratio enwik9 (≤19.6685% with PPMd7, scorecard 2026-12-31) and Silesia (22.6421%, 2026-12-30); enwik9 0.24 pp ahead of brotli q11 lw 19.9103%, Silesia ahead of 7z -mx9 22.9967%',
         source: DOC_LINKS.scorecard,
       },
       {
@@ -832,7 +880,7 @@ limni verify-erasure vault`,
       },
       {
         value: '64 MiB',
-        label: 'solid groups and text dictionary in max-ratio; max-ratio-seekable re-emits them as 4 MiB frames',
+        label: 'solid groups and 64 MiB text dictionary in max-ratio; archive emits per-class adaptive LMSK v2 frames (4 MiB brotli-lw text / 2 MiB shuffle+zstd weight) and max-ratio-seekable 4 MiB LMSK v1 frames',
         source: DOC_LINKS.configuration,
       },
     ],
@@ -855,11 +903,11 @@ limni repair records.lim`,
       },
     ],
     limits: [
-      'max-ratio trades create CPU and memory for size: peak RSS scales with cores × dictionary (bounded by LIMNIFS_SOLID_GROUP_MEMORY_BUDGET_MB, default half the installed RAM, 2–8 GiB), and a cold random 8 KiB read decodes a 64 MiB group (1.14 s CPU on the python sample). Use max-ratio-seekable / archive for bounded reads.',
+      'max-ratio trades create CPU and memory for size: peak RSS scales with cores × dictionary (bounded by LIMNIFS_SOLID_GROUP_MEMORY_BUDGET_MB, default half the installed RAM, 2–8 GiB), and a cold random 8 KiB read decodes a 64 MiB group (1.14 s CPU on the python sample). Use archive / max-ratio-seekable for bounded reads: archive on bounded python trees is +1.54–1.95 pp at 21.4–35.5 ms cold, and −0.18 pp on a gpt2 slice at 7.3 ms (scorecard, 2026-12-31).',
       'Deepening re-encodes plaintext slabs only; images with erasure-coding parity sidecars or AEAD-sealed slabs are rejected explicitly.',
-      'On text corpora, strong references still lead some ratios: brotli 1.2.1 -q 11 --large_window=30 (enwik9 19.9103%, linux 9.6155%, python 19.8659%, php 8.2849%) and 7z -mx9 -md=256m (python 19.9454%); Silesia and gpt2 are led by max-ratio (scorecard 2026-12-28).',
+      'On text corpora, brotli 1.2.1 -q 11 --large_window=30 still leads max-ratio on php (8.2849% vs 8.3726%, +0.088 pp), python (19.8659% vs 20.1440%, +0.278 pp) and linux (9.6155% vs 9.9143%, +0.299 pp); enwik9 is now ahead (≤19.6685% vs 19.9103%, −0.24 pp, PPMd7, scorecard 2026-12-31). Silesia and gpt2 are led by max-ratio.',
       'Images with drops above 64 MiB require a raised-ceiling reader (0.4.14+); readers ≤ 0.4.13 reject them.',
-      'Format v1 is frozen, but the third-party security audit is still the v1.0 gate (#491) in the roadmap.',
+      'Format v1 is frozen; the internal security pre-audit landed in v0.4.15, and the third-party external audit is still the v1.0 gate (#491).',
     ],
     audiences: ['backup-archive', 'security-supply-chain'],
     docs: [DOC_LINKS.scorecard, DOC_LINKS.configuration, DOC_LINKS.formatStability, DOC_LINKS.longevity, DOC_LINKS.vectors],
@@ -895,7 +943,7 @@ limni repair records.lim`,
       {
         title: 'Lazy-pull TOC and seekable frames',
         body:
-          '`limni toc <image> --out toc.json` maps each file to exact compressed slab byte ranges; the locator sends one HTTP Range request per covering drop and verifies every window against its DropId. Seekable LMSK frames (~256 KiB) bound a cold 8 KiB read to one frame.',
+          '`limni toc <image> --out toc.json` maps each file to exact compressed slab byte ranges; the locator sends one HTTP Range request per covering drop and verifies every window against its DropId. Seekable LMSK frames (~256 KiB in default profiles; 4 MiB brotli-lw text / 2 MiB shuffle+zstd weight frames in archive) bound a cold 8 KiB read to one frame.',
         link: DOC_LINKS.lazyPullToc,
       },
     ],
@@ -919,6 +967,12 @@ limni repair records.lim`,
         value: '256 MiB',
         label: 'default persistent cache cap (--cache-max-bytes); LRU eviction, content-addressed entries, atomic writes',
         source: DOC_LINKS.readApi,
+      },
+      {
+        value: '21.4–35.5 ms · 7.3 ms',
+        label:
+          'cold 8 KiB read CPU on archive (per-class adaptive LMSK v2 frames): bounded python trees / gpt2 slice, vs 206 ms–1.1 s for whole-group max-ratio decode; archive ratio +1.54–1.95 pp on the python trees and −0.18 pp on the gpt2 slice (scorecard, 2026-12-31)',
+        source: DOC_LINKS.scorecard,
       },
     ],
     commands: [
@@ -948,8 +1002,8 @@ limni verify dataset-remote.lim --deep --remote`,
     ],
     limits: [
       'http-tls is opt-in and pulls aws-lc-rs, which builds C/assembly; without it https:// locators fail closed with UnsupportedFeature (use plain-http gateways or a reverse proxy).',
-      'There is no server-response cap: max-fetch-bytes bounds the requested range, and the HTTP client trusts the server’s Content-Length — point manifest-only reads at trusted servers or bound at a proxy.',
-      'Vault snapshots resolve locally through the vault index; a remote-first vault reader is not part of the v0.4.14 API (remote locators are recorded in vault records).',
+      'Remote responses are bounded (v0.4.15): header line 16 KiB, headers 64 KiB, body 64 MiB (HttpLocator::with_max_response_bytes raises it), 206 capped at the requested range and error bodies at 64 KiB; max-fetch-bytes still bounds the requested range, so point manifest-only reads at trusted servers or bound at a proxy.',
+      'Vault snapshots resolve locally through the vault index; a remote-first vault reader is not part of the v0.4.16 API (remote locators are recorded in vault records).',
       'The TOC reader refuses sealed (AEAD) drops and inline files; inline files are read through the image reader.',
       'Without --remote, verify --deep reports the remote requirement cleanly; with --remote it hashes every drop under the fetch budget, and --repair is refused for remote slabs.',
     ],
@@ -1046,7 +1100,7 @@ limni verify-range range.json --root <64-hex-manifest-root> --out range.bin`,
       'Selective disclosure is not zero-knowledge: it reveals the path, ancestor directory entry names, inline content of the claimed file (≤ 4 KiB) and adjacent metadata records in the 1 KiB chunks; a file range proof reveals the range and its covering drop chunks.',
       'Timestamp anchoring is external state: limni anchor never contacts a network — the ops path and block header come from outside — and limni verify reports pending proofs as pending.',
       'Proof-of-replication is a spot check over opt-in LMSK v2 commitments (vault snapshots enable v2), not a full PoR protocol.',
-      'The third-party security audit is not yet complete — it is the v1.0 gate (#491) in the roadmap.',
+      'The internal security pre-audit for #491 landed in v0.4.15 (docs/security-audit-scope.md); a third-party external audit is still the v1.0 gate (#491).',
     ],
     audiences: ['security-supply-chain', 'platform-image-engineering'],
     docs: [DOC_LINKS.selectiveDisclosure, DOC_LINKS.anchoring, DOC_LINKS.configuration, DOC_LINKS.vectors, DOC_LINKS.formatStability],
@@ -1076,7 +1130,7 @@ limni verify-range range.json --root <64-hex-manifest-root> --out range.bin`,
       {
         title: 'Cryptographic erasure with an audit trail',
         body:
-          'Per-drop key envelopes let `limni erase` destroy a file’s key material while the rest of the vault stays readable, appending a hash-chained record to `erasure.log`; `limni verify-erasure` checks the chain and that no recorded envelope remains. `limni erase --drops` / `erase_drops` erases by drop id.',
+          'Per-drop key envelopes let `limni erase --path` destroy a file’s key material while the rest of the vault stays readable, appending a hash-chained record to `erasure.log`; `limni verify-erasure` checks the chain and that no recorded envelope remains. The library entry point `erase_drops` erases by drop id.',
         link: DOC_LINKS.cryptoErasure,
       },
       {
@@ -1139,7 +1193,7 @@ limni prove-verify proof.json --root <64-hex-manifest-root>`,
       'Cryptographic erasure is key destruction only: slabs are not rewritten, metadata (paths, sizes, drop ids) stays readable, shared drops become unreadable for every snapshot that references them, backups/replicas/mirrors must be erased too, and there is no secure-overwrite claim.',
       'Selective disclosure is not zero-knowledge: predicates are evaluated on values the verifier sees, ancestor directory entries are listed, and a metadata blob that fits in one 1 KiB chunk is revealed whole.',
       'A proof binds the range it declares — pass --offset/--length to pin it; slice-backed files commit per-drop IDs, not a whole-file BLAKE3 digest.',
-      'The third-party security audit is not yet complete (#491, v1.0 gate); the hybrid PQ combiner follows the published drafts cited in docs/cryptographic-erasure.md.',
+      'The internal security pre-audit for #491 landed in v0.4.15 (docs/security-audit-scope.md); a third-party external audit is still the v1.0 gate (#491). The hybrid PQ combiner follows the published drafts cited in docs/cryptographic-erasure.md.',
     ],
     audiences: ['security-supply-chain', 'backup-archive'],
     docs: [DOC_LINKS.cryptoErasure, DOC_LINKS.selectiveDisclosure, DOC_LINKS.readme, DOC_LINKS.formatStability],

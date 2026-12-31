@@ -14,7 +14,7 @@ const sections = [
   { id: '5.2', name: 'Feature flags',         optional: false, desc: 'List of (flag_id: u16, required: bool). Each flag references the feature-flag registry. Required-unknown ⇒ UnsupportedFeature; optional-unknown ⇒ ignore.' },
   { id: '5.3', name: 'Metadata reference',    optional: false, desc: 'BLAKE3(metadata blob) + locator. Merkle root commits to this hash directly so an attacker cannot swap the metadata blob.' },
   { id: '5.4', name: 'Slab index',            optional: false, desc: 'Every slab referenced by the image, with mirror lists of locator entries. May be empty for thin manifests (§5.12).' },
-  { id: '5.5', name: 'Crypto params',         optional: false, desc: 'image_key_id (0x00 = plaintext; else AEAD id) + image_key + recipients[] (HPKE envelopes) + optional sigstore signature_bundle.' },
+  { id: '5.5', name: 'Crypto params',         optional: false, desc: 'image_key_id (0x00 = plaintext; else AEAD id) + image_key + recipients[] (HPKE envelopes) + optional sigstore signature_bundle. The CLI signs the ManifestRoot with a .limsig sidecar (Ed25519, or ML-DSA behind signing-mldsa); a Sigstore keyless .limbundle is verify-only via limni verify-sig --bundle in v0.4.16.' },
   { id: '5.6', name: 'EC params',             optional: true,  desc: 'k, m, polynomial (default 0x011D for GF(2^8)), per_slab_overrides. Absent ⇒ no EC.' },
   { id: '5.7', name: 'DMS policy',            optional: true,  desc: 'Dead Man\'s Switch / key escrow. v0.1 supports Shamir k-of-n only (time-lock deferred). Absent ⇒ no escrow.' },
   { id: '5.8', name: 'Delta linkage',         optional: true,  desc: 'base_root (parent image\'s ManifestRoot) + tree_ops[]. Absent for non-delta images; readers detect deltas by section presence.' },
@@ -27,21 +27,21 @@ const sections = [
 
 <BaseLayout
   title="Manifest — LimniFS Format"
-  description="The manifest dissected: 16-byte header, nine sections, Merkle root construction. Every byte specified."
+  description="The manifest dissected: 16-byte header, ten Merkle slots, root construction, and the optional trailer sections. Every byte specified."
 >
   <section class="pt-32 pb-12">
     <div class="mx-auto max-w-5xl px-6">
       <p class="lm-eyebrow">.format · §5</p>
       <h1 class="mt-3">Manifest.</h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
-        The manifest is the small signed head of a <code>.lim</code> image. 16-byte header, nine sections,
-        Merkle root. The <code>ManifestRoot</code> it produces is the image's identity — every URL, container ID,
-        content hash, and IPFS CID that references the image resolves to it.
+        The manifest is the small signed head of a <code>.lim</code> image. 16-byte header, ten Merkle slots,
+        and two optional trailer sections. The <code>ManifestRoot</code> it produces is the image's identity —
+        signed in a <code>.limsig</code> sidecar and recomputed from the sections by <code>limni verify</code>.
       </p>
 
       <nav class="mt-8 flex flex-wrap gap-2 text-sm">
         <a href="#header" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">Header (16 B)</a>
-        <a href="#sections" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">9 sections</a>
+        <a href="#sections" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">10 Merkle slots</a>
         <a href="#merkle" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">Merkle root</a>
         <a href="#ascii" class="px-3 py-1.5 rounded-lg bg-[var(--lm-bg-soft)] text-[var(--lm-text-2)] hover:bg-[var(--lm-bg-elv)] hover:text-[var(--lm-accent)]">ASCII diagram</a>
       </nav>
@@ -107,12 +107,14 @@ const sections = [
 
   <!-- SECTIONS -->
   <section id="sections" class="mx-auto max-w-5xl px-6 py-12">
-    <p class="lm-eyebrow mb-3">§5.2 – §5.10 · THE NINE SECTIONS</p>
+    <p class="lm-eyebrow mb-3">§5.2 – §5.12 · SECTIONS AND TRAILER</p>
     <h2 class="mb-4">After the header.</h2>
     <p class="mb-8 max-w-2xl text-base leading-relaxed text-[var(--lm-text-2)]">
-      Sections appear in the order they're hashed into the Merkle root (see below). Optional sections
-      are FlatBuffers-equivalent tables that may be absent — readers detect presence by section ID.
-      Each section is independently versioned by the manifest header's per-layer versions.
+      The format header (the 16-byte §5.1 prefix), the metadata hash and the sections §5.2–§5.9 form the
+      ten 32-byte slots hashed into the Merkle root (see below). Optional entries may be absent — readers
+      detect presence by section ID; absent slots hash as the empty hash. The trailer sections §5.11
+      (slab hints, flag 0x0003) and §5.12 (vault reference, flag 0x0004) are not Merkle slots. Each
+      section is independently versioned by the manifest header's per-layer versions.
     </p>
 
     <div class="space-y-3">
@@ -247,7 +249,7 @@ ManifestRoot = BLAKE3(
    │   │   BLAKE3 of the Merkle hash list above │                                 │
    │   └────────────────────────────────────────┘                                 │
    │                                                                              │
-   │   Optionally: sigstore signature bundle over ManifestRoot (§15.3)            │
+   │   Optional trailer: §5.11 slab hints (flag 0x0003), §5.12 vault ref (0x0004)    │
    └──────────────────────────────────────────────────────────────────────────────┘
       </code></pre>
     </div>

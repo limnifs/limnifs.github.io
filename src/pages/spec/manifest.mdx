@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/BaseLayout.astro
 title: "Manifest — LimniFS Spec"
-description: "Layer 3 of the .lim format: the 16-byte header, nine sections (feature flags, metadata reference, slab index, crypto, EC, DMS, delta, history), Merkle root construction. LimniFS Spec §5."
+description: "Layer 3 of the .lim format: the 16-byte header, the §5.2–§5.9 sections, ten Merkle slots (metadata, header, feature flags, metadata reference, slab index, crypto, EC, DMS, delta, history), Merkle root construction. LimniFS Spec §5."
 ---
 
 import SpecNav from '../../components/SpecNav.astro'
@@ -15,9 +15,9 @@ import SpecNav from '../../components/SpecNav.astro'
       <p class="lm-eyebrow lm-animate-rise">.spec · wire-format · §5</p>
       <h1 class="lm-animate-rise lm-delay-1 mt-3">Manifest.</h1>
       <p class="lm-animate-rise lm-delay-2 mt-6 text-xl leading-relaxed text-[var(--lm-text-2)]">
-        The small, signed head of a <code>.lim</code> image. 16-byte header, nine sections, Merkle
-        root. The <code>ManifestRoot</code> it produces is the image's identity — every URL,
-        container ID, content hash, and IPFS CID that references the image resolves to it.
+        The small, signed head of a <code>.lim</code> image. 16-byte header, the §5.2–§5.9 sections,
+        and a ten-slot Merkle root. The <code>ManifestRoot</code> it produces is the image's identity;
+        the CLI signs it in a <code>.limsig</code> sidecar and recomputes it in <code>limni verify</code>.
       </p>
 
       <figure class="mt-12 mb-8">
@@ -121,11 +121,13 @@ import SpecNav from '../../components/SpecNav.astro'
           vX.Y MUST accept any image whose versions are each ≤ its declared maximum for that layer.
         </p>
 
-        <h2>§5.2 – §5.9 — The nine sections</h2>
+        <h2>§5.2 – §5.9 — The sections and the ten Merkle slots</h2>
         <p>
-          Sections appear in the order they're hashed into the Merkle root. Optional sections
-          (EC params, DMS policy, delta linkage) may be absent; readers detect by section
-          presence. Required sections MUST be present.
+          The format header (§5.1), the metadata hash and the sections §5.2–§5.9 form the ten
+          32-byte slots hashed into the Merkle root (below), in order. Optional sections
+          (EC params, DMS policy, delta linkage) may be absent and hash as the empty hash; readers
+          detect by section presence. Required sections MUST be present. The §5.11 slab hints and
+          §5.12 vault reference are optional trailer sections and carry no Merkle slot.
         </p>
 
         <h2>§5.10 — Merkle root construction</h2>

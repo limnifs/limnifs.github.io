@@ -17,7 +17,7 @@ export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 
 /** Date of the numbers shown on this page (latest re-measurements). */
-export const MEASURED_AT = '2026-12-26'
+export const MEASURED_AT = '2026-12-30'
 
 export type Verdict = 'win' | 'parity' | 'gap' | 'tie'
 
@@ -188,11 +188,12 @@ export interface ReadProfileRow {
 /**
  * Same file (gpt2 model.safetensors, 548,105,171 B), four profiles —
  * `limnifs-bench readbench`: CPU time on a shared host (load ~80–100,
- * median of 3 runs); disk bytes exact.
+ * median of 3 runs); disk bytes exact. The balanced row is the #637
+ * solid-window profile re-measured 2026-12-30 (8 MiB zstd-6 group).
  */
 export const READ_PROFILE_ROWS: ReadProfileRow[] = [
   { profile: 'max-speed', image: '512.8 MB', ratio: '93.56%', create: '4.3 s CPU', seqRead: '653 MB/s', randomRead: '72 µs', decodeUnit: '4 KiB chunks' },
-  { profile: 'balanced', image: '499.0 MB', ratio: '91.04%', create: '1.7 s CPU', seqRead: '857 MB/s', randomRead: '30 µs', decodeUnit: '64 KiB chunks' },
+  { profile: 'balanced', image: '498.6 MB', ratio: '90.97%', create: '1.76 s CPU', seqRead: '1855 MB/s', randomRead: '415 µs', decodeUnit: '8 MiB zstd-6 group' },
   { profile: 'max-ratio-fast', image: '462.0 MB', ratio: '84.29%', create: '12.5 s CPU', seqRead: '186 MB/s', randomRead: '34 ms', decodeUnit: '8 MiB zstd-19 group' },
   { profile: 'max-ratio', image: '456.8 MB', ratio: '83.34%', create: '208 s CPU', seqRead: '~2 MB/s', randomRead: '3.3 s (gpt2)', decodeUnit: '64 MiB xz group' },
 ]

@@ -21,11 +21,14 @@ const specSections = [
 ]
 
 const ways = [
+  { name: 'Get started', href: '/get-started/', note: 'Install limni, create a first .lim image, and pick a profile.' },
+  { name: 'Product overview', href: '/product/', note: 'What LimniFS is, the three layers, the decisions behind the format, and its scope and limits.' },
+  { name: 'Audiences', href: '/audiences/', note: 'Who LimniFS is for — five team profiles with capabilities, evidence and limits.' },
+  { name: 'Use cases', href: '/use-cases/', note: 'Seven jobs to be done, from model distribution to long-term archival and remote reads.' },
   { name: 'Guide', href: '/format/', note: 'The narrative tour of the three layers, with the bit-level manifest dissect.' },
   { name: 'Specification', href: '/spec/', note: 'The normative spec — every section, every bit position.' },
   { name: 'Performance', href: '/performance/', note: 'Measured ratios, extract parity and create speed against the field.' },
   { name: 'Adapters', href: '/adapters/', note: 'Two paths to an adapter in your language.' },
-  { name: 'Scenarios', href: '/scenarios/', note: 'Packaging, CI artifacts, containers, archival, IPFS.' },
   { name: 'Demo', href: '/demo/', note: 'DropViz — FastCDC + BLAKE3 content addressing, in your browser.' },
   { name: 'WASM ops', href: '/wasm-demo/', note: 'list / cat / verify / stats / diff on a .lim image, in your browser.' },
   { name: 'Read this archive in 20 years', href: '/longevity/', note: 'The frozen v1 spec, SHA-256-pinned vectors, a minimal independent reader, and the format-support policy.' },
@@ -34,17 +37,20 @@ const ways = [
 
 <BaseLayout
   title="Documentation — LimniFS"
-  description="LimniFS documentation index: the format guide, the normative specification, the measured performance, adapters, scenarios and the browser demo."
+  description="LimniFS documentation index: get started, the product overview, audiences and use cases, the format guide, the normative specification, measured performance, adapters and the browser demo."
 >
   <section class="pt-32 pb-12">
     <div class="mx-auto max-w-5xl px-6">
       <p class="lm-eyebrow">.docs</p>
       <h1 class="mt-3">Documentation.</h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
-        Three ways in: the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format guide</a>
-        for the narrative tour, the <a href="/spec/" class="font-medium text-[var(--lm-accent)]">specification</a>
-        for the normative rules, and <a href="/performance/" class="font-medium text-[var(--lm-accent)]">performance</a>
-        for the measured evidence.
+        Start with <a href="/get-started/" class="font-medium text-[var(--lm-accent)]">get started</a>
+        or the <a href="/product/" class="font-medium text-[var(--lm-accent)]">product overview</a>,
+        find your team under <a href="/audiences/" class="font-medium text-[var(--lm-accent)]">audiences</a>
+        or your job under <a href="/use-cases/" class="font-medium text-[var(--lm-accent)]">use cases</a>,
+        then go deep with the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format guide</a>,
+        the <a href="/spec/" class="font-medium text-[var(--lm-accent)]">specification</a>, and
+        <a href="/performance/" class="font-medium text-[var(--lm-accent)]">performance</a>.
       </p>
     </div>
   </section>

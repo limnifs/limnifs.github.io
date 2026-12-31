@@ -1,0 +1,251 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import LayerCake from '../../components/LayerCake.astro'
+import { DOC_LINKS } from '../../data/ia'
+import { SITE } from '../../config/site'
+
+const layers = [
+  {
+    num: '01',
+    name: 'Drop store',
+    body: 'The bulk bytes. Slabs hold many drops packed together, with 50-byte drop records and solid windows that compress consecutive drops. Optional Reed-Solomon parity shards live beside each slab. DropId = BLAKE3(plaintext).',
+    href: '/format/drop-store/',
+  },
+  {
+    num: '02',
+    name: 'Filesystem metadata',
+    body: 'Inodes, xattrs and slice-to-drop maps form a deterministic Merkle B-tree. Inline metadata up to 1 MiB rides inside the manifest; larger blobs externalize to a sidecar. Every node is content-addressed, so structure is shared between versions.',
+    href: '/format/metadata/',
+  },
+  {
+    num: '03',
+    name: 'Manifest',
+    body: 'A 16-byte header, feature flags, metadata reference, slab index, optional EC / DMS / crypto sections, history and optional trailer (profile descriptor, dictionary section, delta linkage). A ten-slot Merkle root over the sections is the image identity.',
+    href: '/format/manifest/',
+  },
+]
+
+const pillars = [
+  {
+    title: 'Identity is content, not layout',
+    body: 'DropId = BLAKE3(plaintext). Compression, encryption, erasure coding and locators are representations over that identity, so re-encoding never breaks a reference and identical bytes dedupe by construction.',
+  },
+  {
+    title: 'Write fast, deepen later',
+    body: 'Pick a profile at ingest (balanced, max-speed, web), then deepen in place to max-ratio without re-chunking or changing DropIds. Only strictly smaller representations replace existing ones.',
+  },
+  {
+    title: 'Typed, structure-aware transforms',
+    body: 'Beyond per-class codecs: csv-xform, num-xform, pcm-xform, metadata-xform, text-xform, xml-xform and ml-xform canonicalize structured data; precomp-deflate and precomp-jpeg recompress ZIP/PNG and JPEG streams byte-exactly. All behind a codec registry.',
+  },
+  {
+    title: 'Network-native distribution',
+    body: 'A manifest can stand alone: slabs resolve through file, http(s), s3, ipfs or any custom Locator, on demand, under explicit fetch budgets, with mirror failover, a persistent cache and a lazy-pull TOC.',
+  },
+  {
+    title: 'Trust you can check offline',
+    body: 'Verify recomputes the Merkle root; signatures (Ed25519, opt-in ML-DSA) cover it; per-slab parity enables offline repair; selective-disclosure proofs and a frozen v1 spec with 235 pinned conformance vectors let a third party audit without the codebase.',
+  },
+  {
+    title: 'Sovereign by default',
+    body: 'Pure Rust, unsafe denied workspace-wide, no C dependencies and no network code in the default build. Every outside-world capability — http, TLS, SigV4, FUSE, HPKE, PQ key wrap, PQ signatures — is an explicit feature flag.',
+  },
+]
+
+const profiles = [
+  { name: 'balanced (default)', role: 'All-round', note: '64 KiB average chunks folded into 8 MiB ZSTD-q6 solid-window groups; no trained dictionaries; metadata zstd q3.' },
+  { name: 'web', role: 'Static sites / web assets', note: '32 KiB average chunks, 64 KiB seekable frames, solid groups off, fast chunk encoder (ZSTD q2).' },
+  { name: 'embedded', role: 'Tiny decode footprint', note: '16 KiB chunks (2–64 KiB), 1 MiB max drop, 64 KiB frames, zstd Fastest / LZ4, no dictionaries or solid groups.' },
+  { name: 'max-ratio-fast', role: 'Near-max ratio, fast tier', note: 'ZSTD-19 over 8 MiB solid-window groups.' },
+  { name: 'balanced-solid', role: 'Faster-tier solid', note: 'ZSTD-19 over 8 MiB groups with metadata-xform at xz preset 1.' },
+  { name: 'max-ratio', role: 'Smallest output', note: '64 MiB solid groups, cross-group warm-start, xml-xform / shuffle+xz / precomp transforms, 16 MiB CSV segments, metadata-xform.' },
+  { name: 'max-ratio-seekable / archive', role: 'Smallest + bounded reads', note: 'max-ratio with each solid group emitted as 4 MiB LMSK frames (random 8 KiB read decodes one frame).' },
+  { name: 'max-ratio-blocks', role: 'Archive, block-indexed', note: 'max-ratio with two 32 MiB frames per 64 MiB group (the frame footer is the block index).' },
+  { name: 'max-ratio-ultra', role: 'Ratio maximum (opt-in, slow)', note: 'max-ratio with LZMA at the xz -9e class; same decode path.' },
+  { name: 'max-speed', role: 'Fastest create', note: 'Small chunks (avg 4 KiB), LZ4 / STORE.' },
+]
+
+const limits = [
+  'Read-only image format: LimniFS is not a POSIX read-write filesystem or block allocator. Changes are derivations (layers, overlays, turnover, deepen) that produce a new ManifestRoot.',
+  'FUSE mount is read-only and Unix-only (Linux, macOS); Windows release binaries exist but mount is not available there.',
+  'The default build is air-gapped: no network code, no C dependencies. Remote reads need the http feature; https:// needs http-tls (which pulls aws-lc-rs and builds C/assembly); s3:// signing needs s3-auth.',
+  'Vault snapshot commits, reads and pruning are library APIs in v0.4.14 — there is no CLI vault/snapshot command.',
+  'EROFS export is the plain uncompressed profile (no compression, no xattrs, 4 KiB blocks); OCI export writes a local image layout directory and requires the tar feature. Neither pushes to a registry.',
+  'SquashFS and DwarFS input readers do not ship; limni convert accepts tar and tar.gz/tgz.',
+  'max-ratio trades create CPU and memory for size, and a cold random read decodes a solid group; max-ratio-seekable trades +0.5–1.2 pp of ratio for 4–11× cheaper random reads.',
+  'The project is pre-1.0 (0.4.x): the wire format v1 is frozen and versioned, but a third-party security audit is still the v1.0 gate (#491).',
+]
+
+const repos = [
+  { name: 'limnifs/limnifs', role: 'Rust workspace', desc: 'Core reader, writer, crypto, locators, CLI, FUSE, WASM crate, benchmarks.' },
+  { name: 'limnifs/spec', role: 'The format, dissected', desc: 'Multi-file, bit-level normative spec. The single source of truth.' },
+  { name: 'limnifs/limnifs-py', role: 'Python reference reader', desc: 'Written from the spec alone — the spec-sufficiency oracle.' },
+  { name: 'limnifs/limnifs-frozen2', role: 'Legacy adapter', desc: 'Read-only DwarFS Frozen2 import. License boundary.' },
+]
+---
+
+<BaseLayout
+  title="Product — LimniFS"
+  description="What LimniFS is: a content-addressed, compressed, immutable filesystem image format with three layers, staged compression profiles, network-native reads, and offline-verifiable trust. Plus the honest scope and limits of v0.4.14."
+>
+  <section class="relative overflow-hidden pt-32 pb-16">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >λ</span>
+    </div>
+    <div class="relative mx-auto grid w-full max-w-7xl items-center gap-16 px-6 lg:grid-cols-[1.05fr_0.95fr]">
+      <div>
+        <p class="lm-eyebrow lm-animate-rise">.product · what is limnifs</p>
+        <h1 class="lm-animate-rise lm-delay-1 mt-3">A filesystem image<br /><span class="lm-text-gradient italic">built on content.</span></h1>
+        <p class="lm-animate-rise lm-delay-2 mt-6 max-w-xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+          <strong class="text-[var(--lm-text-1)]">LimniFS</strong> is a content-addressed, compressed, immutable
+          filesystem image format for archival, distribution and cold storage. One small manifest plus
+          content-named slab sidecars: a directory tree packed into a <code>.lim</code> image with BLAKE3
+          content addressing, per-content-class compression, and Merkle-rooted integrity.
+        </p>
+        <div class="lm-animate-rise lm-delay-3 mt-8 flex flex-wrap gap-4">
+          <a href="/get-started/" class="lm-btn lm-btn-primary">Get started</a>
+          <a href="/use-cases/" class="lm-btn lm-btn-ghost">Find your use case</a>
+          <a href="/format/" class="lm-btn lm-btn-ghost">Dissect the format</a>
+        </div>
+      </div>
+      <div class="lm-animate-rise lm-delay-2">
+        <LayerCake />
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">.three-layers</p>
+    <h2 class="mb-6">Three layers, one root.</h2>
+    <div class="grid gap-4 md:grid-cols-3">
+      {layers.map((l) => (
+        <a href={l.href} class="lm-card lm-card-hover group block p-5">
+          <p class="font-[var(--lm-mono)] text-sm text-[var(--lm-accent)]">{l.num}</p>
+          <h3 class="mt-2 text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{l.name}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{l.body}</p>
+        </a>
+      ))}
+    </div>
+    <p class="mt-5 text-sm text-[var(--lm-text-2)]">
+      Each layer is independently versioned, parsed, and addressable. The manifest’s
+      <code class="font-[var(--lm-mono)] text-xs">ManifestRoot</code> is
+      <code class="font-[var(--lm-mono)] text-xs">BLAKE3("limnifs/v1" || ten section hashes)</code>.
+      Read the <a href="/format/" class="font-medium text-[var(--lm-accent)]">format guide</a> or the
+      <a href="/spec/" class="font-medium text-[var(--lm-accent)]">normative specification</a>.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">.why-limnifs</p>
+    <h2 class="mb-6">Six decisions that shape everything.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {pillars.map((p) => (
+        <article class="lm-card p-5">
+          <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">{p.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{p.body}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">.profiles</p>
+    <h2 class="mb-4">One writer, a ladder of profiles.</h2>
+    <p class="mb-6 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Built-in profiles select chunking, codec tournament, solid groups and decode unit together.
+      The selected profile is recorded in the image’s profile-descriptor trailer section.
+      Full notes: <a href={DOC_LINKS.configuration.href} class="font-medium text-[var(--lm-accent)]">docs/configuration.md</a>.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[640px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th>Optimizes</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {profiles.map((p) => (
+            <tr>
+              <td class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-1)]">{p.name}</td>
+              <td class="meaning text-[var(--lm-text-2)]">{p.role}</td>
+              <td class="meaning text-[var(--lm-text-2)]">{p.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">.scope-and-limits</p>
+    <h2 class="mb-4">Scope and limits.</h2>
+    <p class="mb-6 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The same list appears on the pages that depend on it. If a limit blocks you, check the
+      <a href={SITE.primaryRepo + '/issues'} class="font-medium text-[var(--lm-accent)]">issue tracker</a>.
+    </p>
+    <ul class="space-y-2.5">
+      {limits.map((item) => (
+        <li class="flex gap-3 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          <span class="mt-2 h-1 w-1 flex-shrink-0 rounded-full bg-[var(--color-vermillion)]"></span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12">
+    <p class="lm-eyebrow mb-3">.evidence</p>
+    <h2 class="mb-4">Compare, and check the measurements.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <a href="/performance/" class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Performance</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          Compression ratios against tar+xz, squashfs, dwarfs and erofs; extract parity; create speed;
+          profile trade-offs; read-path dimensions; real layered workloads.
+        </p>
+      </a>
+      <a href="/spec/comparison/" class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Comparison with extant formats</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          How LimniFS sits next to DwarFS, SquashFS, EROFS, composefs, OCI, IPFS/UnixFS, git, restic and others — and which ideas it borrows.
+        </p>
+      </a>
+      <a href={DOC_LINKS.realWorkloads.href} class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Real-workload benchmarks</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          OCI layers, a package mirror and model weights across versions: byte counts, update transfer and restore time.
+        </p>
+      </a>
+      <a href="/longevity/" class="lm-card lm-card-hover group block p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Read this archive in 20 years</h3>
+        <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          The frozen v1 specification, SHA-256-pinned conformance vectors, a minimal independent reader, and the format-support policy.
+        </p>
+      </a>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-12 pb-20">
+    <p class="lm-eyebrow mb-3">.ecosystem</p>
+    <h2 class="mb-6">One org, four repos.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {repos.map((r) => (
+        <a href={`https://github.com/${r.name}`} class="lm-card lm-card-hover group block p-5">
+          <p class="font-[var(--lm-mono)] text-xs uppercase tracking-widest text-[var(--lm-text-3)]">{r.role}</p>
+          <h3 class="mt-1 font-[var(--lm-display)] text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{r.name}</h3>
+          <p class="mt-1 text-sm text-[var(--lm-text-2)]">{r.desc}</p>
+        </a>
+      ))}
+    </div>
+    <div class="mt-8 flex flex-wrap gap-4">
+      <a href="/get-started/" class="lm-btn lm-btn-primary">Get started</a>
+      <a href="/audiences/" class="lm-btn lm-btn-ghost">Audiences</a>
+      <a href="/use-cases/" class="lm-btn lm-btn-ghost">Use cases</a>
+    </div>
+  </section>
+</BaseLayout>

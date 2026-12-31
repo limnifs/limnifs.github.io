@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { USE_CASES } from '../../data/ia'
+---
+
+<BaseLayout
+  title="Use cases — LimniFS"
+  description="What teams do with LimniFS: model and dataset distribution, software and image distribution, backup and versioned snapshots, long-term archival, remote and cloud-first reads, reproducible builds and verification, and regulated or sovereign deployments."
+>
+  <section class="relative overflow-hidden pt-32 pb-12">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(14rem, 30vw, 28rem);"
+      >λ</span>
+    </div>
+    <div class="relative mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.use-cases · what teams do</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Seven jobs.<br /><span class="lm-text-gradient italic">One format.</span></h1>
+      <p class="lm-animate-rise lm-delay-2 mt-6 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Each use case is a job to be done, not a feature list: the problem, the LimniFS capabilities
+        that address it, the measured evidence, and the honest limits. Audience pages map the same
+        capabilities to the teams that own the job.
+      </p>
+      <div class="lm-animate-rise lm-delay-3 mt-8 flex flex-wrap gap-4">
+        <a href="/audiences/" class="lm-btn lm-btn-primary">Browse audiences</a>
+        <a href="/get-started/" class="lm-btn lm-btn-ghost">Get started</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <div class="grid gap-4">
+      {USE_CASES.map((u, i) => (
+        <a href={`/use-cases/${u.slug}/`} class="lm-card lm-card-hover group block p-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <div class="flex items-baseline gap-4">
+              <p class="font-[var(--lm-mono)] text-sm text-[var(--lm-accent)]">{String(i + 1).padStart(2, '0')}</p>
+              <h2 class="font-[var(--lm-display)] text-xl font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+                {u.name}
+              </h2>
+            </div>
+            <span class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">{u.audiences.length} audience{u.audiences.length === 1 ? '' : 's'}</span>
+          </div>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{u.summary}</p>
+          <p class="mt-3 text-sm font-medium text-[var(--lm-accent)]">{u.tagline} →</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

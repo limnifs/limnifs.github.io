@@ -6,7 +6,7 @@ const year = new Date().getFullYear()
 
 <footer class="mt-32 border-t border-[var(--lm-divider)] bg-[var(--lm-bg-soft)]">
   <div class="mx-auto max-w-7xl px-6 py-16">
-    <div class="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
+    <div class="grid gap-12 lg:grid-cols-[0.9fr_3fr]">
       <div>
         <div class="flex items-center gap-2.5">
           <svg viewBox="0 0 32 32" class="h-7 w-7" aria-hidden="true">
@@ -29,7 +29,7 @@ const year = new Date().getFullYear()
         </p>
       </div>
 
-      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
         {Object.entries(FOOTER_LINKS).map(([heading, links]) => (
           <div>
             <p class="font-[var(--lm-mono)] text-xs uppercase tracking-widest text-[var(--lm-text-3)]">{heading}</p>

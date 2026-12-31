@@ -2,50 +2,51 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import LayerCake from '../components/LayerCake.astro'
 import { SITE } from '../config/site'
+import { AUDIENCES, USE_CASES } from '../data/ia'
 
 const features = [
   {
     glyph: '.identity',
     title: 'Content-addressed identity',
-    body: 'Every drop is named by BLAKE3 of its plaintext. Codec, encryption, and erasure coding are representations — they never change identity. Dedup survives re-encryption, re-compression, re-encoding.',
+    body: 'Every drop is named by BLAKE3 of its plaintext. Codec, encryption and erasure coding are representations — they never change identity, so dedup survives re-encoding and re-encryption.',
   },
   {
     glyph: '.layers',
     title: 'Three-layer format',
-    body: 'Drop store (bulk bytes), filesystem metadata (deterministic Merkle B-tree), manifest (small, signed). Each independently versioned. Each byte-addressable.',
+    body: 'Drop store (bulk bytes), filesystem metadata (deterministic Merkle B-tree), manifest (small, signable). Each independently versioned, each byte-addressable; a ten-slot Merkle root is the image identity.',
   },
   {
     glyph: '.tiers',
-    title: 'Staged compression',
-    body: 'Write fast with LZ4 (epilimnion). Deepen in the background with zstd, lzma, or brotli per class (hypolimnion). Identity never changes; readers stay tier-agnostic.',
-  },
-  {
-    glyph: '.deltas',
-    title: 'Flat vaults, deltas & carry-forward',
-    body: 'Stack deltas or commit thousands of snapshots as thin manifests over one shared flat vault with a deletable cuckoo drop registry. Stat-tuple carry-forward skips unchanged files without reading a byte.',
+    title: 'Staged compression & profiles',
+    body: 'Write fast with balanced or max-speed, then deepen in place to max-ratio without changing DropIds. archive / max-ratio-seekable re-emit 64 MiB groups as 4 MiB frames so random reads stay bounded.',
   },
   {
     glyph: '.locators',
-    title: 'Tiered, locator-agnostic distribution',
-    body: 'Slabs live behind file://, https://, s3://, gs://, az://, or ipfs:// locators with hot/warm/cold storage-class hints, ranged reads, and Reed-Solomon per-slab offline repair.',
+    title: 'Locator-agnostic distribution',
+    body: 'Slabs live behind file, http(s), s3, ipfs or any custom Locator. Manifest-only images fetch only the bytes a read touches, under explicit fetch budgets, with mirror failover, a persistent cache and a lazy-pull TOC.',
   },
   {
     glyph: '.crypto',
     title: 'Authenticated encryption, signed roots',
-    body: 'AEAD registry (XChaCha20-Poly1305 mandatory baseline; AES-OCB; GCM; Ascon). HPKE per-recipient key wrap. Ed25519 keypair signatures or offline-verifiable Sigstore keyless bundles (Fulcio certs + Rekor inclusion proofs).',
+    body: 'XChaCha20-Poly1305 AEAD, HPKE X25519 key wrap (opt-in hybrid ML-KEM-768 envelopes), Ed25519 or opt-in ML-DSA manifest signatures, per-slab Reed-Solomon parity, selective disclosure and per-drop cryptographic erasure.',
+  },
+  {
+    glyph: '.portable',
+    title: 'Pure Rust, feature-flagged sovereignty',
+    body: 'Unsafe code denied workspace-wide; no C dependencies and no network code in the default build. Every outside-world capability is an opt-in feature. WASM reader, ops and creator run in memory with no filesystem or clock.',
   },
 ]
 
 const stats = [
   { value: '12/12', label: 'Datasets at or below unsquashfs extract instructions' },
   { value: '1.93 s', label: '100k-file / 105 MB create — 54–56× faster than mksquashfs' },
-  { value: '30 µs', label: 'random 8 KiB read from a balanced image (cold cache, CPU)' },
-  { value: '20+', label: 'Codec variants incl. csv-xform, num-xform, pcm-xform and metadata-xform typed transforms' },
+  { value: '1855 MB/s', label: 'Sequential read, balanced profile (548 MB gpt2 weights, CPU)' },
+  { value: '20+', label: 'Registered codecs incl. typed transforms (csv, num, pcm, metadata, text, xml, ml)' },
   { value: '0', label: 'External wire-format dependencies' },
 ]
 
 const repos = [
-  { name: 'limnifs/limnifs', role: 'Rust workspace', desc: 'Core reader, writer, crypto, locators, CLI, FUSE.' },
+  { name: 'limnifs/limnifs', role: 'Rust workspace', desc: 'Core reader, writer, crypto, locators, CLI, FUSE, WASM crate, benchmarks.' },
   { name: 'limnifs/spec', role: 'The format, dissected', desc: 'Multi-file, onion-layered, bit-level. The SSOT.' },
   { name: 'limnifs/limnifs-py', role: 'Python reference reader', desc: 'Written from spec alone — the spec-sufficiency oracle.' },
   { name: 'limnifs/limnifs-frozen2', role: 'Legacy adapter', desc: 'Read-only DwarFS Frozen2 import. License boundary.' },
@@ -82,16 +83,17 @@ const repos = [
         </h1>
         <p class="lm-animate-rise lm-delay-2 max-w-xl text-lg leading-relaxed text-[var(--lm-text-2)] lg:text-xl">
           <strong class="text-[var(--lm-text-1)]">LimniFS</strong> is a content-addressed, compressed,
-          immutable filesystem image format. Layered like a lake — warm surface, thermocline,
-          cold deep. Merkle-rooted, network-native, signed.
+          immutable filesystem image format for archival, distribution and cold storage. Layered like a lake —
+          warm surface, thermocline, cold deep. Merkle-rooted, network-native, signed.
         </p>
         <div class="lm-animate-rise lm-delay-3 flex flex-wrap gap-4">
-          <a href="/format/" class="lm-btn lm-btn-primary">
-            Explore the format
+          <a href="/get-started/" class="lm-btn lm-btn-primary">
+            Get started
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </a>
+          <a href="/format/" class="lm-btn lm-btn-ghost">Explore the format</a>
           <a href={SITE.primaryRepo} class="lm-btn lm-btn-ghost">
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
               <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
@@ -116,53 +118,69 @@ const repos = [
     </div>
   </section>
 
-  <!-- WHAT'S IT FOR -->
+  <!-- AUDIENCES -->
   <section class="mx-auto max-w-7xl px-6 py-24">
-    <div class="max-w-2xl">
-      <p class="lm-eyebrow mb-3">.what-is-it-for</p>
-      <h2>Five problems.<br />One format.</h2>
-      <p class="mt-4 text-lg text-[var(--lm-text-2)]">
-        LimniFS isn't optimized for one workload — it's the same shape for five. Each forces a feature into the format; together they make a filesystem image that travels anywhere.
-      </p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="lm-eyebrow mb-3">.audiences</p>
+        <h2>Who is it for?</h2>
+        <p class="mt-4 text-lg text-[var(--lm-text-2)]">
+          Five kinds of teams adopt LimniFS for different jobs. Each audience page maps the job
+          to capabilities, measured evidence, and the limits that apply.
+        </p>
+      </div>
+      <a href="/audiences/" class="text-sm font-medium text-[var(--lm-accent)]">All audiences →</a>
     </div>
 
     <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-      <a href="/scenarios/#packaging" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">01</p>
-        <h3 class="mt-2 text-sm font-semibold">Software packaging</h3>
-        <p class="mt-1 text-xs text-[var(--lm-text-3)]">tebako · single-file executables</p>
-      </a>
-      <a href="/scenarios/#ci-artifacts" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">02</p>
-        <h3 class="mt-2 text-sm font-semibold">CI / build artifacts</h3>
-        <p class="mt-1 text-xs text-[var(--lm-text-3)]">successive builds · tiny deltas</p>
-      </a>
-      <a href="/scenarios/#containers" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">03</p>
-        <h3 class="mt-2 text-sm font-semibold">Container images</h3>
-        <p class="mt-1 text-xs text-[var(--lm-text-3)]">composefs · signed roots</p>
-      </a>
-      <a href="/scenarios/#archival" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">04</p>
-        <h3 class="mt-2 text-sm font-semibold">Archival & compliance</h3>
-        <p class="mt-1 text-xs text-[var(--lm-text-3)]">EC · DMS escrow · cold-tier</p>
-      </a>
-      <a href="/scenarios/#ipfs" class="lm-card lm-card-hover group p-5 flex flex-col">
-        <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">05</p>
-        <h3 class="mt-2 text-sm font-semibold">IPFS / decentralized</h3>
-        <p class="mt-1 text-xs text-[var(--lm-text-3)]">multihash · CAR · P2P</p>
-      </a>
+      {AUDIENCES.map((a) => (
+        <a href={`/audiences/${a.slug}/`} class="lm-card lm-card-hover group flex flex-col p-5">
+          <h3 class="text-base font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{a.shortName}</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-2)]">{a.tagline}</p>
+          <span class="mt-auto pt-3 text-xs font-medium text-[var(--lm-accent)]">Read the audience page →</span>
+        </a>
+      ))}
     </div>
   </section>
 
-  <!-- FEATURES -->
+  <!-- USE CASES -->
   <section class="mx-auto max-w-7xl px-6 py-24">
-    <div class="max-w-2xl">
-      <p class="lm-eyebrow mb-3">.features</p>
-      <h2>Six invariants of the lake.</h2>
-      <p class="mt-4 text-lg text-[var(--lm-text-2)]">
-        Every LimniFS decision ladders back to these six. Spec-first, custom wire format, OCP via registries.
-      </p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="lm-eyebrow mb-3">.use-cases</p>
+        <h2>What are you doing?</h2>
+        <p class="mt-4 text-lg text-[var(--lm-text-2)]">
+          Seven jobs to be done — from model distribution to long-term archives — with the
+          commands, measurements and honest scope for each.
+        </p>
+      </div>
+      <a href="/use-cases/" class="text-sm font-medium text-[var(--lm-accent)]">All use cases →</a>
+    </div>
+
+    <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {USE_CASES.map((u, i) => (
+        <a href={`/use-cases/${u.slug}/`} class="lm-card lm-card-hover group flex flex-col p-5">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">{String(i + 1).padStart(2, '0')}</p>
+          <h3 class="mt-2 text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{u.name}</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-2)]">{u.tagline}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- WHY / FEATURES -->
+  <section class="mx-auto max-w-7xl px-6 py-24">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="lm-eyebrow mb-3">.why-limnifs</p>
+        <h2>Six decisions behind the format.</h2>
+        <p class="mt-4 text-lg text-[var(--lm-text-2)]">
+          Every LimniFS feature ladders back to these. Read the full
+          <a href="/product/" class="font-medium text-[var(--lm-accent)]">product overview</a>,
+          or the <a href="/spec/" class="font-medium text-[var(--lm-accent)]">specification</a>.
+        </p>
+      </div>
+      <a href="/product/" class="text-sm font-medium text-[var(--lm-accent)]">Product overview →</a>
     </div>
 
     <div class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -183,8 +201,11 @@ const repos = [
         <p class="lm-eyebrow mb-3">.quickstart</p>
         <h2>Three commands<br />to your first <code class="text-[var(--lm-accent)] bg-transparent" style="background: none; padding: 0;">.lim</code> image.</h2>
         <p class="mt-4 text-lg text-[var(--lm-text-2)]">
-          The <code>limni</code> CLI (from <em>λιμναω</em>, "to sketch a lake") packs, mounts, verifies,
-          and re-distributes. Cross-platform; reproducible.
+          The <code>limni</code> CLI (from <em>λιμναω</em>, "to sketch a lake") packs, verifies,
+          lists, extracts and mounts images. Prebuilt binaries ship for Linux, macOS and Windows.
+        </p>
+        <p class="mt-4 text-sm text-[var(--lm-text-2)]">
+          <a href="/get-started/" class="font-medium text-[var(--lm-accent)]">Install and get started →</a>
         </p>
       </div>
 
@@ -197,16 +218,17 @@ const repos = [
             <span class="ml-2 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">bash — limni</span>
           </div>
           <pre class="m-0 border-0 rounded-none"><code><span class="text-[var(--lm-text-3)]"># press a directory into a .lim image</span>
-<span class="text-[var(--lm-accent)]">limni</span> limn <span class="text-[var(--color-current)]">./my-app</span> <span class="text-[var(--color-current)]">-o</span> my-app.lim
+<span class="text-[var(--lm-accent)]">limni</span> limn <span class="text-[var(--color-current)]">./my-app</span> <span class="text-[var(--color-current)]">my-app.lim</span>
 
 <span class="text-[var(--lm-text-3)]"># verify content-addressed identity</span>
 <span class="text-[var(--lm-accent)]">limni</span> verify my-app.lim
 
-<span class="text-[var(--lm-text-3)]"># mount read-only and explore</span>
+<span class="text-[var(--lm-text-3)]"># list or extract; mount read-only (FUSE; Linux/macOS)</span>
+<span class="text-[var(--lm-accent)]">limni</span> ls my-app.lim /
 <span class="text-[var(--lm-accent)]">limni</span> mount my-app.lim <span class="text-[var(--color-current)]">/mnt/lim</span></code></pre>
         </div>
         <p class="mt-3 text-xs text-[var(--lm-text-3)]">
-          Output: <code>my-app.lim</code> — content-addressed, Merkle-rooted, ready for any locator.
+          Output: <code>my-app.lim</code> plus content-named slab sidecars — content-addressed, Merkle-rooted, ready for any locator.
         </p>
       </div>
     </div>
@@ -258,20 +280,14 @@ const repos = [
           Read the spec. Dissect every byte. Build an adapter in your language.
         </p>
         <div class="mt-8 flex flex-wrap justify-center gap-4">
-          <a href="/format/" class="lm-btn lm-btn-primary">Read the format</a>
+          <a href="/get-started/" class="lm-btn lm-btn-primary">Get started</a>
+          <a href="/format/" class="lm-btn lm-btn-ghost" style="color: var(--color-paper); border-color: rgba(245, 243, 232, 0.3);">Read the format</a>
           <a
             href="/wasm-demo/"
             class="lm-btn lm-btn-ghost"
             style="color: var(--color-paper); border-color: rgba(245, 243, 232, 0.3);"
           >
             Run the WASM ops
-          </a>
-          <a
-            href={SITE.specRepo}
-            class="lm-btn lm-btn-ghost"
-            style="color: var(--color-paper); border-color: rgba(245, 243, 232, 0.3);"
-          >
-            Spec on GitHub
           </a>
         </div>
       </div>

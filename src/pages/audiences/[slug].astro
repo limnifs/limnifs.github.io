@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { AUDIENCES, getUseCase } from '../../data/ia'
+
+export function getStaticPaths() {
+  return AUDIENCES.map((audience) => ({
+    params: { slug: audience.slug },
+    props: { audience },
+  }))
+}
+
+const { audience } = Astro.props
+const related = audience.useCases.flatMap((slug) => {
+  const u = getUseCase(slug)
+  return u ? [u] : []
+})
+const isExternal = (href: string) => /^https?:\/\//.test(href)
+---
+
+<BaseLayout title={`${audience.name} — Audiences — LimniFS`} description={audience.summary}>
+  <section class="relative overflow-hidden pt-32 pb-12">
+    <div class="relative mx-auto max-w-5xl px-6">
+      <nav aria-label="Breadcrumb" class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+        <a href="/audiences/" class="hover:text-[var(--lm-accent)]">.audiences</a>
+        <span class="mx-2">/</span>
+        <span>{audience.slug}</span>
+      </nav>
+      <p class="lm-eyebrow lm-animate-rise mt-4">.audience · {audience.shortName}</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">{audience.name}</h1>
+      <p class="lm-animate-rise lm-delay-2 mt-5 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        {audience.tagline}
+      </p>
+      <p class="lm-animate-rise lm-delay-3 mt-4 max-w-3xl text-base leading-relaxed text-[var(--lm-text-2)]">
+        {audience.summary}
+      </p>
+      <div class="lm-animate-rise lm-delay-4 mt-8 flex flex-wrap gap-4">
+        <a href="/get-started/" class="lm-btn lm-btn-primary">Get started</a>
+        <a href="/use-cases/" class="lm-btn lm-btn-ghost">All use cases</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.you-are-here</p>
+    <h2 class="mb-5">This is you if…</h2>
+    <ul class="grid gap-3 sm:grid-cols-2">
+      {audience.youAre.map((item) => (
+        <li class="lm-card flex gap-3 p-4 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          <span class="mt-2 h-1 w-1 flex-shrink-0 rounded-full bg-[var(--lm-accent)]"></span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.what-you-get</p>
+    <h2 class="mb-5">What LimniFS gives you.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {audience.capabilities.map((c) => (
+        <article class="lm-card p-5">
+          <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">{c.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{c.body}</p>
+          {c.link && (
+            <a href={c.link.href} class="mt-3 inline-block text-sm font-medium text-[var(--lm-accent)]">
+              {c.link.label} →
+            </a>
+          )}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.evidence</p>
+    <h2 class="mb-5">Measured, not asserted.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {audience.evidence.map((e) => (
+        <article class="lm-card p-5">
+          <p class="font-[var(--lm-display)] text-3xl font-semibold text-[var(--lm-text-1)]">{e.value}</p>
+          <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">{e.label}</p>
+          {e.source && (
+            <a href={e.source.href} class="mt-3 inline-block text-xs font-medium text-[var(--lm-accent)]">
+              {e.source.label} →
+            </a>
+          )}
+        </article>
+      ))}
+    </div>
+    <p class="mt-4 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      Numbers are drawn from the LimniFS v0.4.14 repository docs and the dated benchmark scorecard;
+      read the <a href="/performance/" class="font-medium text-[var(--lm-accent)]">performance page</a> for method and context.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.scope-and-limits</p>
+    <h2 class="mb-5">Scope and limits.</h2>
+    <ul class="space-y-2.5">
+      {audience.limits.map((item) => (
+        <li class="flex gap-3 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          <span class="mt-2 h-1 w-1 flex-shrink-0 rounded-full bg-[var(--color-vermillion)]"></span>
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.use-cases</p>
+    <h2 class="mb-5">What this looks like in practice.</h2>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {related.map((u) => (
+        <a href={`/use-cases/${u.slug}/`} class="lm-card lm-card-hover group block p-5">
+          <h3 class="font-[var(--lm-display)] text-lg font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">
+            {u.name}
+          </h3>
+          <p class="mt-1 text-sm leading-relaxed text-[var(--lm-text-2)]">{u.tagline}</p>
+          <p class="mt-3 text-sm font-medium text-[var(--lm-accent)]">Read the use case →</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10 pb-20">
+    <p class="lm-eyebrow mb-3">.read-next</p>
+    <h2 class="mb-5">Go deeper.</h2>
+    <div class="flex flex-wrap gap-3">
+      {audience.docs.map((d) => (
+        <a href={d.href} class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">
+          {d.label}{isExternal(d.href) ? ' ↗' : ' →'}
+        </a>
+      ))}
+      <a href="/spec/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Specification →</a>
+      <a href="/performance/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Performance →</a>
+    </div>
+  </section>
+</BaseLayout>

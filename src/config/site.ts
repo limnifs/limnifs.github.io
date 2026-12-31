@@ -25,27 +25,40 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Format', href: '/format/' },
-  { label: 'Spec', href: '/spec/' },
+  { label: 'Product', href: '/product/' },
+  { label: 'Use cases', href: '/use-cases/' },
+  { label: 'Audiences', href: '/audiences/' },
   { label: 'Performance', href: '/performance/' },
-  { label: 'Scenarios', href: '/scenarios/' },
-  { label: 'Adapters', href: '/adapters/' },
-  { label: 'Demo', href: '/demo/' },
-  { label: 'WASM ops', href: '/wasm-demo/' },
+  { label: 'Docs', href: '/docs/' },
+  { label: 'Spec', href: '/spec/' },
   { label: 'Blog', href: '/blog/' },
-  { label: 'About', href: '/about/' },
 ]
 
 export const FOOTER_LINKS = {
   Project: [
-    { label: 'Format', href: '/format/' },
-    { label: 'Spec', href: '/spec/' },
+    { label: 'Product', href: '/product/' },
+    { label: 'Format guide', href: '/format/' },
+    { label: 'Specification', href: '/spec/' },
     { label: 'Performance', href: '/performance/' },
     { label: 'Documentation', href: '/docs/' },
-    { label: 'Adapters', href: '/adapters/' },
-    { label: 'Demo', href: '/demo/' },
-    { label: 'WASM ops', href: '/wasm-demo/' },
-    { label: 'About', href: '/about/' },
+    { label: 'Get started', href: '/get-started/' },
+    { label: 'Read this archive in 20 years', href: '/longevity/' },
+  ],
+  Audiences: [
+    { label: 'AI & ML infrastructure', href: '/audiences/ai-ml-infrastructure/' },
+    { label: 'Platform & image engineering', href: '/audiences/platform-image-engineering/' },
+    { label: 'Backup, archive & storage', href: '/audiences/backup-archive/' },
+    { label: 'Security & supply chain', href: '/audiences/security-supply-chain/' },
+    { label: 'Embedded, edge & WASM', href: '/audiences/embedded-edge-wasm/' },
+  ],
+  'Use cases': [
+    { label: 'Model distribution', href: '/use-cases/model-distribution/' },
+    { label: 'Image distribution', href: '/use-cases/image-distribution/' },
+    { label: 'Backup & snapshots', href: '/use-cases/backup-and-snapshots/' },
+    { label: 'Long-term archival', href: '/use-cases/long-term-archival/' },
+    { label: 'Remote & cloud reads', href: '/use-cases/remote-and-cloud-reads/' },
+    { label: 'Reproducible builds', href: '/use-cases/reproducible-builds/' },
+    { label: 'Regulated & sovereign', href: '/use-cases/regulated-data/' },
   ],
   Repositories: [
     { label: 'limnifs/limnifs (Rust)', href: SITE.primaryRepo },
@@ -56,6 +69,10 @@ export const FOOTER_LINKS = {
   Community: [
     { label: 'GitHub org', href: SITE.github },
     { label: 'Report an issue', href: `${SITE.primaryRepo}/issues` },
+    { label: 'Adapters', href: '/adapters/' },
+    { label: 'Demo', href: '/demo/' },
+    { label: 'WASM ops', href: '/wasm-demo/' },
+    { label: 'About', href: '/about/' },
     { label: 'RSS', href: '/rss.xml' },
   ],
 }

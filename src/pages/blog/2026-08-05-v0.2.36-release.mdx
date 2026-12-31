@@ -13,7 +13,7 @@ format to a different class — read-write images, 18 codec variants
 competing in a tournament selector, 9 profiles spanning the
 speed/ratio/read-heavy/write-heavy tradeoff space, a streaming write
 API, mmap-bounded peak memory, cross-file compress cache, and a
-state-of-the-art benchmark suite that runs the full matrix against
+measured benchmark suite that runs the full matrix against
 DwarFS, SquashFS, and tar+zstd.
 
 The codec stack is now **pure-Rust end-to-end** — 16 of 17 omnizip
@@ -131,7 +131,7 @@ through omnizip:
 Each codec has strongly-typed tunables (quality, memory budget,
 context order, dictionary size) plumbed through the profile system.
 
-### 5. State-of-the-art benchmark suite
+### 5. The benchmark suite
 
 `limnifs-bench` is a Rust workspace crate (no Python subprocess
 overhead) that runs LimniFS via direct library calls and external

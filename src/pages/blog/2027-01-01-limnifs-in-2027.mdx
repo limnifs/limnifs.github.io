@@ -1,0 +1,287 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "LimniFS in 2027: every classic corpus ahead of tar+xz-6 — the 2026 review and the programme for the year"
+description: "The LimniFS team thanks the community and wishes a happy New Year. The year 2026 took LimniFS from its first image on 1 August to the 0.4 line: the max-ratio ratio frontier passed tar+xz-6 on every classic corpus with 64 MiB solid groups, extract reached single-thread instruction parity with unsquashfs on all 12 catalog datasets, the 2027 roadmap landed as v0.4.0, and the frozen wire format, API stability contract and verifiable-storage primitives shipped. The 2027 programme, tracked as #655–#667 under limnifs/limnifs#670, covers the text-ratio frontier, ML tensor transforms, random access at archive ratio, OCI and remote transport, provenance, mounts, bindings and security hardening."
+pubDate: "2027-01-01"
+author: "LimniFS Team"
+tags: ["roadmap", "review", "benchmarks", "format"]
+---
+
+As 2026 closes and 2027 begins, the LimniFS team thanks everyone who
+created a `.lim` image, tested a release, reported a failure and
+contributed across the engine, the specification and this site, and
+wishes the community a happy New Year. LimniFS is a content-addressed,
+compressed, immutable filesystem image format for archival, distribution
+and cold storage: content-defined drops with `BLAKE3` identity, typed
+per-class transforms, a Merkle-rooted manifest, network-native reads and
+verifiable storage. The year 2026 took it from its first release on
+1 August to the 0.4 line, closed the ratio frontier against `tar+xz-6`,
+brought extract to single-thread instruction parity with `unsquashfs`,
+and wrote its compatibility and conformance gates into the format. This
+post reviews the year, states the programme for 2027, and records the
+limits that remain.
+
+## The year 2026: from a first image to the 0.4 line
+
+The first release, v0.1.0 on 2026-08-01, carried the whole design: three
+separately-versioned layers (a drop store of content-addressed chunks, a
+metadata tree and a signed manifest root), `DropId = BLAKE3(plaintext)`
+so the codec, encryption and erasure coding are representations and never
+part of identity, seven codecs, feature-flagged crypto, Reed-Solomon
+erasure coding, and no C dependencies. It measured 1.6× faster create
+and 2.3× faster extract than DwarFS 0.15.6 on a 440 MB text corpus at 8%
+smaller. v0.2.36 on 2026-08-05 added read-write images with a crash-safe
+WAL, a tournament codec selector, nine profiles and 18 codec variants;
+v0.2.51 on 2026-08-22 published the first crates.io releases behind
+trusted publishing with seven-platform binaries, SBOMs and offline
+Ed25519 signing; v0.3.0 on 2026-08-26 rebuilt the read path around
+seekable drops and a public reader API (85× faster first reads at a 0.2%
+size cost); and v0.3.9 on 2026-08-27 put the hot paths in parallel behind
+hard CI gates and brought Windows onto the full test suite. The
+[early-line digest](/blog/2026-12-28-limnifs-0-1-0-0-3-9-the-early-line/)
+records the month in full.
+
+The measured programme began in December with the
+[scorecard](/blog/2026-12-14-measured-not-asserted/): fourteen corpora,
+five profiles and six competitors, every ratio exact and reproducible,
+with a nightly ratio gate that fails on regression. On that baseline
+`tar+xz-6` still led the source trees. The
+[source-tree wave](/blog/2026-12-18-source-trees-beat-tar-xz/) (v0.3.73–v0.3.76)
+flipped php to 8.608% against 8.80%, linux to 10.037% against 10.35% and
+python to 20.617% against 20.67%; the
+[ratio frontier](/blog/2026-12-22-v0.3.87-ratio-frontier/) wave (v0.3.87)
+took taxi CSV to 11.723% against 11.98% and the model-weight and WAV
+margins. `metadata-xform` (codec 0x29) took the 50,000-file tiny-files
+corpus from 40.59% to 13.73% against squashfs-zstd15's 34.59%, and
+incompressible-chunk coalescing took `random` from 100.1229% to
+100.0026%. The 32 MiB xz dictionary for text-class groups, and then the
+64 MiB solid groups of v0.4.3, closed the classic table: at
+`max-ratio`, php 8.48%, linux 9.81%, python 20.33%, silesia 23.2517%,
+enwik9 22.0971%, gpt2 83.34%, whisper-tiny 45.16%, resnet50 92.31% and
+taxi CSV 11.72% — every classic corpus ahead of `tar+xz-6`. The text and
+shuffle transforms of v0.4.5 took enwik9 to 21.18% and gpt2 to 77.45%;
+v0.4.6's `xml-xform` took enwik9 to 21.16%; and v0.4.7's `ml-xform` and
+the precomp transforms extended the table to model and JPEG payloads.
+
+Extract closed its gap in the same month. Nine passes between v0.3.78
+and v0.3.86 — ZSTD and LZ4 hot-loop rewrites, a CSV-transform decode
+rewrite, seekable-drop streaming, scratch reuse and hash task grouping —
+brought single-thread instructions retired below `unsquashfs` on all 12
+catalog datasets (the [extract-parity record](/blog/2026-12-21-extract-parity/)),
+and the 100k-file create is verified at 1.93 s median where `mksquashfs`
+takes 105–108 s on the same tree.
+
+The end of the year was the 0.4 line. The
+[0.3.88–0.4.4 digest](/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/)
+records how v0.3.94 and v0.4.0 landed the 2027 roadmap as a release:
+`web`, `archive` and `embedded` profiles; a network-first reader that
+resolves slabs through their locators with paged range reads (`http://`
+first, then `https://` behind the opt-in `http-tls` feature, and `s3:` /
+`ipfs:` locators) under a `RemoteFetchBudget` that fails closed before
+any network I/O; a frozen wire format (`docs/format-stability.md`, pinned
+by `limnifs-write/tests/v1_freeze_pin.rs`); an API-stability contract
+checked by `cargo semver-checks` in CI; 230 conformance vectors, counted
+at [235 declarative vectors](/longevity/) today; and the
+verifiable-storage primitives — self-healing `limni verify --deep
+--repair`, ML-DSA-65/87 signatures beside Ed25519, WASM operations in the
+browser, OpenTimestamps-compatible anchoring, proof-of-replication,
+selective disclosure and cryptographic erasure. v0.3.89 restored LMSK v1
+as the default seekable container behind a cross-version reader gate and
+v0.3.90 wrote the compatibility rules into the specification (spec
+§17.5–§17.11), including fail-closed unknown required feature flags; LMSK
+v2 stays opt-in. v0.4.2 made trained ZSTD dictionaries content-addressed
+drops; v0.4.4 bounded the solid-group pass with
+`LIMNIFS_SOLID_GROUP_MEMORY_BUDGET_MB`; v0.4.5–v0.4.9 added the text and
+shuffle transforms, proof-carrying range reads, the lazy-pull table of
+contents, `ml-xform` and the precomp codecs, the independent
+`limnifs-reader` built from the versioned spec, and a persistent
+remote slab cache. On 30–31 December the line continued through v0.4.15
+with S3 SigV4 signing behind opt-in `s3-auth`, solid-window `balanced`
+(php 19.28% → 11.42%, python 35.65% → 24.74%, linux 26.53% → 13.85%,
+silesia 43.96% → 29.88%), a 128 MiB drop ceiling, the internal security
+pre-audit package for limnifs/limnifs#491 and the
+`docs/landscape-2027.md` memo; the
+[changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+is the record of every release.
+
+The site changed with the work. It now presents an
+[audience- and use-case-based information architecture](/audiences/),
+the [format dissected](/format/), a
+[read-this-archive-in-20-years page](/longevity/) with the frozen spec,
+the SHA-256-pinned vectors and the independent reader, an in-browser
+[WASM demo](/wasm-demo/), and a [performance page](/performance/) that
+keeps the losses beside the wins.
+
+## The programme for 2027
+
+The 2027 workstreams were filed on 2026-12-31 as
+[limnifs/limnifs#670](https://github.com/limnifs/limnifs/issues/670), the
+execution tracker for #655–#667, which replaces the completed 2027
+roadmap umbrella (#499). Each child issue states its measure and its
+acceptance criteria. Every child closes with merged pull requests and its
+measured acceptance recorded in `docs/benchmark-scorecard.md` or the
+issue; each wave ships as a v0.4.x patch release with `v1_freeze_pin`
+green and MSRV 1.85 unchanged; public copy stays topical, with claims
+citing dated measured numbers.
+
+### Ratio and AI: #655–#658
+
+- **The text-ratio frontier ([#655](https://github.com/limnifs/limnifs/issues/655)).**
+  `max-ratio` wins most of the corpus matrix, but large-window Brotli
+  leads the text corpora: at the 0.4.9 scorecard the gap is +1.05 pp on
+  enwik9, +0.30 pp on linux, +0.28 pp on python and +0.09 pp on php. A
+  wider per-group window does not close it (#640) because the 64 MiB
+  solid-group decode unit caps it. The issue evaluates a
+  context-modelling or PPM-class coder, a text model that carries state
+  across solid groups, and richer `text-xform` / `xml-xform` coding.
+  Acceptance: a dated scorecard section on the four text corpora at the
+  strongest same-class settings, `max-ratio` within 0.2 pp of the best
+  general-purpose tool on all four, create CPU and RSS within the budget
+  knobs, and no regression on the non-text rows.
+- **ML tensor-level dedup and delta ([#656](https://github.com/limnifs/limnifs/issues/656)).**
+  Chunk-level dedupe finds whole-block repeats between model versions and
+  serializations; tensor-level dedup and delta address the partial
+  repeats inside a serialization.
+- **Format-aware transforms, wave 2 ([#657](https://github.com/limnifs/limnifs/issues/657)).**
+  WOFF2, lossless WebP and JPEG XL, SQLite, Parquet, precompression for
+  zstd and brotli streams, and a byte-exact zlib re-encoder.
+- **Random access at archive ratio ([#658](https://github.com/limnifs/limnifs/issues/658)).**
+  Close the `max-ratio-seekable` / `max-ratio-blocks` penalty so an
+  archive-tier image can still serve bounded random reads.
+
+### Distribution and trust: #659–#662
+
+- **OCI lazy-pull table of contents and registry push/pull ([#659](https://github.com/limnifs/limnifs/issues/659)).**
+  Publish the table of contents as an OCI artifact/referrer and support
+  registry push and pull, with a measured comparison against
+  zstd:chunked, eStargz, Nydus and SOCI.
+- **Remote transport ([#660](https://github.com/limnifs/limnifs/issues/660)).**
+  HTTP/2 multiplexing, parallel ranged fetch and prefetch, retry and
+  backoff, cloud credential providers, and a published cold-start
+  benchmark.
+- **Provenance ([#661](https://github.com/limnifs/limnifs/issues/661)).**
+  Sigstore-format bundles, in-toto and SLSA predicates, OCI referrers,
+  and reproducible-build attestation for releases.
+- **Read-only mounts on Windows and macOS ([#662](https://github.com/limnifs/limnifs/issues/662)).**
+  A read-only mount on Windows (WinFsp/ProjFS) and a macFUSE-free macOS
+  path, keeping the Windows release binaries first-class.
+
+### Adoption and proof: #663–#667
+
+- **Create-cost and memory budgets ([#663](https://github.com/limnifs/limnifs/issues/663)).**
+  Measure and bound the cost of the 0.4 solid-group and transform wave:
+  `max-ratio` create CPU and `balanced` throughput.
+- **Interoperability ([#664](https://github.com/limnifs/limnifs/issues/664)).**
+  Pure-Rust SquashFS and DwarFS readers for `limni convert`, and a
+  pure-Rust composefs writer that drops the `mkcomposefs` shell-out.
+- **Adoption ([#665](https://github.com/limnifs/limnifs/issues/665)).**
+  Production language bindings and packaging: a pip package, the C ABI,
+  and Homebrew, apt, nix and Docker channels.
+- **Prominence ([#666](https://github.com/limnifs/limnifs/issues/666)).**
+  A CI-refreshed public benchmark dashboard, a published competitor
+  matrix, case studies, and talks and papers.
+- **Security hardening ([#667](https://github.com/limnifs/limnifs/issues/667)).**
+  Fuzz coverage for the 0.4 codecs and transforms, a zstd 1.6.0 CVE
+  review of the pure-Rust decoder, and a threat-model document.
+
+Upstream asks are filed in omnizip/omnizip-rs: #998 (zstd 1.6.0 CVE
+review) and #999 (text-ratio frontier codec candidates, cross-referenced
+with #655 and #667). The website follow-ups are tracked in this
+repository: #65 (evidence refresh with a v0.4.14 benchmark run), #66
+(a `/compare/` decision page), #67 (case studies), #68 (legacy content
+audit), #69 (translations), #70 (a CLI reference generated from
+`limni --help`) and #71 (external documentation links in CI).
+
+## Boundaries: what remains outside the current work
+
+- **`max-ratio` buys ratio at a 64 MiB decode unit.** Doubling the solid
+  groups took a cold random 8 KiB read from 0.63 to 1.14 s CPU on python
+  and to 3.3 s CPU on gpt2 weights, sequential read of the 4.3 MB python
+  file from 0.61 to 1.06 s CPU, and peak RSS to 2.1 GB on python, 9.8 GB
+  on linux and 9.0 GB on enwik9 at 10 cores. `archive` and
+  `max-ratio-seekable` keep 4 MiB frames for bounded reads (python
+  21.35%). The memory budget bounds the pass without changing output
+  bytes.
+- **Text ratio still trails large-window Brotli.** The gap at 0.4.9 is
+  +1.05 pp on enwik9, +0.30 pp on linux, +0.28 pp on python and +0.09 pp
+  on php; closing it is workstream #655, not a 2026 result. Create CPU is
+  real: `max-ratio` measured 763 s on enwik9 against `tar+xz-6`'s 684 s
+  at v0.4.0, and 818 s at 64 MiB groups (was 707 s at 32 MiB).
+- **`brotli-lw` stays opt-in.** Codec 0x38 is registered and selectable
+  through `tournament.codecs` but is in no built-in profile: it never
+  beat `xml-xform` on valid groups (#640).
+- **The compatibility rules are part of the format.** Images written by
+  0.3.67–0.3.88 with drops over 1 MiB are unreadable by readers built
+  with `limnifs-core` ≤ 0.3.66; re-pack them with 0.3.89 or later, which
+  writes LMSK v1 again (v2 remains available through
+  `defaults.seekable_v2`). A dictionary-bearing image written by 0.4.2 or
+  later carries the v2 dictionary section, which readers ≤ 0.4.1 reject.
+  `max-ratio` images change size and bytes at v0.4.3 (64 MiB solid
+  groups). From v0.4.14 the reader's default per-drop ceiling is 128 MiB;
+  an image with a drop above 64 MiB needs a reader with the raised
+  ceiling. Patch and minor releases do not change the bytes of default
+  writer output; format-affecting changes are opt-in or a major layer
+  bump, enforced by `v1_freeze_pin`.
+- **MSRV 1.85 is held, and the dependency lines are chosen to keep it.**
+  The RustCrypto 0.11 completion replaced the `hkdf` crate with an
+  in-tree RFC 5869 implementation so `ctutils` (RUSTSEC-2026-0385) stays
+  out of the tree. `http-tls` uses `aws-lc-rs` and therefore needs a
+  C/C++ toolchain via `cc` for that feature, about +50 s on a cold build
+  and six more lock packages; the default build has no C dependencies.
+- **The external security audit is not done.** The internal pre-audit for
+  limnifs/limnifs#491 landed in v0.4.15 with the auditor package
+  (`docs/security-audit-scope.md`), its findings register and
+  regression-tested hardening; engaging an external auditor remains the
+  owner's process, and fuzz coverage for the 0.4 codecs and the zstd
+  1.6.0 CVE review are 2027 work under #667.
+- **Some workloads still favour `tar`.** `tar` is faster on a
+  single-variant model extract (0.27–0.51 s against 0.52–0.85 s), though
+  a model serialization costs 7.90 MiB (`pytorch_model.bin`) or 6.50 MiB
+  (`flax_model.msgpack`) instead of an ~84 MiB archive.
+- **Windows binaries do not mount.** FUSE mount is Unix-only; the
+  Windows and macOS read-only mount paths are #662.
+- **The newest engine releases have changelog records, not site notes.**
+  v0.4.10–v0.4.15 shipped on 30–31 December after the last release
+  digest; their detail lives in the
+  [changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+  and the [v0.4.4 → v0.4.15 compare view](https://github.com/limnifs/limnifs/compare/limni-v0.4.4...limni-v0.4.15).
+
+## The LimniFS team thanks the community and wishes a happy New Year
+
+LimniFS is a small project with a long list of things it refuses to
+claim without a measurement, and the 2026 work reflects everyone who
+held it to that: the people who tried an image on their own data, filed
+an issue, reproduced a ratio or an instruction count, read the
+specification closely enough to find a gap, and contributed across the
+engine, the specification and this site. The team wishes the community a
+happy New Year and a productive 2027. The work will continue with the
+rule that guided the year: measured numbers with dates, limits stated
+beside the results, and the format's compatibility promised in the
+specification rather than implied.
+
+## Where to start
+
+```sh
+# release binaries: Linux, macOS and Windows, attached to every GitHub release
+git clone https://github.com/limnifs/limnifs.git
+cd limnifs
+cargo build --release
+# library: limnifs-core = "0.4"
+```
+
+- Install and run your first image: [Get started](/get-started/)
+- The measured evidence: [Performance](/performance/) and the
+  [benchmark scorecard](https://github.com/limnifs/limnifs/blob/main/docs/benchmark-scorecard.md)
+- The format: [Format](/format/), the [specification](/spec/), and
+  [read this archive in 20 years](/longevity/)
+- Try it in the browser: [WASM demo](/wasm-demo/) and the
+  [operations demo](/demo/)
+- Design rationale and release notes: the [blog](/blog/) and the
+  [engine changelog](https://github.com/limnifs/limnifs/blob/main/CHANGELOG.md)
+- The 2027 programme: [limnifs/limnifs#670](https://github.com/limnifs/limnifs/issues/670)
+  (tracker for #655–#667) and the completed
+  [2027 roadmap umbrella #499](https://github.com/limnifs/limnifs/issues/499)
+- Source: [limnifs/limnifs](https://github.com/limnifs/limnifs),
+  [limnifs/spec](https://github.com/limnifs/spec),
+  [limnifs/limnifs-py](https://github.com/limnifs/limnifs-py) and
+  [limnifs/limnifs-frozen2](https://github.com/limnifs/limnifs-frozen2)

@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import { AUDIENCES, DOC_LINKS, USE_CASES } from '../../data/ia'
+import { SITE } from '../../config/site'
+
+const platforms = [
+  { label: 'Linux x86_64 (glibc)', target: 'x86_64-unknown-linux-gnu' },
+  { label: 'Linux x86_64 (musl, static)', target: 'x86_64-unknown-linux-musl' },
+  { label: 'Linux arm64 (glibc)', target: 'aarch64-unknown-linux-gnu' },
+  { label: 'Linux arm64 (musl, static)', target: 'aarch64-unknown-linux-musl' },
+  { label: 'macOS arm64', target: 'aarch64-apple-darwin' },
+  { label: 'macOS Intel', target: 'x86_64-apple-darwin' },
+  { label: 'Windows x86_64', target: 'x86_64-pc-windows-msvc' },
+  { label: 'Windows ARM64', target: 'aarch64-pc-windows-msvc' },
+]
+
+const features = [
+  { flag: 'http', adds: 'HTTP range streaming for remote slab locators; enables the CLI --remote commands.' },
+  { flag: 'http-tls', adds: 'https:// slab locators via rustls + webpki-roots (private CAs via --ca-cert). Pulls aws-lc-rs (C/assembly).' },
+  { flag: 's3-auth', adds: 'AWS SigV4 signing for s3:// locators (credentials from the AWS environment). Implies http.' },
+  { flag: 'fuse', adds: 'Read-only FUSE mount on Linux and macOS.' },
+  { flag: 'tar', adds: 'limni limn --from-tar / limni tar / limni convert streaming and export-oci.' },
+  { flag: 'sparse-index', adds: 'Layer-build Bloom fast path (CLI accelerator).' },
+  { flag: 'xattr', adds: 'Capture and restore extended attributes (Unix filesystems).' },
+  { flag: 'key-wrap', adds: 'HPKE X25519 key wrap for vault master keys and per-drop envelopes.' },
+  { flag: 'key-wrap-pq', adds: 'Hybrid X25519 + ML-KEM-768 envelopes (version 2); limni wrap/rotate --pq.' },
+  { flag: 'signing', adds: 'Ed25519 manifest signing.' },
+  { flag: 'signing-mldsa', adds: 'ML-DSA-65 / ML-DSA-87 post-quantum manifest signing (FIPS 204).' },
+]
+---
+
+<BaseLayout
+  title="Get started — LimniFS"
+  description="Install LimniFS: prebuilt limni binaries for Linux, macOS and Windows, build from source with cargo, or use the crates.io library. Create, verify, list, extract and mount your first .lim image."
+>
+  <section class="relative overflow-hidden pt-32 pb-12">
+    <div class="relative mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow lm-animate-rise">.get-started</p>
+      <h1 class="lm-animate-rise lm-delay-1 mt-3">Three commands<br /><span class="lm-text-gradient italic">to your first image.</span></h1>
+      <p class="lm-animate-rise lm-delay-2 mt-5 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        The <code>limni</code> CLI packs a directory into a content-addressed, Merkle-rooted
+        <code>.lim</code> image, verifies it, lists it, extracts it, and mounts it read-only.
+        Prebuilt binaries ship for Linux, macOS and Windows; the library is on crates.io.
+      </p>
+      <div class="lm-animate-rise lm-delay-3 mt-8 flex flex-wrap gap-4">
+        <a href={DOC_LINKS.releases.href} class="lm-btn lm-btn-primary">Download binaries</a>
+        <a href="/docs/" class="lm-btn lm-btn-ghost">Documentation index</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.quickstart</p>
+    <h2 class="mb-5">Your first .lim image.</h2>
+    <div class="lm-card overflow-hidden">
+      <div class="flex items-center gap-2 border-b border-[var(--lm-divider)] px-4 py-3" style="background: var(--lm-bg-soft);">
+        <span class="h-3 w-3 rounded-full bg-[var(--color-vermillion)]"></span>
+        <span class="h-3 w-3 rounded-full bg-[var(--color-amber)]"></span>
+        <span class="h-3 w-3 rounded-full bg-[var(--color-gold)]"></span>
+        <span class="ml-2 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">bash — limni</span>
+      </div>
+      <pre class="m-0 border-0 rounded-none"><code><span class="text-[var(--lm-text-3)]"># pack a directory tree into a .lim image</span>
+<span class="text-[var(--lm-accent)]">limni</span> limn ./my-app my-app.lim
+
+<span class="text-[var(--lm-text-3)]"># recompute the Merkle root and validate every section</span>
+<span class="text-[var(--lm-accent)]">limni</span> verify my-app.lim
+
+<span class="text-[var(--lm-text-3)]"># list, extract, or mount read-only (FUSE; Linux/macOS)</span>
+<span class="text-[var(--lm-accent)]">limni</span> ls my-app.lim /
+<span class="text-[var(--lm-accent)]">limni</span> extract my-app.lim ./out
+<span class="text-[var(--lm-accent)]">limni</span> mount my-app.lim /mnt/app   <span class="text-[var(--lm-text-3)]"># built with --features fuse</span></code></pre>
+    </div>
+    <p class="mt-3 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      Output: <code>my-app.lim</code> plus content-named slab sidecars in the same directory.
+      Add <code>--profile max-ratio</code> for the smallest archive, <code>--profile web</code> for static assets,
+      or <code>--profile embedded</code> for a tiny decode footprint. See
+      <a href={DOC_LINKS.configuration.href} class="font-medium text-[var(--lm-accent)]">docs/configuration.md</a>.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.install</p>
+    <h2 class="mb-5">Three ways in.</h2>
+    <div class="grid gap-4 md:grid-cols-3">
+      <article class="lm-card p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">Release binaries</h3>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          Per-release <code>limni</code> binaries (tar.gz + sha256) are attached to every
+          <a href={DOC_LINKS.releases.href} class="font-medium text-[var(--lm-accent)]">GitHub release</a>.
+          Official binaries are built with <code>tar</code>, <code>sparse-index</code> and <code>xattr</code> enabled.
+        </p>
+      </article>
+      <article class="lm-card p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">Build from source</h3>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          Requires Rust 1.85 or newer. The default build is minimal, pure Rust, and air-gapped.
+        </p>
+        <pre class="mt-3 overflow-x-auto rounded-lg bg-[var(--lm-surface-2)] p-3 font-[var(--lm-mono)] text-xs text-[var(--lm-text-1)]"><code>git clone https://github.com/limnifs/limnifs.git
+cd limnifs
+cargo build --release
+# binary: target/release/limni</code></pre>
+      </article>
+      <article class="lm-card p-5">
+        <h3 class="text-lg font-semibold text-[var(--lm-text-1)]">As a Rust library</h3>
+        <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+          The workspace crates are published to crates.io. The core reader, manifest parser,
+          codec registry and locators live in <code>limnifs-core</code>.
+        </p>
+        <pre class="mt-3 overflow-x-auto rounded-lg bg-[var(--lm-surface-2)] p-3 font-[var(--lm-mono)] text-xs text-[var(--lm-text-1)]"><code>[dependencies]
+limnifs-core = "0.4"</code></pre>
+        <a href={DOC_LINKS.readApi.href} class="mt-3 inline-block text-sm font-medium text-[var(--lm-accent)]">Read the API guide →</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.platforms</p>
+    <h2 class="mb-4">Release targets.</h2>
+    <p class="mb-5 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Every artifact executes a pack/extract round-trip smoke test on its native runner before upload
+      (the macOS Intel binary additionally under a Rosetta run).
+    </p>
+    <div class="overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[480px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Rust target triple</th>
+          </tr>
+        </thead>
+        <tbody>
+          {platforms.map((p) => (
+            <tr>
+              <td class="meaning text-[var(--lm-text-1)]">{p.label}</td>
+              <td class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">{p.target}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-4 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      FUSE mount is Unix-only; the Windows binaries do not mount. See <a href={DOC_LINKS.readme.href} class="font-medium text-[var(--lm-accent)]">README</a> for the full feature-flag table.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.features</p>
+    <h2 class="mb-4">Pick only the capabilities you need.</h2>
+    <p class="mb-5 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The default build has no network code and no C dependencies. Everything that touches the
+      outside world is an opt-in feature flag.
+    </p>
+    <div class="overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[560px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Feature flag</th>
+            <th>Adds</th>
+          </tr>
+        </thead>
+        <tbody>
+          {features.map((f) => (
+            <tr>
+              <td class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-1)]">{f.flag}</td>
+              <td class="meaning text-[var(--lm-text-2)]">{f.adds}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10">
+    <p class="lm-eyebrow mb-3">.next</p>
+    <h2 class="mb-5">Pick your path.</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {AUDIENCES.map((a) => (
+        <a href={`/audiences/${a.slug}/`} class="lm-card lm-card-hover group block p-4">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">audience</p>
+          <p class="mt-1 font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{a.name}</p>
+          <p class="mt-1 text-sm text-[var(--lm-text-2)]">{a.tagline}</p>
+        </a>
+      ))}
+    </div>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      {USE_CASES.map((u) => (
+        <a href={`/use-cases/${u.slug}/`} class="lm-card lm-card-hover group block p-4">
+          <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">use case</p>
+          <p class="mt-1 font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">{u.name}</p>
+          <p class="mt-1 text-sm text-[var(--lm-text-2)]">{u.tagline}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-10 pb-20">
+    <p class="lm-eyebrow mb-3">.learn-more</p>
+    <h2 class="mb-5">Keep going.</h2>
+    <div class="flex flex-wrap gap-3">
+      <a href="/format/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Format guide →</a>
+      <a href="/spec/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Specification →</a>
+      <a href="/performance/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Performance →</a>
+      <a href="/docs/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">Documentation →</a>
+      <a href="/wasm-demo/" class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">WASM ops demo →</a>
+      <a href={SITE.primaryRepo} class="lm-card lm-card-hover px-4 py-2.5 text-sm font-medium text-[var(--lm-text-1)]">limnifs/limnifs ↗</a>
+    </div>
+  </section>
+</BaseLayout>

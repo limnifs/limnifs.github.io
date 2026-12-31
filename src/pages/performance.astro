@@ -328,8 +328,8 @@ const architecture = [
       The four dimensions a format is chosen on, on one file — gpt2 weights (548 MB) at four profiles
       (<code class="font-[var(--lm-mono)]">limnifs-bench readbench</code>; CPU time on a shared host,
       load ~80–100, median of 3 runs; disk bytes exact). A random read decodes one decode unit:
-      4–64 KiB chunks in the speed tiers, an 8 MiB zstd-19 solid group in max-ratio-fast, a 64 MiB
-      xz solid group in max-ratio.
+      4–64 KiB chunks in max-speed, an 8 MiB zstd-6 solid group in balanced (#637, re-measured
+      2026-12-30), an 8 MiB zstd-19 solid group in max-ratio-fast, a 64 MiB xz solid group in max-ratio.
     </p>
     <div class="mt-6 overflow-x-auto">
       <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">

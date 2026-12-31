@@ -9,14 +9,24 @@ gradient, cold hypolimnion deep.
 
 ## Site structure
 
-- `/` — homepage with the three-layer cake visualization
-- `/about/` — the name, the philosophy, the palette
+- `/` — homepage with the three-layer cake visualization, audience and use-case entry points
+- `/product/` — what LimniFS is, the three layers, profiles, scope and limits
+- `/audiences/` — who it is for: AI & ML infrastructure, platform & image engineering,
+  backup/archive & storage, security & supply chain, embedded/edge & WASM
+- `/use-cases/` — what teams do: model distribution, image distribution,
+  backup & snapshots, long-term archival, remote & cloud reads, reproducible builds,
+  regulated & sovereign deployments
+- `/get-started/` — install, first image, feature flags, platform targets
 - `/format/` — the `.lim` image format, dissected
   - `/format/manifest/` — §5 manifest, every byte of the 16-byte header, all 9 sections, Merkle root construction
   - (more sections landing soon)
 - `/docs/` — documentation index
+- `/spec/` — the normative specification sections
+- `/performance/` — measured ratios, read path, create speed, real workloads
 - `/adapters/` — multi-language adapter paths (spec-only vs Rust FFI/WASM wrap)
-- `/blog/` — placeholder
+- `/longevity/` — reading an archive in 20 years (frozen v1 spec, pinned vectors, independent reader)
+- `/scenarios/` — redirects to `/use-cases/` (the old page is kept in `src/scenarios-archive/`)
+- `/blog/` — release notes and engineering posts
 
 ## Development
 

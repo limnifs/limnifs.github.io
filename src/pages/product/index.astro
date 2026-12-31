@@ -58,9 +58,9 @@ const profiles = [
   { name: 'embedded', role: 'Tiny decode footprint', note: '16 KiB chunks (2–64 KiB), 1 MiB max drop, 64 KiB frames, zstd Fastest / LZ4, no dictionaries or solid groups.' },
   { name: 'max-ratio-fast', role: 'Near-max ratio, fast tier', note: 'ZSTD-19 over 8 MiB solid-window groups.' },
   { name: 'balanced-solid', role: 'Faster-tier solid', note: 'ZSTD-19 over 8 MiB groups with metadata-xform at xz preset 1.' },
-  { name: 'max-ratio', role: 'Smallest output', note: '64 MiB solid groups, cross-group warm-start, xml-xform / shuffle+xz / precomp transforms, 16 MiB CSV segments, metadata-xform.' },
-  { name: 'max-ratio-seekable / archive', role: 'Smallest + bounded reads', note: 'max-ratio with each solid group emitted as 4 MiB LMSK frames (random 8 KiB read decodes one frame).' },
-  { name: 'max-ratio-blocks', role: 'Archive, block-indexed', note: 'max-ratio with two 32 MiB frames per 64 MiB group (the frame footer is the block index).' },
+  { name: 'max-ratio', role: 'Smallest output', note: '64 MiB solid groups, cross-group warm-start, xml-xform / shuffle+xz / precomp transforms, PPMd7 on ≥8 MiB non-binary groups, 16 MiB CSV segments, metadata-xform.' },
+  { name: 'archive / max-ratio-blocks', role: 'Archive tier, bounded reads', note: 'max-ratio emitted as per-class adaptive LMSK v2 frames: 4 MiB brotli-lw text-class frames, 2 MiB shuffle+zstd weight-class frames; a cold 8 KiB read decodes one frame (~21–36 ms CPU on python, ~7 ms on gpt2).' },
+  { name: 'max-ratio-seekable', role: 'Archive tier, 4 MiB frames', note: 'max-ratio with each solid group emitted as 4 MiB LMSK v1 frames.' },
   { name: 'max-ratio-ultra', role: 'Ratio maximum (opt-in, slow)', note: 'max-ratio with LZMA at the xz -9e class; same decode path.' },
   { name: 'max-speed', role: 'Fastest create', note: 'Small chunks (avg 4 KiB), LZ4 / STORE.' },
 ]
@@ -69,10 +69,10 @@ const limits = [
   'Read-only image format: LimniFS is not a POSIX read-write filesystem or block allocator. Changes are derivations (layers, overlays, turnover, deepen) that produce a new ManifestRoot.',
   'FUSE mount is read-only and Unix-only (Linux, macOS); Windows release binaries exist but mount is not available there.',
   'The default build is air-gapped: no network code, no C dependencies. Remote reads need the http feature; https:// needs http-tls (which pulls aws-lc-rs and builds C/assembly); s3:// signing needs s3-auth.',
-  'Vault snapshot commits, reads and pruning are library APIs in v0.4.14 — there is no CLI vault/snapshot command.',
+  'Vault snapshot commits, reads and pruning are library APIs in v0.4.16 — there is no CLI vault/snapshot command.',
   'EROFS export is the plain uncompressed profile (no compression, no xattrs, 4 KiB blocks); OCI export writes a local image layout directory and requires the tar feature. Neither pushes to a registry.',
   'SquashFS and DwarFS input readers do not ship; limni convert accepts tar and tar.gz/tgz.',
-  'max-ratio trades create CPU and memory for size, and a cold random read decodes a solid group; max-ratio-seekable trades +0.5–1.2 pp of ratio for 4–11× cheaper random reads.',
+  'max-ratio trades create CPU and memory for size, and a cold random read decodes a solid group; archive emits per-class adaptive LMSK v2 frames (python bounded trees +1.54–1.95 pp at 21.4–35.5 ms cold; gpt2 −0.18 pp at 7.3 ms) and max-ratio-seekable keeps 4 MiB LMSK v1 frames.',
   'The project is pre-1.0 (0.4.x): the wire format v1 is frozen and versioned, but a third-party security audit is still the v1.0 gate (#491).',
 ]
 
@@ -86,7 +86,7 @@ const repos = [
 
 <BaseLayout
   title="Product — LimniFS"
-  description="What LimniFS is: a content-addressed, compressed, immutable filesystem image format with three layers, staged compression profiles, network-native reads, and offline-verifiable trust. Plus the honest scope and limits of v0.4.14."
+  description="What LimniFS is: a content-addressed, compressed, immutable filesystem image format with three layers, staged compression profiles, network-native reads, and offline-verifiable trust. Plus the honest scope and limits of v0.4.16."
 >
   <section class="relative overflow-hidden pt-32 pb-16">
     <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">

@@ -15,10 +15,12 @@ const description = 'Drop a file and watch LimniFS chunk it with FastCDC and has
     </p>
     <p class="how">
       This demo runs the <strong>real</strong> FastCDC algorithm and
-      <strong>BLAKE3</strong> hashing compiled to WebAssembly. The chunk
-      boundaries and content hashes you see are identical to what
-      <code>limni limn</code> produces — this is a living conformance demo,
-      not a toy approximation.
+      <strong>BLAKE3</strong> hashing compiled to WebAssembly — the same
+      gear table, mask computation and two-level boundary search as
+      <code>limnifs-write</code>'s chunker. The demo uses smaller chunk
+      sizes (2 KiB / 8 KiB / 32 KiB, against a 64 KiB average chunk in
+      <code>limni limn</code>'s default profile) so the visualization stays
+      readable; each hash is the BLAKE3 of the chunk's bytes.
     </p>
   </section>
 

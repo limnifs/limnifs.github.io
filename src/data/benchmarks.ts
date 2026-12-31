@@ -17,7 +17,7 @@ export const ISSUE_383_URL = 'https://github.com/limnifs/limnifs/issues/383'
 export const PASS9_PR_URL = 'https://github.com/limnifs/limnifs/pull/436'
 
 /** Date of the numbers shown on this page (latest re-measurements). */
-export const MEASURED_AT = '2026-12-30'
+export const MEASURED_AT = '2026-12-31'
 
 export type Verdict = 'win' | 'parity' | 'gap' | 'tie'
 
@@ -36,12 +36,60 @@ export interface RatioRow {
 
 /** Compression ratio — best LimniFS profile vs the best competitor per dataset. */
 export const RATIO_ROWS: RatioRow[] = [
-  { dataset: 'php source tree', profile: 'max-ratio', limnifs: '8.48%', competitor: '8.80%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'linux source tree', profile: 'max-ratio', limnifs: '9.81%', competitor: '10.35%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'python source tree', profile: 'max-ratio', limnifs: '20.33%', competitor: '20.67%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'gpt2 weights', profile: 'max-ratio', limnifs: '83.34%', competitor: '83.69%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'resnet50 weights', profile: 'max-ratio', limnifs: '92.31%', competitor: '92.51%', tool: 'tar+xz-6', verdict: 'win' },
-  { dataset: 'whisper-tiny weights', profile: 'max-ratio', limnifs: '45.16%', competitor: '45.27%', tool: 'tar+xz-6', verdict: 'win' },
+  {
+    dataset: 'php source tree',
+    profile: 'max-ratio',
+    limnifs: '8.37%',
+    competitor: '8.80%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '8.3726% (warm-start, #557, 2026-12-29). Strong reference: brotli 1.2.1 q11 lw 8.2849% leads by 0.088 pp.',
+  },
+  {
+    dataset: 'linux source tree',
+    profile: 'max-ratio',
+    limnifs: '9.92%',
+    competitor: '10.35%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '9.9167% over 1,353,499,897 B regular-file bytes (xml-xform, 2026-12-28); the earlier 9.81% used a denominator that included symlink targets. Strong reference: brotli q11 lw 9.6155% leads by 0.299 pp.',
+  },
+  {
+    dataset: 'python source tree',
+    profile: 'max-ratio',
+    limnifs: '20.14%',
+    competitor: '20.67%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '20.1440% (warm-start, #557, 2026-12-29). Strong reference: brotli q11 lw 19.8659% leads by 0.278 pp.',
+  },
+  {
+    dataset: 'gpt2 weights',
+    profile: 'max-ratio',
+    limnifs: '77.45%',
+    competitor: '83.69%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '77.4483% after shuffle+xz (#568, 2026-12-28); archive shuffle+zstd measures 77.1567% over the 17 group dumps (2026-12-31).',
+  },
+  {
+    dataset: 'resnet50 weights',
+    profile: 'max-ratio',
+    limnifs: '85.11%',
+    competitor: '92.51%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '85.1062% after shuffle+xz (#568, 2026-12-28).',
+  },
+  {
+    dataset: 'whisper-tiny weights',
+    profile: 'max-ratio',
+    limnifs: '43.01%',
+    competitor: '45.27%',
+    tool: 'tar+xz-6',
+    verdict: 'win',
+    note: '43.0074% after shuffle+xz (#568, 2026-12-28).',
+  },
   { dataset: 'FITS synthetic', profile: 'max-ratio', limnifs: '25.34%', competitor: '29.47%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'CSV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '2.43%', tool: 'tar+xz-6', verdict: 'win' },
   { dataset: 'WAV synthetic', profile: 'max-ratio', limnifs: '0.02%', competitor: '0.03%', tool: 'tar+zstd-1', verdict: 'win' },
@@ -49,11 +97,11 @@ export const RATIO_ROWS: RatioRow[] = [
   {
     dataset: 'Silesia corpus',
     profile: 'max-ratio',
-    limnifs: '23.25%',
-    competitor: '23.36%',
-    tool: 'tar+xz-6',
+    limnifs: '22.64%',
+    competitor: '23.00%',
+    tool: '7z -mx9',
     verdict: 'win',
-    note: '23.2517% vs tar+xz-6 23.3550% — 218,855 B ahead on 211,938,580 B (12 files). 64 MiB solid groups (v0.4.3); was a tie at 32 MiB. dwarfs -l6 25.10%, squashfs-zstd15 29.74%, erofs 42.53%.',
+    note: '22.6421% (precomp-deflate v2, 2026-12-30) vs 7z -mx9 22.9967% (−0.3545 pp) and tar+xz-6 23.3550%; dwarfs -l6 25.10%, squashfs-zstd15 29.74%, erofs 42.53%.',
   },
   {
     dataset: 'tiny-files (50k files)',
@@ -78,11 +126,11 @@ export const RATIO_ROWS: RatioRow[] = [
   {
     dataset: 'enwik9',
     profile: 'max-ratio',
-    limnifs: '22.10%',
+    limnifs: '19.67%',
     competitor: '23.34%',
     tool: 'tar+xz-6',
     verdict: 'win',
-    note: '22.0971% vs tar+xz-6 23.3402% (−1.24 pp) and tar+zstd-19 23.5333% (−1.43 pp) on the 1,000,000,000 B XML; 64 MiB solid groups (v0.4.3); create CPU 818 s (was 707 s at 32 MiB).',
+    note: '≤19.6685% with PPMd7 on ≥8 MiB non-binary solid groups (v0.4.16, 2026-12-31) — 0.24 pp ahead of brotli 1.2.1 q11 lw 19.9103%, the strongest same-class tool; tar+xz-6 23.3402%, zstd -22 long 21.1525%, 7z -mx9 21.0644%, xz -9e 21.3370%.',
   },
 ]
 
@@ -160,7 +208,11 @@ export const CREATE_HIGHLIGHTS: CreateHighlight[] = [
   },
   {
     value: '3/3',
-    label: 'source trees beat tar+xz-6 at max-ratio: php 8.48 vs 8.80, linux 9.81 vs 10.35, python 20.33 vs 20.67',
+    label: 'source trees beat tar+xz-6 at max-ratio: php 8.37 vs 8.80, linux 9.92 vs 10.35, python 20.14 vs 20.67 (scorecard, 2026-12-29/30)',
+  },
+  {
+    value: '11.42% / 24.74% / 13.85% / 29.88%',
+    label: 'balanced (default) after the 8 MiB ZSTD-6 solid-window groups: php / python / linux / silesia, within 0.15 pp of squashfs-zstd15 on silesia (v0.4.11, scorecard 2026-12-30)',
   },
   {
     value: '~60×',
@@ -236,6 +288,52 @@ export const FRAME_ROWS: FrameRow[] = [
   { framing: '8 MiB frames', image: '21.06 MB', ratio: '21.09%', create: '54.1 s', randomRead: '0.19 s', seqRead: '0.34 s' },
   { framing: '4 MiB frames (max-ratio-seekable)', image: '21.33 MB', ratio: '21.36%', create: '42.8 s', randomRead: '0.14 s', seqRead: '0.21 s' },
   { framing: '2 MiB frames', image: '21.72 MB', ratio: '21.76%', create: '39.6 s', randomRead: '0.071 s', seqRead: '0.18 s' },
+]
+
+export interface ArchiveFrameRow {
+  tree: string
+  maxRatio: string
+  archive: string
+  delta: string
+  coldRead: string
+}
+
+/**
+ * v0.4.16 `archive` / `max-ratio-blocks` — per-class adaptive LMSK v2 frames
+ * (#658, 2026-12-31): 4 MiB brotli-lw frames for text-class groups and 2 MiB
+ * shuffle+zstd frames for weight-class groups. Bounded trees; cold 8 KiB read
+ * is single-thread CPU; compare with `max-ratio` whole-group decode
+ * (206 ms–1.1 s). Disk bytes exact.
+ */
+export const ARCHIVE_FRAME_ROWS: ArchiveFrameRow[] = [
+  {
+    tree: 'python representative (615 files, 10,983,539 B)',
+    maxRatio: '17.94%',
+    archive: '19.49%',
+    delta: '+1.54 pp',
+    coldRead: '21.4 ms (max-ratio 206 ms)',
+  },
+  {
+    tree: 'python largest files (12,523,674 B)',
+    maxRatio: '32.70%',
+    archive: '34.66%',
+    delta: '+1.95 pp',
+    coldRead: '35.5 ms',
+  },
+  {
+    tree: 'gpt2 8 MiB slice (8,388,608 B)',
+    maxRatio: '85.62%',
+    archive: '85.44%',
+    delta: '−0.18 pp',
+    coldRead: '7.3 ms',
+  },
+  {
+    tree: 'gpt2 17 group dumps (548,105,171 B)',
+    maxRatio: '77.4483%',
+    archive: '77.1567%',
+    delta: '−0.29 pp',
+    coldRead: '3.7 ms per 2 MiB frame',
+  },
 ]
 
 export const TOOLS: [string, string][] = [

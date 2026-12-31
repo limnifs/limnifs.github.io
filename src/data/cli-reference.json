@@ -1,0 +1,2647 @@
+{
+  "schema": "limni-cli-reference/v1",
+  "generated_by": "scripts/generate-cli-reference.mjs",
+  "release": "v0.4.16",
+  "version": "limni 0.4.16",
+  "features": [
+    "tar",
+    "sparse-index",
+    "xattr",
+    "fuse",
+    "key-wrap-pq",
+    "signing-mldsa",
+    "http",
+    "http-tls",
+    "s3-auth"
+  ],
+  "snapshot": "src/data/cli-help.snapshot.json",
+  "root": {
+    "about": "LimniFS CLI. Inspect, build, mount, and explore .lim images.",
+    "usage": "limni <COMMAND>",
+    "commands": [
+      {
+        "name": "completions",
+        "about": "Generate shell completion code for `limni` on stdout"
+      },
+      {
+        "name": "convert",
+        "about": "Convert an archive into a `.lim` image"
+      },
+      {
+        "name": "verify",
+        "about": "Validate a manifest and compute its `ManifestRoot`"
+      },
+      {
+        "name": "limn",
+        "about": "Build a `.lim` image from a directory tree"
+      },
+      {
+        "name": "ls",
+        "about": "List the contents of a directory inside a `.lim` image"
+      },
+      {
+        "name": "cat",
+        "about": "Write a file's contents from a `.lim` image to stdout"
+      },
+      {
+        "name": "cat-multi",
+        "about": "Write multiple files' contents from a `.lim` image to stdout, each preceded by a `==> <path> ==>` header line"
+      },
+      {
+        "name": "stat",
+        "about": "Print an inode's metadata (number, mode, sizes, content handle)"
+      },
+      {
+        "name": "tree",
+        "about": "Print the directory tree recursively (like the `tree` command)"
+      },
+      {
+        "name": "layer",
+        "about": "Build a layer image on top of a base: chunks already in the base are referenced (no slab bytes re-emitted), new chunks land in the layer's own slabs, and the base's trained dictionaries are reused instead of retrained"
+      },
+      {
+        "name": "tar",
+        "about": "Stream an image's contents to stdout as a tar archive (requires a build with the `tar` feature)"
+      },
+      {
+        "name": "export-oci",
+        "about": "Export a `.lim` image as an OCI image layout directory: an OCI-config layer plus the image as a second layer, so a container runtime can fetch and verify the image by digest (requires the `tar` feature)"
+      },
+      {
+        "name": "export-erofs",
+        "about": "Export a `.lim` image as an EROFS filesystem image (plain, uncompressed profile — clean-room pure-Rust writer)"
+      },
+      {
+        "name": "export-manifest",
+        "about": "Export a network-first (manifest-only) `.lim` for an existing local image: every slab-index entry gains a remote locator `<PREFIX>/<sidecar-name>` beside its local `file:` locator, the `ManifestRoot` is recomputed exactly as the writer does, and an external metadata sidecar is copied next to the output so its reference stays valid"
+      },
+      {
+        "name": "toc",
+        "about": "Emit a lazy-pull TOC for an image: a JSON sidecar mapping every regular file to the exact compressed slab byte ranges a client must fetch to reconstruct it (the eStargz / zstd:chunked style lazy-pull index)"
+      },
+      {
+        "name": "extract",
+        "about": "Extract an image's contents to a filesystem directory"
+      },
+      {
+        "name": "add",
+        "about": "Add a file to an existing image (RW)"
+      },
+      {
+        "name": "delete",
+        "about": "Delete a file from an existing image (RW)"
+      },
+      {
+        "name": "turnover",
+        "about": "Compact an image: extract all files, re-compress with the turnover profile, and overwrite. Removes unreferenced drops and history fragmentation"
+      },
+      {
+        "name": "deepen",
+        "about": "Deepen an image in place: recompress every drop under the target profile's per-class policy (staged compression's \"write fast, deepen later\" step). DropIds, metadata, and slice maps are unchanged; a `deepen` history entry is appended. Only strictly smaller representations replace existing ones"
+      },
+      {
+        "name": "diff",
+        "about": "Compute tree operations between a parent and child image"
+      },
+      {
+        "name": "inspect",
+        "about": "Print a comprehensive overview of an image: manifest summary, metadata blob stats, slab stats, and per-class drop counts"
+      },
+      {
+        "name": "slab",
+        "about": "Inspect a slab file: list drop records, codecs, and sizes"
+      },
+      {
+        "name": "gc",
+        "about": "Analyze garbage: find unreferenced drops in the slab vs the manifest"
+      },
+      {
+        "name": "history",
+        "about": "Print the history section: operations that produced this image"
+      },
+      {
+        "name": "dedup",
+        "about": "Analyze dedup: show how many drops are shared across files"
+      },
+      {
+        "name": "compact",
+        "about": "Compact an image: extract → re-write to eliminate slab garbage"
+      },
+      {
+        "name": "check",
+        "about": "Deep integrity check: verify drop `BLAKE3` hashes against `DropId`s"
+      },
+      {
+        "name": "por",
+        "about": "Proof-of-replication spot checks over LMSK v2 frame commitments"
+      },
+      {
+        "name": "repair",
+        "about": "Offline Reed-Solomon slab repair using `.ec` parity sidecars"
+      },
+      {
+        "name": "benchmark",
+        "about": "Quick write/read/extract benchmark on a synthetic tree"
+      },
+      {
+        "name": "keygen",
+        "about": "Generate a random AEAD key (XChaCha20-Poly1305, 32 bytes)"
+      },
+      {
+        "name": "sign-keygen",
+        "about": "Generate a manifest-signing keypair for `limni limn --sign-key`"
+      },
+      {
+        "name": "verify-sig",
+        "about": "Verify a `.lim` image's signature — either keypair mode (`--pubkey`: Ed25519 or ML-DSA, auto-detected from the `.limsig` version and scheme tag and matched against the PEM key) or offline Sigstore keyless bundle mode (`--bundle` + `--fulcio-pubkey` + `--identity` + `--issuer`, with optional `--rekor-pubkey`)"
+      },
+      {
+        "name": "anchor",
+        "about": "Record an image's `ManifestRoot` in a timestamp-anchor proof (offline; no network calls)"
+      },
+      {
+        "name": "anchor-verify",
+        "about": "Verify an anchor proof against an image, offline"
+      },
+      {
+        "name": "seal",
+        "about": "Encrypt a file using XChaCha20-Poly1305"
+      },
+      {
+        "name": "open",
+        "about": "Decrypt a file sealed with `limni seal`"
+      },
+      {
+        "name": "wrap",
+        "about": "Wrap a vault master key into `<vault>/vault.key` envelopes for recipients (age-style). Writes envelope version 1 (X25519) by default; `--pq` writes version 2 hybrid X25519 + ML-KEM-768 envelopes (`MLKEM768-X25519`) and requires the `key-wrap-pq` feature"
+      },
+      {
+        "name": "rotate",
+        "about": "Re-wrap the vault master key in `<vault>/vault.key` to new recipients with an existing identity (envelope-only rotation: no slab bytes are touched). The identity is a 64-hex X25519 secret when the current `vault.key` is version 1, or the 64-hex hybrid seed when it is version 2; `--pq` writes version 2 hybrid envelopes (requires the `key-wrap-pq` feature)"
+      },
+      {
+        "name": "erase",
+        "about": "Cryptographically erase a file from a per-drop-key sealed vault: destroy the per-drop key envelopes that decrypt its drops, leaving the ciphertext unrecoverable, and append a verifiable audit record to `<vault>/erasure.log`"
+      },
+      {
+        "name": "verify-erasure",
+        "about": "Verify a vault's erasure audit log (`erasure.log`): hash-chain integrity and that every recorded drop's key envelope is absent"
+      },
+      {
+        "name": "shamir-split",
+        "about": "Split a file into `n` Shamir shares, any `k` of which reconstruct it"
+      },
+      {
+        "name": "shamir-combine",
+        "about": "Combine Shamir shares back into the original file"
+      },
+      {
+        "name": "mount",
+        "about": "Export a `.lim` image as a composefs mountable directory tree"
+      },
+      {
+        "name": "prove",
+        "about": "Produce a selective-disclosure proof for a file in an image"
+      },
+      {
+        "name": "prove-verify",
+        "about": "Verify a selective-disclosure proof JSON"
+      },
+      {
+        "name": "prove-range",
+        "about": "Produce a range proof for `--length` bytes at `--offset` of a file"
+      },
+      {
+        "name": "verify-range",
+        "about": "Verify a range proof JSON"
+      }
+    ],
+    "options": [
+      {
+        "flags": "-V, --version",
+        "description": "Print version"
+      }
+    ]
+  },
+  "feature_gates": {
+    "http": {
+      "feature": "http",
+      "summary": "Remote (network-first) reads for manifest-only images.",
+      "detail": "Enables the --remote flag set on ls, cat, cat-multi, stat, tree, extract, diff and verify --deep. Without it, --remote fails at startup naming the feature; default builds link no network code."
+    },
+    "http-tls": {
+      "feature": "http-tls",
+      "summary": "https:// slab locators.",
+      "detail": "rustls + webpki-roots, private CAs via --ca-cert or HttpLocator::with_root_store. Pulls aws-lc-rs, which builds C/assembly. Implies http."
+    },
+    "s3-auth": {
+      "feature": "s3-auth",
+      "summary": "AWS SigV4 request signing for s3:// locators.",
+      "detail": "Enables --s3-auth and --s3-region; credentials come from the AWS environment (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, optional AWS_SESSION_TOKEN, AWS_REGION / AWS_DEFAULT_REGION). Implies http. No secret flags exist."
+    },
+    "fuse": {
+      "feature": "fuse",
+      "summary": "Read-only FUSE mount.",
+      "detail": "Unix only (Linux, macOS). The mount subcommand is compiled only into a build with the fuse feature; Windows binaries do not mount."
+    },
+    "tar": {
+      "feature": "tar",
+      "summary": "Tar streaming and OCI export.",
+      "detail": "Enables limn --from-tar, limni tar, limni convert tar.gz/tgz input, and limni export-oci (a local OCI image layout directory — it does not push to a registry)."
+    },
+    "key-wrap-pq": {
+      "feature": "key-wrap-pq",
+      "summary": "Post-quantum hybrid vault key envelopes.",
+      "detail": "Wrap/rotate --pq writes envelope version 2 (X25519 + ML-KEM-768, FIPS 203) envelopes; without the feature --pq fails cleanly."
+    },
+    "signing-mldsa": {
+      "feature": "signing-mldsa",
+      "summary": "ML-DSA-65 / ML-DSA-87 manifest signatures.",
+      "detail": "FIPS 204, scheme ids 2/3. sign-keygen --scheme mldsa|mldsa87 needs this feature; Ed25519 signing is built in."
+    },
+    "sparse-index": {
+      "feature": "sparse-index",
+      "summary": "Layer-build Bloom fast path (CLI accelerator).",
+      "detail": "Included in the official release binaries; no separate CLI flag."
+    },
+    "xattr": {
+      "feature": "xattr",
+      "summary": "Capture and restore extended attributes.",
+      "detail": "Unix filesystems; included in the official release binaries."
+    }
+  },
+  "groups": [
+    {
+      "id": "pack",
+      "title": "Pack and convert",
+      "blurb": "Build a `.lim` image from a directory tree or a tar archive.",
+      "commands": [
+        "limn",
+        "convert"
+      ]
+    },
+    {
+      "id": "read",
+      "title": "Read and inspect",
+      "blurb": "List, read, stat, tree, extract, inspect and diff images, and inspect slabs or the manifest history.",
+      "commands": [
+        "ls",
+        "cat",
+        "cat-multi",
+        "stat",
+        "tree",
+        "inspect",
+        "extract",
+        "slab",
+        "history",
+        "dedup",
+        "diff",
+        "benchmark"
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Layers, derivations and maintenance",
+      "blurb": "Layers over a base, in-place deepening, compaction, single-image edits and garbage analysis.",
+      "commands": [
+        "layer",
+        "deepen",
+        "turnover",
+        "compact",
+        "add",
+        "delete",
+        "gc"
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Verify, check and repair",
+      "blurb": "Recompute the Merkle root, deep-hash every drop, and rebuild corrupted slabs from parity sidecars.",
+      "commands": [
+        "verify",
+        "check",
+        "repair"
+      ]
+    },
+    {
+      "id": "signing",
+      "title": "Signing, anchoring and proofs",
+      "blurb": "Manifest keys and signatures, offline timestamp anchors, selective-disclosure proofs and proof-of-replication spot checks.",
+      "commands": [
+        "keygen",
+        "sign-keygen",
+        "verify-sig",
+        "anchor",
+        "anchor-verify",
+        "prove",
+        "prove-verify",
+        "prove-range",
+        "verify-range",
+        "por"
+      ]
+    },
+    {
+      "id": "crypto",
+      "title": "Encryption and erasure",
+      "blurb": "File sealing, vault key envelopes (including post-quantum hybrid), per-drop erasure, and Shamir secret sharing.",
+      "commands": [
+        "seal",
+        "open",
+        "wrap",
+        "rotate",
+        "erase",
+        "verify-erasure",
+        "shamir-split",
+        "shamir-combine"
+      ]
+    },
+    {
+      "id": "export",
+      "title": "Export, distribution and mount",
+      "blurb": "OCI image layout and EROFS export, manifest-only remote images, lazy-pull TOCs, tar streaming and read-only FUSE mount.",
+      "commands": [
+        "export-oci",
+        "export-erofs",
+        "export-manifest",
+        "toc",
+        "tar",
+        "mount"
+      ]
+    },
+    {
+      "id": "shell",
+      "title": "Shell integration",
+      "blurb": "Shell completion and built-in help.",
+      "commands": [
+        "completions"
+      ]
+    }
+  ],
+  "commands": {
+    "completions": {
+      "name": "completions",
+      "summary": "Generate shell completion code for `limni` on stdout.",
+      "description": [
+        "bash: `source <(limni completions bash)` zsh: `limni completions zsh > _limni` (place in `$fpath`) fish: `limni completions fish > ~/.config/fish/completions/limni.fish`"
+      ],
+      "usage": "limni completions <SHELL>",
+      "arguments": [
+        {
+          "name": "<SHELL>",
+          "rest": null,
+          "description": "Shell to emit completions for: bash, zsh, or fish\n\nPossible values:\n- bash: Bourne Again SHell\n- zsh:  Z shell\n- fish: Friendly Interactive SHell"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "convert": {
+      "name": "convert",
+      "summary": "Convert an archive into a `.lim` image.",
+      "description": [
+        "Supported inputs: tar and tar.gz/tgz (the gzip path requires a build with the `tar` feature; the decompressed tar is packed through the same streaming `--from-tar` path). SquashFS and DwarFS inputs are detected and rejected with a clear message — no reader for either ships yet."
+      ],
+      "usage": "limni convert [OPTIONS] <INPUT> <OUTPUT>",
+      "arguments": [
+        {
+          "name": "<INPUT>",
+          "rest": null,
+          "description": "Input archive (tar, tar.gz, or tgz)"
+        },
+        {
+          "name": "<OUTPUT>",
+          "rest": null,
+          "description": "Output `.lim` image path (sidecars are written next to it)"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": "Compression profile to use. Default: balanced"
+        },
+        {
+          "flags": "--verbose",
+          "flag": "--verbose",
+          "arg": null,
+          "description": "Progress reporting during the pack: files/s and MB/s to stderr, rate-limited to ~4 Hz"
+        },
+        {
+          "flags": "--text-codec <TEXT_CODEC>",
+          "flag": "--text-codec",
+          "arg": "<TEXT_CODEC>",
+          "description": "Override text codec (e.g. \"brotli\", \"zstd\", \"lz4\")"
+        },
+        {
+          "flags": "--chunk-size <CHUNK_SIZE>",
+          "flag": "--chunk-size",
+          "arg": "<CHUNK_SIZE>",
+          "description": "Override average chunk size in bytes"
+        },
+        {
+          "flags": "--sign-key <SIGN_KEY>",
+          "flag": "--sign-key",
+          "arg": "<SIGN_KEY>",
+          "description": "Private key (PKCS#8 PEM) to sign the image's `ManifestRoot` after writing. Produces `<output>.limsig`"
+        },
+        {
+          "flags": "--slab-uri-prefix <URI>",
+          "flag": "--slab-uri-prefix",
+          "arg": "<URI>",
+          "description": "Emit a remote slab locator `<PREFIX>/<sidecar-name>` next to the local `file:` locator in each slab-index entry"
+        },
+        {
+          "flags": "--manifest-only",
+          "flag": "--manifest-only",
+          "arg": null,
+          "description": "Manifest-only image: write the manifest (plus metadata sidecar when one is emitted) and skip the local slab sidecars. Requires `--slab-uri-prefix`"
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "tar",
+          "note": "tar.gz/tgz input needs the tar feature; SquashFS/DwarFS detection works without it."
+        }
+      ]
+    },
+    "verify": {
+      "name": "verify",
+      "summary": "Validate a manifest and compute its `ManifestRoot`.",
+      "description": [
+        "Parses every required section (header, feature flags, metadata reference, slab index, history), captures the raw bytes each parser consumed, and computes the image's `ManifestRoot` per spec §5.10. The trailing optional trailer (profile descriptor, dictionary section, delta linkage) is skipped; the delta linkage section is hashed exactly as the writer hashes it, so layered images report the writer's root. EC and DMS sections are hashed when their flag-gated bytes are present; crypto params are not yet parsed, and any unexplained trailing bytes are reported via `extra_bytes_remaining`."
+      ],
+      "usage": "limni verify [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image to inspect"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        },
+        {
+          "flags": "--deep",
+          "flag": "--deep",
+          "arg": null,
+          "description": "Deep content verification: decompress every drop in every slab and check its BLAKE3 against the content-addressed drop id, plus check every metadata-referenced drop exists. Cost: one full extraction pass over the image"
+        },
+        {
+          "flags": "--repair",
+          "flag": "--repair",
+          "arg": null,
+          "description": "With `--deep`: repair slabs whose drops fail BLAKE3 verification using their `.ec` Reed-Solomon parity sidecars, then re-verify. Opt-in because it mutates the slab and `.ec` sidecars in place (atomic temp + rename); a corrupted slab without EC parity still fails. Without this flag `verify --deep` is strictly read-only"
+        },
+        {
+          "flags": "--base <BASES>",
+          "flag": "--base",
+          "arg": "<BASES>",
+          "description": "With `--deep`: base images to resolve layer-referenced drops through (repeatable, innermost first). Needed when the image carries `ml-tensor-delta` drops (#656) whose base tensor drops live in a base image"
+        },
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "limn": {
+      "name": "limn",
+      "summary": "Build a `.lim` image from a directory tree.",
+      "description": [
+        "The MVP writer walks the directory recursively and emits a self-contained manifest with inlined metadata. Files at or below the inline threshold (4 KiB) are stored inline; larger files are rejected."
+      ],
+      "usage": "limni limn [OPTIONS] [PATHS]...",
+      "arguments": [
+        {
+          "name": "[PATHS]",
+          "rest": "...",
+          "description": "Positionals: `<SOURCE> <OUTPUT>` for a directory build, or just `<OUTPUT>` when `--from-tar <TAR>` supplies the content"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--from-tar <TAR>",
+          "flag": "--from-tar",
+          "arg": "<TAR>",
+          "description": "Build from a tar archive instead of a directory: entries are streamed into the writer (nothing is materialised on disk). Requires a build with the `tar` feature",
+          "gate": "tar",
+          "gate_note": null
+        },
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": "Compression profile to use. Built-in: max-ratio, max-ratio-fast, max-ratio-seekable, max-ratio-ultra, max-ratio-blocks, max-speed, balanced, balanced-solid, competitive, max-read, max-write, max-write-rw, max-read-rw, balanced-rw, web, archive, embedded. Default: balanced (64 KiB chunks folded into 8 MiB solid-window groups, ZSTD quality 6 + LZ4). balanced-solid is ZSTD quality 19 over 8 MiB groups + metadata-xform (tighter fast-tier ratio at ~2x create CPU); max-ratio is the smallest output; web/embedded keep the small chunk decode unit"
+        },
+        {
+          "flags": "--verbose",
+          "flag": "--verbose",
+          "arg": null,
+          "description": "Progress reporting during the pack: files/s and MB/s to stderr, rate-limited to ~4 Hz"
+        },
+        {
+          "flags": "--text-codec <TEXT_CODEC>",
+          "flag": "--text-codec",
+          "arg": "<TEXT_CODEC>",
+          "description": "Override text codec (e.g. \"brotli\", \"zstd\", \"lz4\")"
+        },
+        {
+          "flags": "--chunk-size <CHUNK_SIZE>",
+          "flag": "--chunk-size",
+          "arg": "<CHUNK_SIZE>",
+          "description": "Override average chunk size in bytes"
+        },
+        {
+          "flags": "--sign-key <SIGN_KEY>",
+          "flag": "--sign-key",
+          "arg": "<SIGN_KEY>",
+          "description": "Private key (PKCS#8 PEM for Ed25519, or scheme-tagged ML-DSA PEM) to sign the image's `ManifestRoot` after writing. The scheme is detected from the PEM label. Produces `<output>.limsig`"
+        },
+        {
+          "flags": "--ec-k <EC_K>",
+          "flag": "--ec-k",
+          "arg": "<EC_K>",
+          "description": "Per-slab Reed-Solomon erasure coding: number of data shards (k). Requires `--ec-m`. Emits `ec_params` + `<slab>.ec` parity sidecars"
+        },
+        {
+          "flags": "--ec-m <EC_M>",
+          "flag": "--ec-m",
+          "arg": "<EC_M>",
+          "description": "Per-slab Reed-Solomon erasure coding: number of parity shards (m). Requires `--ec-k`. Tolerates up to `m` corrupt shards per slab"
+        },
+        {
+          "flags": "--slab-uri-prefix <URI>",
+          "flag": "--slab-uri-prefix",
+          "arg": "<URI>",
+          "description": "Emit a remote slab locator `<PREFIX>/<sidecar-name>` next to the local `file:` locator in each slab-index entry (e.g. `http://host/slabs`, `s3://bucket/slabs`, `ipfs://cid/prefix`). The local sidecars are still written unless `--manifest-only`"
+        },
+        {
+          "flags": "--manifest-only",
+          "flag": "--manifest-only",
+          "arg": null,
+          "description": "Manifest-only image: write the manifest (plus the metadata sidecar when one is emitted) and skip the local slab sidecars. Requires `--slab-uri-prefix` so the slab index resolves the slabs remotely"
+        },
+        {
+          "flags": "--dry-run",
+          "flag": "--dry-run",
+          "arg": null,
+          "description": "Plan only: walk, chunk, classify, and whole-file categorize the source without writing any output (no manifest, no sidecars), reporting the predicted drop count, total input bytes, and per-class codec decisions. Drop ids and counts are exact (BLAKE3 over the chunked plaintext, deduped); codec decisions name the candidates the writer would try — the tournament winner is chosen by compressing, which a dry run skips. Directory sources only"
+        },
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "With `--dry-run`: emit machine-readable JSON instead of human text"
+        },
+        {
+          "flags": "--corpus-dictionary <PATH>",
+          "flag": "--corpus-dictionary",
+          "arg": "<PATH>",
+          "description": "Shared corpus dictionary blob for solid-group profiles (#564): a reusable multi-MB text dictionary whose bytes compete as the LZMA preset dictionary for every text-class solid group (max-ratio family). Stored as a content-addressed drop only when its aggregate saving pays for it. Directory sources only; non-solid profiles ignore it"
+        },
+        {
+          "flags": "--ml-tensor",
+          "flag": "--ml-tensor",
+          "arg": null,
+          "description": "Opt-in tensor-level ML dedup/delta (#656): recognised model containers are written as per-tensor content-addressed drops (a standalone build has no base, so dedup only; see `layer --ml-tensor` for deltas against a base image)"
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "tar",
+          "note": "--from-tar needs the tar feature; --sign-key with an ML-DSA key needs signing-mldsa."
+        }
+      ]
+    },
+    "ls": {
+      "name": "ls",
+      "summary": "List the contents of a directory inside a `.lim` image.",
+      "description": [
+        "Resolves the inlined metadata blob, walks the directory tree from the root inode, and prints one line per entry at the requested path. The path is slash-separated and relative to the image's root directory; pass `/` (or omit the argument) to list the root."
+      ],
+      "usage": "limni ls [OPTIONS] <IMAGE> [PATH]",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image to inspect"
+        },
+        {
+          "name": "[PATH]",
+          "rest": null,
+          "description": "Slash-separated directory path inside the image. Use `/` or pass nothing to list the root directory\n\n[default: /]"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "cat": {
+      "name": "cat",
+      "summary": "Write a file's contents from a `.lim` image to stdout.",
+      "description": [
+        "Resolves the inlined metadata blob, walks the directory tree to the requested file, and writes its bytes to stdout. Inline files (≤ 4 KiB) are written directly; larger files are read from the slab file that sits next to the manifest."
+      ],
+      "usage": "limni cat [OPTIONS] <IMAGE> <PATH>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image to read from"
+        },
+        {
+          "name": "<PATH>",
+          "rest": null,
+          "description": "Slash-separated file path inside the image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--base <BASES>",
+          "flag": "--base",
+          "arg": "<BASES>",
+          "description": "Base images to resolve layer-referenced drops through, innermost first (repeatable)"
+        },
+        {
+          "flags": "--offset <OFFSET>",
+          "flag": "--offset",
+          "arg": "<OFFSET>",
+          "description": "Byte offset to start reading from (default: 0)"
+        },
+        {
+          "flags": "--length <LENGTH>",
+          "flag": "--length",
+          "arg": "<LENGTH>",
+          "description": "Maximum number of bytes to read (default: all)"
+        },
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "cat-multi": {
+      "name": "cat-multi",
+      "summary": "Write multiple files' contents from a `.lim` image to stdout, each preceded by a `==> <path> ==>` header line.",
+      "description": [
+        "Equivalent to invoking `limni cat` once per path, but parses the manifest only once. Use this when reading many files: amortizes the parse cost across all reads. For a tree with 1000 small files this is ~100x faster than 1000 separate `limni cat` invocations."
+      ],
+      "usage": "limni cat-multi [OPTIONS] <IMAGE> <PATHS>...",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<PATHS>",
+          "rest": "...",
+          "description": "One or more slash-separated paths inside the image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--base <BASES>",
+          "flag": "--base",
+          "arg": "<BASES>",
+          "description": "Base images to resolve layer-referenced drops through, innermost first (repeatable)"
+        },
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "stat": {
+      "name": "stat",
+      "summary": "Print an inode's metadata (number, mode, sizes, content handle)",
+      "description": [],
+      "usage": "limni stat [OPTIONS] <IMAGE> <PATH>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<PATH>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "tree": {
+      "name": "tree",
+      "summary": "Print the directory tree recursively (like the `tree` command)",
+      "description": [],
+      "usage": "limni tree [OPTIONS] <IMAGE> [PATH]",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "[PATH]",
+          "rest": null,
+          "description": "[default: /]"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "layer": {
+      "name": "layer",
+      "summary": "Build a layer image on top of a base: chunks already in the base are referenced (no slab bytes re-emitted), new chunks land in the layer's own slabs, and the base's trained dictionaries are reused instead of retrained",
+      "description": [],
+      "usage": "limni layer [OPTIONS] --output <OUTPUT> <BASE> <SOURCE>",
+      "arguments": [
+        {
+          "name": "<BASE>",
+          "rest": null,
+          "description": "Base `.lim` image (its slab sidecars must sit next to it)"
+        },
+        {
+          "name": "<SOURCE>",
+          "rest": null,
+          "description": "Directory tree with the new/changed content"
+        }
+      ],
+      "options": [
+        {
+          "flags": "-o, --output <OUTPUT>",
+          "flag": "--output",
+          "arg": "<OUTPUT>",
+          "description": "Output layer `.lim` path"
+        },
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": "Compression profile to use. Default: balanced"
+        },
+        {
+          "flags": "--verbose",
+          "flag": "--verbose",
+          "arg": null,
+          "description": "Progress reporting during the pack: files/s and MB/s to stderr, rate-limited to ~4 Hz"
+        },
+        {
+          "flags": "--slab-uri-prefix <URI>",
+          "flag": "--slab-uri-prefix",
+          "arg": "<URI>",
+          "description": "Emit a remote slab locator `<PREFIX>/<sidecar-name>` next to the local `file:` locator in each slab-index entry"
+        },
+        {
+          "flags": "--manifest-only",
+          "flag": "--manifest-only",
+          "arg": null,
+          "description": "Manifest-only layer: skip writing the local slab sidecars (requires `--slab-uri-prefix`)"
+        },
+        {
+          "flags": "--ml-tensor",
+          "flag": "--ml-tensor",
+          "arg": null,
+          "description": "Opt-in tensor-level ML dedup/delta (#656): recognised model containers are written as per-tensor drops; changed tensors are delta-encoded against the base image's same-path model file (`ml-tensor-delta`, codec 0x39)"
+        }
+      ],
+      "subcommands": []
+    },
+    "tar": {
+      "name": "tar",
+      "summary": "Stream an image's contents to stdout as a tar archive (requires a build with the `tar` feature)",
+      "description": [],
+      "usage": "limni tar [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--base <BASES>",
+          "flag": "--base",
+          "arg": "<BASES>",
+          "description": "Base images to resolve layer-referenced drops through, innermost first (repeatable)"
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "tar",
+          "note": "Requires a build with the tar feature."
+        }
+      ]
+    },
+    "export-oci": {
+      "name": "export-oci",
+      "summary": "Export a `.lim` image as an OCI image layout directory: an OCI-config layer plus the image as a second layer, so a container runtime can fetch and verify the image by digest (requires the `tar` feature)",
+      "description": [],
+      "usage": "limni export-oci <IMAGE> <DEST>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<DEST>",
+          "rest": null,
+          "description": "Output directory (created). Holds `oci-layout`, `index.json`, and `blobs/sha256/`"
+        }
+      ],
+      "options": [],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "tar",
+          "note": "Requires a build with the tar feature."
+        }
+      ]
+    },
+    "export-erofs": {
+      "name": "export-erofs",
+      "summary": "Export a `.lim` image as an EROFS filesystem image (plain, uncompressed profile — clean-room pure-Rust writer)",
+      "description": [],
+      "usage": "limni export-erofs <IMAGE> <OUT>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<OUT>",
+          "rest": null,
+          "description": "Output `.erofs` file (created or overwritten)"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "export-manifest": {
+      "name": "export-manifest",
+      "summary": "Export a network-first (manifest-only) `.lim` for an existing local image: every slab-index entry gains a remote locator `<PREFIX>/<sidecar-name>` beside its local `file:` locator, the `ManifestRoot` is recomputed exactly as the writer does, and an external metadata sidecar is copied next to the output so its reference stays valid.",
+      "description": [
+        "The source image and its slab sidecars are untouched — serve them at `<PREFIX>` (a static file server, an object store, an IPFS gateway) and the exported manifest reads through `ImageReader::open_manifest_only`."
+      ],
+      "usage": "limni export-manifest --out <OUT> --slab-uri-prefix <URI> <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the source `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Output manifest path (created or overwritten). The slab sidecars are NOT copied: the output is meant to be served from `<PREFIX>`"
+        },
+        {
+          "flags": "--slab-uri-prefix <URI>",
+          "flag": "--slab-uri-prefix",
+          "arg": "<URI>",
+          "description": "Remote slab locator prefix (`<scheme>:<location>`, e.g. `http://host/slabs`, `s3://bucket/slabs`, `ipfs://cid/prefix`): each slab-index entry gains `<PREFIX>/<sidecar-name>` next to its local `file:` locator"
+        }
+      ],
+      "subcommands": []
+    },
+    "toc": {
+      "name": "toc",
+      "summary": "Emit a lazy-pull TOC for an image: a JSON sidecar mapping every regular file to the exact compressed slab byte ranges a client must fetch to reconstruct it (the eStargz / zstd:chunked style lazy-pull index).",
+      "description": [
+        "The TOC binds the image's `ManifestRoot` and lists per drop the slab sidecar name and `[offset, offset + length)` range; an HTTP locator fetches only those ranges and every fetched window is verified against its `DropId` (`limnifs_core::toc`)."
+      ],
+      "usage": "limni toc [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Write the TOC JSON here (stdout when omitted)"
+        }
+      ],
+      "subcommands": []
+    },
+    "extract": {
+      "name": "extract",
+      "summary": "Extract an image's contents to a filesystem directory",
+      "description": [],
+      "usage": "limni extract [OPTIONS] <IMAGE> <DEST>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<DEST>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--base <BASES>",
+          "flag": "--base",
+          "arg": "<BASES>",
+          "description": "Base images to resolve layer-referenced drops through, innermost first (repeatable). Layers produced by `limni layer` store only new content locally; the rest resolves from these bases' slab sidecars"
+        },
+        {
+          "flags": "--verify-key <VERIFY_KEY>",
+          "flag": "--verify-key",
+          "arg": "<VERIFY_KEY>",
+          "description": "Trusted public key (SPKI PEM for Ed25519, or scheme-tagged ML-DSA PEM). When given, the image's `.limsig` sidecar is verified against this key before extraction starts; a missing or invalid signature aborts"
+        },
+        {
+          "flags": "--verbose",
+          "flag": "--verbose",
+          "arg": null,
+          "description": "Rate-limited extraction progress on stderr (files, bytes)"
+        },
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "signing-mldsa",
+          "note": "--verify-key with an ML-DSA key needs signing-mldsa; --base resolves layer chains."
+        }
+      ]
+    },
+    "add": {
+      "name": "add",
+      "summary": "Add a file to an existing image (RW)",
+      "description": [],
+      "usage": "limni add [OPTIONS] <IMAGE> <DEST> <SOURCE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<DEST>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<SOURCE>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": ""
+        }
+      ],
+      "subcommands": []
+    },
+    "delete": {
+      "name": "delete",
+      "summary": "Delete a file from an existing image (RW)",
+      "description": [],
+      "usage": "limni delete [OPTIONS] <IMAGE> <PATH>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<PATH>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": ""
+        }
+      ],
+      "subcommands": []
+    },
+    "turnover": {
+      "name": "turnover",
+      "summary": "Compact an image: extract all files, re-compress with the turnover profile, and overwrite. Removes unreferenced drops and history fragmentation",
+      "description": [],
+      "usage": "limni turnover [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": "[default: max-ratio]"
+        }
+      ],
+      "subcommands": []
+    },
+    "deepen": {
+      "name": "deepen",
+      "summary": "Deepen an image in place: recompress every drop under the target profile's per-class policy (staged compression's \"write fast, deepen later\" step). DropIds, metadata, and slice maps are unchanged; a `deepen` history entry is appended. Only strictly smaller representations replace existing ones",
+      "description": [],
+      "usage": "limni deepen [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--profile <PROFILE>",
+          "flag": "--profile",
+          "arg": "<PROFILE>",
+          "description": "[default: max-ratio]"
+        }
+      ],
+      "subcommands": []
+    },
+    "diff": {
+      "name": "diff",
+      "summary": "Compute tree operations between a parent and child image",
+      "description": [],
+      "usage": "limni diff [OPTIONS] <PARENT> <CHILD>",
+      "arguments": [
+        {
+          "name": "<PARENT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<CHILD>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        },
+        {
+          "flags": "--remote",
+          "flag": "--remote",
+          "arg": null,
+          "description": "Network-first reads: resolve slab bytes from the manifest's remote slab locators (`http://`, `s3://`, `ipfs://`; `https://` with `http-tls`) instead of requiring local slab sidecars next to the manifest. Requires a build with the `http` feature.\n\n`ls`, `stat`, `tree`, and `diff` read only the manifest, so a manifest-only image already works without this flag; it is accepted there for a uniform remote flag set.",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-fetch-bytes <BYTES>",
+          "flag": "--max-fetch-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: maximum bytes per range request (default 64 MiB, the format's slab ceiling). An over-budget request is refused before any network I/O",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--max-total-bytes <BYTES>",
+          "flag": "--max-total-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: lifetime cap on bytes fetched across all remote slabs of the invocation (default 1 GiB). Once exhausted, further remote reads fail closed",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-endpoint <URL>",
+          "flag": "--s3-endpoint",
+          "arg": "<URL>",
+          "description": "Remote reads only: S3-compatible endpoint URL for `s3://` slab locators (path-style: `s3://bucket/key` -> `<endpoint>/bucket/key`). Defaults to `AWS_ENDPOINT_URL_S3`, then `AWS_ENDPOINT_URL`, else the public AWS endpoint",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-auth",
+          "flag": "--s3-auth",
+          "arg": null,
+          "description": "Remote reads only: require AWS SigV4 request signing for `s3://` slab locators. Credentials come from the standard AWS environment — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `AWS_REGION` / `AWS_DEFAULT_REGION` — never from the command line. Needs a build with the `s3-auth` feature (and `http`). Without this flag, credentials already in the environment still sign `s3://` requests when `s3-auth` is compiled in; without credentials `s3://` stays unsigned",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--s3-region <REGION>",
+          "flag": "--s3-region",
+          "arg": "<REGION>",
+          "description": "Remote reads only: signing region for S3 SigV4 requests, overriding `AWS_REGION` / `AWS_DEFAULT_REGION`. Needs a build with the `s3-auth` feature (and `http`)",
+          "gate": "s3-auth",
+          "gate_note": null
+        },
+        {
+          "flags": "--ipfs-gateway <URL>",
+          "flag": "--ipfs-gateway",
+          "arg": "<URL>",
+          "description": "Remote reads only: IPFS HTTP gateway URL for `ipfs://` slab locators (`ipfs://cid/path` -> `<gateway>/ipfs/cid/path`). Defaults to the public ipfs.io gateway",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--ca-cert <PEM>",
+          "flag": "--ca-cert",
+          "arg": "<PEM>",
+          "description": "Remote reads only: PEM bundle of CA certificates for `https://` slab locators (and signed `s3://` locators under `s3-auth`), trusted on top of the built-in webpki roots. Requires a build with the `http-tls` feature",
+          "gate": "http-tls",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-dir <PATH>",
+          "flag": "--cache-dir",
+          "arg": "<PATH>",
+          "description": "Remote reads only: persistent on-disk cache directory for fetched remote slab bytes (page runs and seekable frames), keyed by slab identity and range and checksummed with BLAKE3. Re-reading the same remote image serves cached ranges from disk without network fetches. Without this flag remote reads stay in-memory only",
+          "gate": "http",
+          "gate_note": null
+        },
+        {
+          "flags": "--cache-max-bytes <BYTES>",
+          "flag": "--cache-max-bytes",
+          "arg": "<BYTES>",
+          "description": "Remote reads only: byte cap for the `--cache-dir` cache — the total size of cached entry files (default 256 MiB). When a store passes the cap, the least recently used entries are evicted. Requires `--cache-dir`",
+          "gate": "http",
+          "gate_note": null
+        }
+      ],
+      "subcommands": []
+    },
+    "inspect": {
+      "name": "inspect",
+      "summary": "Print a comprehensive overview of an image: manifest summary, metadata blob stats, slab stats, and per-class drop counts",
+      "description": [],
+      "usage": "limni inspect [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image to inspect"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        },
+        {
+          "flags": "--dedup",
+          "flag": "--dedup",
+          "arg": null,
+          "description": "Deduplication statistics: logical vs unique bytes, drop count, inline share — derived from the manifest alone (drop sizes are the slice spans, exact for images this writer produces: slices span whole drops)"
+        }
+      ],
+      "subcommands": []
+    },
+    "slab": {
+      "name": "slab",
+      "summary": "Inspect a slab file: list drop records, codecs, and sizes",
+      "description": [],
+      "usage": "limni slab <SLAB>",
+      "arguments": [
+        {
+          "name": "<SLAB>",
+          "rest": null,
+          "description": "Path to the slab file (.bin)"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "gc": {
+      "name": "gc",
+      "summary": "Analyze garbage: find unreferenced drops in the slab vs the manifest",
+      "description": [],
+      "usage": "limni gc <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "history": {
+      "name": "history",
+      "summary": "Print the history section: operations that produced this image",
+      "description": [],
+      "usage": "limni history <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "dedup": {
+      "name": "dedup",
+      "summary": "Analyze dedup: show how many drops are shared across files",
+      "description": [],
+      "usage": "limni dedup <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "compact": {
+      "name": "compact",
+      "summary": "Compact an image: extract → re-write to eliminate slab garbage",
+      "description": [],
+      "usage": "limni compact <SOURCE> <OUTPUT>",
+      "arguments": [
+        {
+          "name": "<SOURCE>",
+          "rest": null,
+          "description": "Path to the source `.lim` image"
+        },
+        {
+          "name": "<OUTPUT>",
+          "rest": null,
+          "description": "Path to the compacted output `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "check": {
+      "name": "check",
+      "summary": "Deep integrity check: verify drop `BLAKE3` hashes against `DropId`s",
+      "description": [],
+      "usage": "limni check <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "por": {
+      "name": "por",
+      "summary": "Proof-of-replication spot checks over LMSK v2 frame commitments.",
+      "description": [
+        "LMSK v2 seekable containers (opt-in: `defaults.seekable_v2` in the writer; vault snapshots enable it) carry a per-frame `BLAKE3` commitment in the footer. `challenge` derives deterministic frame indices from a fresh seed, `respond` decodes only those frames, and `verify` checks the returned plaintext against the footer commitments without decoding the drop. This is a spot check, not a full proof of replication: see `docs/por.md`."
+      ],
+      "usage": "limni por <COMMAND>",
+      "arguments": [],
+      "options": [],
+      "subcommands": [
+        {
+          "name": "challenge",
+          "summary": "Derive the deterministic challenge for a file's LMSK v2 drops",
+          "description": [],
+          "usage": "limni por challenge [OPTIONS] --path <PATH> --seed <SEED> --n <N> <IMAGE>",
+          "arguments": [
+            {
+              "name": "<IMAGE>",
+              "rest": null,
+              "description": "Path to the `.lim` image"
+            }
+          ],
+          "options": [
+            {
+              "flags": "--path <PATH>",
+              "flag": "--path",
+              "arg": "<PATH>",
+              "description": "Slash-separated file path inside the image"
+            },
+            {
+              "flags": "--seed <SEED>",
+              "flag": "--seed",
+              "arg": "<SEED>",
+              "description": "32-byte challenge seed, hex (64 chars)"
+            },
+            {
+              "flags": "--n <N>",
+              "flag": "--n",
+              "arg": "<N>",
+              "description": "Frames to challenge per LMSK v2 drop"
+            },
+            {
+              "flags": "--json",
+              "flag": "--json",
+              "arg": null,
+              "description": "Emit machine-readable JSON instead of human text"
+            }
+          ]
+        },
+        {
+          "name": "respond",
+          "summary": "Answer a challenge: decode only the challenged frames and print the JSON response document on stdout",
+          "description": [],
+          "usage": "limni por respond --path <PATH> --seed <SEED> --n <N> <IMAGE>",
+          "arguments": [
+            {
+              "name": "<IMAGE>",
+              "rest": null,
+              "description": "Path to the `.lim` image"
+            }
+          ],
+          "options": [
+            {
+              "flags": "--path <PATH>",
+              "flag": "--path",
+              "arg": "<PATH>",
+              "description": "Slash-separated file path inside the image"
+            },
+            {
+              "flags": "--seed <SEED>",
+              "flag": "--seed",
+              "arg": "<SEED>",
+              "description": "32-byte challenge seed, hex (64 chars)"
+            },
+            {
+              "flags": "--n <N>",
+              "flag": "--n",
+              "arg": "<N>",
+              "description": "Frames to challenge per LMSK v2 drop"
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "summary": "Verify a response document against the image's LMSK v2 frame commitments (footer parse + BLAKE3 only; no frame decode)",
+          "description": [],
+          "usage": "limni por verify [OPTIONS] --path <PATH> --seed <SEED> --n <N> --response <RESPONSE> <IMAGE>",
+          "arguments": [
+            {
+              "name": "<IMAGE>",
+              "rest": null,
+              "description": "Path to the `.lim` image"
+            }
+          ],
+          "options": [
+            {
+              "flags": "--path <PATH>",
+              "flag": "--path",
+              "arg": "<PATH>",
+              "description": "Slash-separated file path inside the image"
+            },
+            {
+              "flags": "--seed <SEED>",
+              "flag": "--seed",
+              "arg": "<SEED>",
+              "description": "32-byte challenge seed, hex (64 chars)"
+            },
+            {
+              "flags": "--n <N>",
+              "flag": "--n",
+              "arg": "<N>",
+              "description": "Frames to challenge per LMSK v2 drop"
+            },
+            {
+              "flags": "--response <RESPONSE>",
+              "flag": "--response",
+              "arg": "<RESPONSE>",
+              "description": "Response JSON produced by `limni por respond` (`-` = stdin)"
+            },
+            {
+              "flags": "--json",
+              "flag": "--json",
+              "arg": null,
+              "description": "Emit machine-readable JSON instead of human text"
+            }
+          ]
+        }
+      ]
+    },
+    "repair": {
+      "name": "repair",
+      "summary": "Offline Reed-Solomon slab repair using `.ec` parity sidecars",
+      "description": [],
+      "usage": "limni repair <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "benchmark": {
+      "name": "benchmark",
+      "summary": "Quick write/read/extract benchmark on a synthetic tree",
+      "description": [],
+      "usage": "limni benchmark",
+      "arguments": [],
+      "options": [],
+      "subcommands": []
+    },
+    "keygen": {
+      "name": "keygen",
+      "summary": "Generate a random AEAD key (XChaCha20-Poly1305, 32 bytes)",
+      "description": [],
+      "usage": "limni keygen",
+      "arguments": [],
+      "options": [],
+      "subcommands": []
+    },
+    "sign-keygen": {
+      "name": "sign-keygen",
+      "summary": "Generate a manifest-signing keypair for `limni limn --sign-key`.",
+      "description": [
+        "Ed25519 (the default) writes `signing.pem` (PKCS#8 private) and `signing-pub.pem` (SPKI public). ML-DSA (`--scheme mldsa` = ML-DSA-65, `--scheme mldsa87` = ML-DSA-87) writes `signing-ml-dsa-65.pem` / `signing-ml-dsa-65-pub.pem` (or the 87 variants) and requires a build with the `signing-mldsa` feature. Keep the private key offline; distribute the public key to verifiers."
+      ],
+      "usage": "limni sign-keygen [OPTIONS]",
+      "arguments": [],
+      "options": [
+        {
+          "flags": "--out-dir <OUT_DIR>",
+          "flag": "--out-dir",
+          "arg": "<OUT_DIR>",
+          "description": "Directory for the key files (default: current directory)"
+        },
+        {
+          "flags": "--scheme <SCHEME>",
+          "flag": "--scheme",
+          "arg": "<SCHEME>",
+          "description": "Signature scheme: `ed25519` (default), `mldsa` (ML-DSA-65), or `mldsa87` (ML-DSA-87). Aliases: `ml-dsa-65`, `ml-dsa-87`\n\nPossible values:\n- ed25519: Ed25519 (classical; the existing default)\n- mldsa:   ML-DSA-65 (FIPS 204, NIST security category 3)\n- mldsa87: ML-DSA-87 (FIPS 204, NIST security category 5)\n\n[default: ed25519]",
+          "gate": "signing-mldsa",
+          "gate_note": "the mldsa and mldsa87 values need signing-mldsa; ed25519 is built in"
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "signing-mldsa",
+          "note": "The mldsa and mldsa87 schemes need signing-mldsa."
+        }
+      ]
+    },
+    "verify-sig": {
+      "name": "verify-sig",
+      "summary": "Verify a `.lim` image's signature — either keypair mode (`--pubkey`: Ed25519 or ML-DSA, auto-detected from the `.limsig` version and scheme tag and matched against the PEM key) or offline Sigstore keyless bundle mode (`--bundle` + `--fulcio-pubkey` + `--identity` + `--issuer`, with optional `--rekor-pubkey`)",
+      "description": [],
+      "usage": "limni verify-sig [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--pubkey <PUBKEY>",
+          "flag": "--pubkey",
+          "arg": "<PUBKEY>",
+          "description": "Path to the trusted public key for keypair mode: SPKI PEM for Ed25519, or scheme-tagged ML-DSA PEM"
+        },
+        {
+          "flags": "--bundle <BUNDLE>",
+          "flag": "--bundle",
+          "arg": "<BUNDLE>",
+          "description": "Path to a `.limbundle` keyless Sigstore bundle (#268)"
+        },
+        {
+          "flags": "--fulcio-pubkey <FULCIO_PUBKEY>",
+          "flag": "--fulcio-pubkey",
+          "arg": "<FULCIO_PUBKEY>",
+          "description": "Trusted Fulcio-style CA Ed25519 public key (SPKI PEM) for `--bundle`"
+        },
+        {
+          "flags": "--rekor-pubkey <REKOR_PUBKEY>",
+          "flag": "--rekor-pubkey",
+          "arg": "<REKOR_PUBKEY>",
+          "description": "Optional trusted Rekor log Ed25519 public key (SPKI PEM) for `--bundle`"
+        },
+        {
+          "flags": "--identity <IDENTITY>",
+          "flag": "--identity",
+          "arg": "<IDENTITY>",
+          "description": "Expected certificate subject identity for `--bundle`"
+        },
+        {
+          "flags": "--issuer <ISSUER>",
+          "flag": "--issuer",
+          "arg": "<ISSUER>",
+          "description": "Expected OIDC token issuer URL for `--bundle`"
+        }
+      ],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "signing-mldsa",
+          "note": "Verifying an ML-DSA signature needs signing-mldsa; Ed25519 is built in. --bundle is offline Sigstore keyless verification only (no keyless signing)."
+        }
+      ]
+    },
+    "anchor": {
+      "name": "anchor",
+      "summary": "Record an image's `ManifestRoot` in a timestamp-anchor proof (offline; no network calls).",
+      "description": [
+        "The digest is committed through an OpenTimestamps-style ops path to a Bitcoin block header's merkle root. Without `--block-height` a pending proof recording the digest is written. The JSON `limnifs-anchor-v1` format is the default; a `.ots` output path selects the OpenTimestamps binary encoding (linear single-digest subset). See `docs/anchoring.md`."
+      ],
+      "usage": "limni anchor [OPTIONS] <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Output proof path (default `<image>.anchor.json`). A `.ots` extension selects the OTS binary encoding; any other extension writes JSON"
+        },
+        {
+          "flags": "--header <HEADER>",
+          "flag": "--header",
+          "arg": "<HEADER>",
+          "description": "Bitcoin block header committing the digest: an 80-byte raw file, a hex text file, or a 160-character hex string"
+        },
+        {
+          "flags": "--ops <OPS>",
+          "flag": "--ops",
+          "arg": "<OPS>",
+          "description": "Ops path from the manifest digest to the block merkle root, comma/whitespace separated: `sha256`, `reverse`, `append:<hex>`, `prepend:<hex>`"
+        },
+        {
+          "flags": "--ops-file <OPS_FILE>",
+          "flag": "--ops-file",
+          "arg": "<OPS_FILE>",
+          "description": "Read the ops path from a file (same token syntax as `--ops`)"
+        },
+        {
+          "flags": "--block-height <BLOCK_HEIGHT>",
+          "flag": "--block-height",
+          "arg": "<BLOCK_HEIGHT>",
+          "description": "Bitcoin block height of the attested block"
+        },
+        {
+          "flags": "--calendar <CALENDAR>",
+          "flag": "--calendar",
+          "arg": "<CALENDAR>",
+          "description": "Calendar URI recorded in a pending attestation (default: https://a.pool.opentimestamps.org)"
+        }
+      ],
+      "subcommands": []
+    },
+    "anchor-verify": {
+      "name": "anchor-verify",
+      "summary": "Verify an anchor proof against an image, offline.",
+      "description": [
+        "Checks the proof digest against the image's `ManifestRoot`, replays the ops path, and — when a block header is embedded in the proof or supplied with `--header` — compares the path result to the header's merkle root and reports the block time."
+      ],
+      "usage": "limni anchor-verify [OPTIONS] <IMAGE> <PROOF>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        },
+        {
+          "name": "<PROOF>",
+          "rest": null,
+          "description": "Path to the anchor proof (`.json` or `.ots`)"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--header <HEADER>",
+          "flag": "--header",
+          "arg": "<HEADER>",
+          "description": "Bitcoin block header (80-byte raw file, hex text file, or 160-hex string) when the proof does not embed one"
+        }
+      ],
+      "subcommands": []
+    },
+    "seal": {
+      "name": "seal",
+      "summary": "Encrypt a file using XChaCha20-Poly1305",
+      "description": [],
+      "usage": "limni seal <INPUT> <OUTPUT> <KEY>",
+      "arguments": [
+        {
+          "name": "<INPUT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<OUTPUT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<KEY>",
+          "rest": null,
+          "description": "64-character hex key (32 bytes)"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "open": {
+      "name": "open",
+      "summary": "Decrypt a file sealed with `limni seal`",
+      "description": [],
+      "usage": "limni open <INPUT> <OUTPUT> <KEY>",
+      "arguments": [
+        {
+          "name": "<INPUT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<OUTPUT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<KEY>",
+          "rest": null,
+          "description": "64-character hex key (32 bytes)"
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "wrap": {
+      "name": "wrap",
+      "summary": "Wrap a vault master key into `<vault>/vault.key` envelopes for recipients (age-style). Writes envelope version 1 (X25519) by default; `--pq` writes version 2 hybrid X25519 + ML-KEM-768 envelopes (`MLKEM768-X25519`) and requires the `key-wrap-pq` feature",
+      "description": [],
+      "usage": "limni wrap [OPTIONS] --key <KEY> --recipient <RECIPIENTS> <VAULT>",
+      "arguments": [
+        {
+          "name": "<VAULT>",
+          "rest": null,
+          "description": "Vault directory that will hold `vault.key` (created if missing)"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--key <KEY>",
+          "flag": "--key",
+          "arg": "<KEY>",
+          "description": "64-character hex vault master key (32 bytes), e.g. from `limni keygen`"
+        },
+        {
+          "flags": "--recipient <RECIPIENTS>",
+          "flag": "--recipient",
+          "arg": "<RECIPIENTS>",
+          "description": "Recipient public key, repeatable. Default: 64-hex X25519 public key. With `--pq`: 2432-hex `MLKEM768-X25519` public key (`ek_PQ || ek_T`, 1216 bytes)"
+        },
+        {
+          "flags": "--pq",
+          "flag": "--pq",
+          "arg": null,
+          "description": "Post-quantum hybrid envelopes (version 2: X25519 + ML-KEM-768). Requires the `key-wrap-pq` feature",
+          "gate": "key-wrap-pq",
+          "gate_note": null
+        },
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        }
+      ],
+      "subcommands": []
+    },
+    "rotate": {
+      "name": "rotate",
+      "summary": "Re-wrap the vault master key in `<vault>/vault.key` to new recipients with an existing identity (envelope-only rotation: no slab bytes are touched). The identity is a 64-hex X25519 secret when the current `vault.key` is version 1, or the 64-hex hybrid seed when it is version 2; `--pq` writes version 2 hybrid envelopes (requires the `key-wrap-pq` feature)",
+      "description": [],
+      "usage": "limni rotate [OPTIONS] --identity <IDENTITY> --recipient <RECIPIENTS> <VAULT>",
+      "arguments": [
+        {
+          "name": "<VAULT>",
+          "rest": null,
+          "description": "Vault directory holding `vault.key`"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--identity <IDENTITY>",
+          "flag": "--identity",
+          "arg": "<IDENTITY>",
+          "description": "64-character hex identity secret (X25519 secret for a v1 envelope file, hybrid seed for a v2 file)"
+        },
+        {
+          "flags": "--recipient <RECIPIENTS>",
+          "flag": "--recipient",
+          "arg": "<RECIPIENTS>",
+          "description": "Recipient public key, repeatable (64-hex X25519, or 2432-hex hybrid with `--pq`)"
+        },
+        {
+          "flags": "--pq",
+          "flag": "--pq",
+          "arg": null,
+          "description": "Write post-quantum hybrid envelopes (version 2)",
+          "gate": "key-wrap-pq",
+          "gate_note": null
+        },
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        }
+      ],
+      "subcommands": []
+    },
+    "erase": {
+      "name": "erase",
+      "summary": "Cryptographically erase a file from a per-drop-key sealed vault: destroy the per-drop key envelopes that decrypt its drops, leaving the ciphertext unrecoverable, and append a verifiable audit record to `<vault>/erasure.log`.",
+      "description": [
+        "The slab bytes are never rewritten. A vault is eligible when it was sealed with per-drop key envelopes (`commit_vault_snapshot_with_drop_keys`), i.e. it has a `drop-keys/` directory.",
+        "Threat-model limits: backups, replicas, or any copy of the key envelopes (or an already-unwrapped keyring) still decrypt the ciphertext — if keys may have been copied, treat the data as compromised and re-encrypt rather than merely erase. Metadata (paths, sizes, drop ids) stays readable, and drops are content-addressed: erasing a path also breaks every other file or snapshot that shares one of its drops."
+      ],
+      "usage": "limni erase [OPTIONS] --path <PATH> <TARGET>",
+      "arguments": [
+        {
+          "name": "<TARGET>",
+          "rest": null,
+          "description": "A snapshot manifest (`.lim`) whose parent directory is the vault, or a vault directory (with `--manifest`)"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--path <PATH>",
+          "flag": "--path",
+          "arg": "<PATH>",
+          "description": "Slash-separated file path inside the snapshot"
+        },
+        {
+          "flags": "--manifest <MANIFEST>",
+          "flag": "--manifest",
+          "arg": "<MANIFEST>",
+          "description": "Snapshot manifest when `target` is a vault directory"
+        },
+        {
+          "flags": "--vault <VAULT>",
+          "flag": "--vault",
+          "arg": "<VAULT>",
+          "description": "Vault directory holding `drop-keys/` and `erasure.log` (default: the manifest's parent directory)"
+        },
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        }
+      ],
+      "subcommands": []
+    },
+    "verify-erasure": {
+      "name": "verify-erasure",
+      "summary": "Verify a vault's erasure audit log (`erasure.log`): hash-chain integrity and that every recorded drop's key envelope is absent",
+      "description": [],
+      "usage": "limni verify-erasure [OPTIONS] <VAULT>",
+      "arguments": [
+        {
+          "name": "<VAULT>",
+          "rest": null,
+          "description": "Vault directory holding `erasure.log` and `drop-keys/`"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--json",
+          "flag": "--json",
+          "arg": null,
+          "description": "Emit machine-readable JSON instead of human text"
+        }
+      ],
+      "subcommands": []
+    },
+    "shamir-split": {
+      "name": "shamir-split",
+      "summary": "Split a file into `n` Shamir shares, any `k` of which reconstruct it.",
+      "description": [
+        "Each share is written to `<output_prefix>.share-<i>` for i in 1..=n. Share format: 1 byte index + payload bytes."
+      ],
+      "usage": "limni shamir-split --threshold <THRESHOLD> --shares <SHARES> <INPUT> <OUTPUT_PREFIX>",
+      "arguments": [
+        {
+          "name": "<INPUT>",
+          "rest": null,
+          "description": ""
+        },
+        {
+          "name": "<OUTPUT_PREFIX>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [
+        {
+          "flags": "--threshold <THRESHOLD>",
+          "flag": "--threshold",
+          "arg": "<THRESHOLD>",
+          "description": "Threshold (k): minimum shares needed to reconstruct"
+        },
+        {
+          "flags": "--shares <SHARES>",
+          "flag": "--shares",
+          "arg": "<SHARES>",
+          "description": "Total share count (n)"
+        }
+      ],
+      "subcommands": []
+    },
+    "shamir-combine": {
+      "name": "shamir-combine",
+      "summary": "Combine Shamir shares back into the original file.",
+      "description": [
+        "Pass at least `k` share paths; output is written to the given path."
+      ],
+      "usage": "limni shamir-combine <SHARES>... <OUTPUT>",
+      "arguments": [
+        {
+          "name": "<SHARES>",
+          "rest": "...",
+          "description": "One or more share paths (use at least `k` for reconstruction)"
+        },
+        {
+          "name": "<OUTPUT>",
+          "rest": null,
+          "description": ""
+        }
+      ],
+      "options": [],
+      "subcommands": []
+    },
+    "mount": {
+      "name": "mount",
+      "summary": "Export a `.lim` image as a composefs mountable directory tree.",
+      "description": [
+        "Linux fast path: extracts the tree to `<out-dir>/rootfs/`, then shells out to `mkcomposefs` (from composefs-utils) to produce `<out-dir>/image.cfs` — an EROFS image backed by a fs-verity content-addressed blob store. Mount on Linux ≥ 6.4 via:",
+        "```text mount.composefs -o basedir=<out-dir>/objects <out-dir>/image.cfs /mnt ```",
+        "If `mkcomposefs` is not on PATH, the extracted rootfs is left in place and a warning is printed; the user can install composefs-utils and re-run. Mount a `.lim` image as a read-only filesystem.",
+        "Requires the `fuse` feature (built with `--features fuse`) and FUSE kernel support (macFUSE on macOS, libfuse on Linux)."
+      ],
+      "usage": "limni mount <IMAGE> <MOUNTPOINT>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image to mount"
+        },
+        {
+          "name": "<MOUNTPOINT>",
+          "rest": null,
+          "description": "Mount point directory (must exist)"
+        }
+      ],
+      "options": [],
+      "subcommands": [],
+      "gates": [
+        {
+          "feature": "fuse",
+          "note": "The mount subcommand exists only in a build with the fuse feature (Unix)."
+        }
+      ],
+      "note": "In limni v0.4.16 the captured `mount --help` text begins with a stale composefs-export paragraph left over from a removed command; `mount` mounts a `.lim` image as a read-only filesystem through FUSE (Linux/macOS, built with `--features fuse`)."
+    },
+    "prove": {
+      "name": "prove",
+      "summary": "Produce a selective-disclosure proof for a file in an image.",
+      "description": [
+        "Emits a JSON proof that an independent verifier holding only the image's `ManifestRoot` can check without the image: the file at `--path` exists (BLAKE3 chunk inclusion of its metadata records into the metadata blob hash, plus the manifest section-hash chain to the root) and, when predicates are given, that the file meets them (`size<=N`, `hash-prefix=<hex>` of BLAKE3(content)). Slice-backed content is not revealed; inline files (≤ the inline threshold) sit in the revealed inode record. No zero-knowledge machinery; see `docs/selective-disclosure.md` for what is disclosed."
+      ],
+      "usage": "limni prove [OPTIONS] --path <PATH> <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--path <PATH>",
+          "flag": "--path",
+          "arg": "<PATH>",
+          "description": "Slash-separated path of the regular file to prove"
+        },
+        {
+          "flags": "--predicate <PREDICATE>",
+          "flag": "--predicate",
+          "arg": "<PREDICATE>",
+          "description": "Predicate to prove, repeatable: `size<=N` or `hash-prefix=<hex>` (BLAKE3 of the file content starts with the hex prefix, 1..=32 bytes)"
+        },
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Write the proof JSON here (stdout when omitted)"
+        }
+      ],
+      "subcommands": []
+    },
+    "prove-verify": {
+      "name": "prove-verify",
+      "summary": "Verify a selective-disclosure proof JSON.",
+      "description": [
+        "Recomputes the manifest root from the proof's section hashes, checks every BLAKE3 inclusion path into the metadata blob, replays the directory chain, and evaluates claimed predicates. Exits 0 only when every check passes."
+      ],
+      "usage": "limni prove-verify [OPTIONS] <PROOF>",
+      "arguments": [
+        {
+          "name": "<PROOF>",
+          "rest": null,
+          "description": "Proof JSON produced by `limni prove`"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--root <ROOT>",
+          "flag": "--root",
+          "arg": "<ROOT>",
+          "description": "Expected manifest root: 64-character hex or `b3:<base32>`. When omitted the proof is checked for internal consistency and the root it binds is printed"
+        }
+      ],
+      "subcommands": []
+    },
+    "prove-range": {
+      "name": "prove-range",
+      "summary": "Produce a range proof for `--length` bytes at `--offset` of a file.",
+      "description": [
+        "Emits a JSON proof that an independent verifier holding only the image's `ManifestRoot` can check without the image or the slabs: the file's membership (path, inode statement, slice map) plus the 1 KiB BLAKE3 leaf chunks of each covering drop that the range touches, each authenticated by its chaining-value path up to the drop ID the slice map commits. Inline files need no drop proofs — the bytes sit in the revealed metadata chunk. See `docs/selective-disclosure.md` and `docs/por.md`."
+      ],
+      "usage": "limni prove-range [OPTIONS] --path <PATH> --offset <OFFSET> --length <LENGTH> <IMAGE>",
+      "arguments": [
+        {
+          "name": "<IMAGE>",
+          "rest": null,
+          "description": "Path to the `.lim` image"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--path <PATH>",
+          "flag": "--path",
+          "arg": "<PATH>",
+          "description": "Slash-separated path of the regular file to prove"
+        },
+        {
+          "flags": "--offset <OFFSET>",
+          "flag": "--offset",
+          "arg": "<OFFSET>",
+          "description": "Start byte offset of the range"
+        },
+        {
+          "flags": "--length <LENGTH>",
+          "flag": "--length",
+          "arg": "<LENGTH>",
+          "description": "Number of bytes to prove"
+        },
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Write the proof JSON here (stdout when omitted)"
+        }
+      ],
+      "subcommands": []
+    },
+    "verify-range": {
+      "name": "verify-range",
+      "summary": "Verify a range proof JSON.",
+      "description": [
+        "Recomputes the manifest root, verifies the membership proof, checks every drop chunk's BLAKE3 inclusion path against the committed drop ID, and cuts the range bytes out of the verified chunks. Exits 0 only when every check passes."
+      ],
+      "usage": "limni verify-range [OPTIONS] <PROOF>",
+      "arguments": [
+        {
+          "name": "<PROOF>",
+          "rest": null,
+          "description": "Range proof JSON produced by `limni prove-range`"
+        }
+      ],
+      "options": [
+        {
+          "flags": "--root <ROOT>",
+          "flag": "--root",
+          "arg": "<ROOT>",
+          "description": "Expected manifest root: 64-character hex or `b3:<base32>`. When omitted the proof is checked for internal consistency and the root it binds is printed"
+        },
+        {
+          "flags": "--out <OUT>",
+          "flag": "--out",
+          "arg": "<OUT>",
+          "description": "Write the verified range bytes here"
+        },
+        {
+          "flags": "--offset <OFFSET>",
+          "flag": "--offset",
+          "arg": "<OFFSET>",
+          "description": "Require the proof to be for this offset"
+        },
+        {
+          "flags": "--length <LENGTH>",
+          "flag": "--length",
+          "arg": "<LENGTH>",
+          "description": "Require the proof to be for this length"
+        }
+      ],
+      "subcommands": []
+    }
+  }
+}

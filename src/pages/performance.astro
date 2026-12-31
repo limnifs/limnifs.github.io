@@ -11,6 +11,7 @@ import {
   READ_PROFILE_ROWS,
   READ_COMPARE_ROWS,
   FRAME_ROWS,
+  ARCHIVE_FRAME_ROWS,
   SCORECARD_URL,
   BENCH_REPO_URL,
   ISSUE_383_URL,
@@ -133,6 +134,10 @@ const architecture = [
       <strong class="text-[var(--lm-text-1)]">TIE</strong> is identical,
       <strong class="text-[var(--lm-text-1)]">PARITY</strong> is within 0.1 pp behind,
       <strong class="text-[var(--lm-text-1)]">GAP</strong> is larger — we publish those too.
+      The competitor column is the best of the scorecard's shipped-default set (tar+xz-6,
+      tar+zstd-1, SquashFS, DwarFS, EROFS); the strongest same-class tools (brotli 1.2.1
+      q11 large-window, 7z -mx9) are compared on the
+      <a href="/compare/" class="font-medium text-[var(--lm-accent)]">compare page</a>.
     </p>
     <div class="mt-6 overflow-x-auto">
       <table class="lm-byte-table w-full min-w-[720px] text-left text-sm">
@@ -458,6 +463,49 @@ const architecture = [
       penalty. The 64 MiB solid row is the v0.4.3 re-measurement; frame rows were measured at
       the 32 MiB baseline (#477). Measure with <code>limnifs-bench framewrite</code> + <code>readbench</code>; method
       and numbers in <a href={READ_PERF_URL} class="font-medium text-[var(--lm-accent)]">docs/read-performance.md</a>.
+    </p>
+
+    <h3 class="mt-14">Archive — per-class adaptive LMSK v2 frames (v0.4.16).</h3>
+    <p class="mt-3 max-w-3xl text-[var(--lm-text-2)]">
+      Since v0.4.16, <code>archive</code> (and <code>max-ratio-blocks</code>, now its alias) emits each
+      solid group as an LMSK v2 container of per-class adaptive frames: text-class groups use
+      <code>brotli-lw</code> (0x38, q11) in 4 MiB frames, weight-class (<code>Binary</code>) groups use
+      <code>shuffle+zstd</code> (0x0E, zstd-19) in 2 MiB frames. A cold 8 KiB read decodes one frame,
+      and the per-frame BLAKE3 commitments make every ranged frame independently verifiable. On
+      bounded trees and group dumps (scorecard #658, 2026-12-31; single-thread CPU, shared host):
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Tree</th>
+            <th class="text-right">max-ratio</th>
+            <th class="text-right">archive</th>
+            <th class="text-right">Ratio delta</th>
+            <th class="text-right">Cold 8 KiB read</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            ARCHIVE_FRAME_ROWS.map((row) => (
+              <tr>
+                <td class="meaning text-[var(--lm-text-1)]">{row.tree}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.maxRatio}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.archive}</td>
+                <td class="size text-right font-[var(--lm-mono)]">{row.delta}</td>
+                <td class="size text-right font-[var(--lm-mono)] text-[var(--lm-text-1)]">{row.coldRead}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 max-w-3xl text-xs leading-relaxed text-[var(--lm-text-3)]">
+      The gpt2 ratio target is met with margin (archive is 0.18 pp smaller than max-ratio on the
+      bounded tree and 0.29 pp smaller over the 17-dump aggregate); the python ratio target
+      (+0.3 pp) was not met on the two bounded trees (+1.54 / +1.95 pp) and is tracked in #658.
+      Archive images carry LMSK v2 frames and codec 0x38 and need a reader that knows them
+      (limnifs-core ≥ 0.3.67); the default writer output is unchanged.
     </p>
   </section>
 

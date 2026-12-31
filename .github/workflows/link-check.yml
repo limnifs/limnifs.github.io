@@ -1,0 +1,64 @@
+name: External documentation link check
+
+# Informational, non-blocking: builds the site and checks the github.com/limnifs/*
+# links in the built pages (repository docs, issue/pull links, releases, compare
+# views), reporting broken links in the job summary. Network access is only
+# needed here; `npm test` stays offline-fast.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: External link check (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          SITE_URL: https://www.limnifs.org/
+
+      - name: Check external links
+        id: links
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-external-links.mjs --site-dir dist --summary-file link-check.md
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            if [ -f link-check.md ]; then
+              cat link-check.md
+            else
+              echo "## External documentation link check (informational)"
+              echo
+              echo "Result: \`${{ steps.links.outcome }}\` — no summary file was written (check the job log)."
+            fi
+            echo
+            echo "Result: \`${{ steps.links.outcome }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

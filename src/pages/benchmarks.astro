@@ -30,7 +30,7 @@ const bytes = (v: number | undefined) => (v === undefined ? 'n/a' : v.toLocaleSt
 
 <BaseLayout
   title="Benchmarks — LimniFS"
-  description="The generated LimniFS benchmark dashboard: dated raw JSON runs, the documented engine 0.4.9 max-ratio rows, exact competitor flags and versions, and the published losses."
+  description="The generated LimniFS benchmark dashboard: dated raw JSON runs, the documented engine 0.4.9 max-ratio rows, exact competitor flags and versions, and the published losses (v0.4.16 scorecard updates are linked from the compare page)."
 >
   <section class="relative overflow-hidden pt-32 pb-10">
     <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
@@ -74,7 +74,10 @@ const bytes = (v: number | undefined) => (v === undefined ? 'n/a' : v.toLocaleSt
       The latest exact <code>max-ratio</code> rows recorded in dated sections of the scorecard
       (<code>Engine 0.4.9 measurements — latest per corpus</code>, 2026-12-30; each row cites its
       source section and they are not one same-day re-run). The raw JSON runs below predate the
-      0.4.x transform wave and are kept as the dated raw record.
+      0.4.x transform wave and are kept as the dated raw record. Since this JSON snapshot, the
+      v0.4.16 scorecard sections (2026-12-30/31) supersede the text rows and add archive and ML
+      tensor results — see the <a class="font-medium text-[var(--lm-accent)]" href="/compare/#head-to-head-strongest-same-class-tools">compare page's documented updates</a>
+      and <a class="font-medium text-[var(--lm-accent)]" href={harness.scorecard_doc}>docs/benchmark-scorecard.md</a>.
     </p>
     <div class="mt-6 overflow-x-auto">
       <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">

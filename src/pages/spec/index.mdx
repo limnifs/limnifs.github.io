@@ -54,9 +54,9 @@ import UseCasesDiagram from '../../components/UseCasesDiagram.astro';
       <li><strong>Content-addressed identity</strong> — <code>DropId = BLAKE3(plaintext)</code>; codec, encryption, and erasure coding are representations, never identity. Dedup survives re-encryption, re-compression, re-encoding.</li>
       <li><strong>Layered format</strong> — three independently versioned layers (drop store, metadata, manifest); each byte-addressable; each independently parsed.</li>
       <li><strong>Staged compression</strong> — write fast with LZ4 (epilimnion); deepen in the background with zstd, lzma, or brotli per class (hypolimnion). Identity never changes.</li>
-      <li><strong>First-class deltas</strong> — a delta is a normal image with a <code>base_root</code>. Stack as overlays; flatten for metadata-only compaction; turnover for full repack.</li>
-      <li><strong>Locator-agnostic distribution</strong> — slabs behind <code>file:</code>, <code>http:</code>, <code>s3:</code>, <code>ipfs:</code>, or <code>limni-p2p:</code>. Mirror racing fetches in parallel.</li>
-      <li><strong>Spec-first, custom wire format</strong> — no FlatBuffers, no Avro, no Cap'n Proto. The spec IS the wire format. Multiple implementations (Rust, Python, Ruby, TypeScript) are writeable from spec alone.</li>
+      <li><strong>First-class deltas</strong> — a delta is a normal image with a <code>base_root</code>. Stack as overlays and layers; flatten for metadata-only compaction; turnover for full repack. In v0.4.16 the CLI exposes <code>limni layer</code>, <code>limni diff</code>, <code>limni turnover</code> and <code>limni deepen</code>; flatten is a library API.</li>
+      <li><strong>Locator-agnostic distribution</strong> — slabs behind <code>file:</code>, <code>http(s):</code>, <code>s3:</code>, <code>ipfs:</code>, or any custom <code>Locator</code> (the registry also reserves <code>gs:</code>, <code>az:</code> and <code>limni-p2p:</code>). The v0.4.16 reader fails over across locators in manifest order with classified retry and verifies every fetched window against its <code>DropId</code>.</li>
+      <li><strong>Spec-first, custom wire format</strong> — no FlatBuffers, no Avro, no Cap'n Proto. The spec IS the wire format. An implementation is writeable from the spec alone: the Python reference reader (<code>limnifs-py</code>) is written that way, and the Rust workspace (with its WASM package) is the reference implementation.</li>
     </ul>
 
     {/* Scope */}
@@ -323,7 +323,7 @@ import UseCasesDiagram from '../../components/UseCasesDiagram.astro';
       </a>
       <a href="/spec/manifest/" class="lm-card lm-card-hover group p-5 flex flex-col">
         <h4 class="font-[var(--lm-display)] text-sm font-semibold text-[var(--lm-text-1)] group-hover:text-[var(--lm-accent)]">Manifest</h4>
-        <p class="mt-1 text-xs text-[var(--lm-text-2)]">16-byte header, nine sections, Merkle root construction.</p>
+        <p class="mt-1 text-xs text-[var(--lm-text-2)]">16-byte header, ten Merkle slots, root construction.</p>
       </a>
     </div>
   </div>

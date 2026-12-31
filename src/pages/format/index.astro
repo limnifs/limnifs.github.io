@@ -43,7 +43,7 @@ const sections = [
     num: '05',
     name: 'Locators & distribution',
     layer: 'Cross-cutting',
-    desc: 'Manifest detaches from drop store. Slabs live behind file://, https://, s3://, ipfs://, limni-p2p://. Mirror racing fetches in parallel; lying locators are demoted.',
+    desc: 'Manifest detaches from drop store. Slabs live behind file://, http(s)://, s3://, ipfs:// or any custom Locator. Mirrors fail over in manifest order with classified retry; every fetched window is verified against its DropId.',
     href: '/format/locators/',
     color: 'cross',
     status: 'planned',

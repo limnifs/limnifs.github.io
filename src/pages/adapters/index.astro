@@ -5,21 +5,32 @@ const paths = [
   {
     name: 'Spec-only',
     badge: 'true oracle',
-    body: 'Read SPEC.md. Implement the format in your target language. No LimniFS-supplied runtime; the spec is the contract. The Python reference reader is the canonical example.',
-    languages: ['Python (reference)', 'Ruby (community)', 'TypeScript (community)'],
+    body: 'Read the specification and implement the format in your target language. No LimniFS-supplied runtime; the spec is the contract. limnifs/limnifs-py is the reference implementation written from the spec alone.',
+    languages: [
+      { label: 'Python reference reader', href: 'https://github.com/limnifs/limnifs-py' },
+    ],
   },
   {
     name: 'Rust FFI / WASM wrap',
     badge: 'fast to ship',
-    body: 'Wrap limnifs-core via FFI (Ruby via the ffi gem) or WASM (TypeScript via wasm-bindgen output). One Rust implementation; every language benefits from its performance and audit surface.',
-    languages: ['Ruby (via ffi gem)', 'TypeScript (via wasm-bindgen)', 'C (direct extern)'],
+    body: 'Use the Rust implementation from another language: the first-party limnifs-wasm package (@limnifs/limni-wasm, wasm-bindgen output) reads and creates images in memory in browsers and JavaScript runtimes, and limnifs-core is a Rust library crate. One implementation; every language benefits from its performance and audit surface.',
+    languages: [
+      {
+        label: 'TypeScript / JavaScript — @limnifs/limni-wasm (wasm-bindgen)',
+        href: 'https://github.com/limnifs/limnifs/tree/main/limnifs-wasm',
+      },
+      {
+        label: 'Rust — limnifs-core (crates.io)',
+        href: 'https://crates.io/crates/limnifs-core',
+      },
+    ],
   },
 ]
 ---
 
 <BaseLayout
   title="Adapters — LimniFS"
-  description="Two paths to a LimniFS adapter in your language: spec-only (the true spec-first oracle) or Rust FFI/WASM wrap (fast to ship). Both supported; conformance works for both."
+  description="Two paths to a LimniFS adapter in your language: spec-only (the true spec-first oracle, as limnifs-py does) or a Rust core / WASM wrap (as limnifs-wasm does)."
 >
   <section class="pt-32 pb-12">
     <div class="mx-auto max-w-5xl px-6">
@@ -27,9 +38,9 @@ const paths = [
       <h1 class="mt-3">Two paths.</h1>
       <p class="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--lm-text-2)]">
         LimniFS is multi-language by design. Choose the path that fits your adapter's goals:
-        spec-only for the true spec-first oracle (audit-friendly, no external deps); Rust FFI/WASM
-        wrap for fast shipping (Rust's performance in every language). Conformance vectors are
-        black-box and work identically for both.
+        spec-only for the true spec-first oracle (audit-friendly, no external deps); a Rust
+        core or WASM wrap for fast shipping (Rust's performance in every language). The
+        conformance vectors are black-box and work identically for both.
       </p>
     </div>
   </section>
@@ -47,7 +58,9 @@ const paths = [
             {p.languages.map((lang) => (
               <li class="flex items-center gap-2 text-sm text-[var(--lm-text-2)]">
                 <span class="h-1 w-1 rounded-full bg-[var(--lm-accent)]"></span>
-                {lang}
+                <a href={lang.href} class="font-medium text-[var(--lm-text-2)] hover:text-[var(--lm-accent)]">
+                  {lang.label} ↗
+                </a>
               </li>
             ))}
           </ul>
@@ -58,11 +71,30 @@ const paths = [
     <div class="lm-card p-8 mt-6" style="background: color-mix(in srgb, var(--lm-accent) 5%, var(--lm-card)); border-color: color-mix(in srgb, var(--lm-accent) 20%, var(--lm-card-border));">
       <p class="lm-eyebrow mb-2">.conformance · black-box protocol</p>
       <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
-        Conformance vectors in <a href="https://github.com/limnifs/spec" class="font-medium text-[var(--lm-accent)]">limnifs/spec</a>
-        work via stdin/stdout: the harness feeds fixture bytes + operation script, the adapter
-        produces outputs + identity hashes, the harness compares against the expected. Both adapter
-        paths run through the same harness. Disagreement = spec gap, not adapter bug — until the
-        spec is amended and the conformance suite updated.
+        The conformance vectors live in
+        <a href="https://github.com/limnifs/limnifs/tree/main/limnifs-conformance" class="font-medium text-[var(--lm-accent)]">limnifs-conformance</a> —
+        235 declarative vectors whose encoded manifest bytes are pinned by SHA-256, with a
+        one-command verifier and a cross-reference from every spec section. Spec §19 defines
+        the conformance classes, and the Python reference reader
+        (<a href="https://github.com/limnifs/limnifs-py" class="font-medium text-[var(--lm-accent)]">limnifs-py</a>)
+        is the spec-sufficiency oracle: written from the spec alone, never from the Rust
+        implementation. If two implementations disagree on a vector, that is a spec gap until
+        the spec is amended and the vectors updated.
+      </p>
+    </div>
+
+    <div class="lm-card p-8 mt-6">
+      <p class="lm-eyebrow mb-2">.status</p>
+      <p class="text-sm leading-relaxed text-[var(--lm-text-2)]">
+        Today the published implementations are the Rust workspace
+        (<a href="https://github.com/limnifs/limnifs" class="font-medium text-[var(--lm-accent)]">limnifs/limnifs</a>,
+        including the <code>limnifs-wasm</code> package), the Python reference reader
+        (<a href="https://github.com/limnifs/limnifs-py" class="font-medium text-[var(--lm-accent)]">limnifs-py</a>)
+        and the legacy read-only DwarFS Frozen2 adapter
+        (<a href="https://github.com/limnifs/limnifs-frozen2" class="font-medium text-[var(--lm-accent)]">limnifs-frozen2</a>).
+        Other bindings and packaging (a C ABI, a pip package) are 2027 work tracked in
+        <a href="https://github.com/limnifs/limnifs/issues/665" class="font-medium text-[var(--lm-accent)]">limnifs/limnifs#665</a>;
+        no other adapter ships today.
       </p>
     </div>
   </section>

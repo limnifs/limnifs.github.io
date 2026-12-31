@@ -18,7 +18,7 @@ const features = [
   {
     glyph: '.tiers',
     title: 'Staged compression & profiles',
-    body: 'Write fast with balanced or max-speed, then deepen in place to max-ratio without changing DropIds. archive / max-ratio-seekable re-emit 64 MiB groups as 4 MiB frames so random reads stay bounded.',
+    body: 'Write fast with balanced or max-speed, then deepen in place to max-ratio without changing DropIds. archive emits per-class adaptive LMSK v2 frames (4 MiB brotli-lw text / 2 MiB shuffle+zstd weight) and max-ratio-seekable 4 MiB LMSK v1 frames, so random reads stay bounded.',
   },
   {
     glyph: '.locators',
@@ -55,11 +55,11 @@ const repos = [
 
 <BaseLayout>
   <!-- RELEASE BANNER -->
-  <a href="/blog/2026-12-28-limnifs-engine-0-3-88-0-4-4-release-train/#v0-4-9" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
+  <a href="/blog/2027-01-01-limnifs-engine-0-4-10-0-4-16-release-train/#v0-4-16" class="block border-b border-[var(--lm-divider)] bg-[var(--lm-bg-soft)] transition-colors hover:bg-[color-mix(in_oklab,var(--lm-bg-soft)_92%,var(--lm-accent))]" style="background: linear-gradient(90deg, color-mix(in oklab, var(--lm-bg-soft) 85%, var(--lm-accent) 15%), var(--lm-bg-soft));">
     <div class="mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-3 text-center">
       <span class="font-[var(--lm-mono)] text-xs uppercase tracking-wider text-[var(--lm-accent)]">New</span>
       <span class="text-sm text-[var(--lm-text-1)]">
-        <strong>v0.4.9.</strong> Remote reads can now keep fetched slabs on disk: <code class="font-[var(--lm-mono)]">limni --remote --cache-dir</code> (or <code class="font-[var(--lm-mono)]">RemoteFetchBudget::cache_dir</code>) installs a bounded, content-addressed LRU cache with BLAKE3 checksums and atomic writes in front of remote slab reads — cache hits cost zero fetch budget, so repeated remote <code class="font-[var(--lm-mono)]">cat</code>/<code class="font-[var(--lm-mono)]">extract</code>/<code class="font-[var(--lm-mono)]">verify --deep</code> runs avoid the network.
+        <strong>v0.4.16.</strong> <code class="font-[var(--lm-mono)]">max-ratio</code> runs PPMd7 on ≥8 MiB non-binary solid groups — enwik9 ≤19.67%, 0.24 pp ahead of brotli 1.2.1 q11 lw; opt-in tensor-level ML dedup/delta (<code class="font-[var(--lm-mono)]">ml-tensor-delta</code>, codec 0x39), a byte-exact zlib re-encoder, and per-class adaptive LMSK v2 frames in <code class="font-[var(--lm-mono)]">archive</code> (21–36 ms cold 8 KiB reads).
       </span>
       <span class="text-sm text-[var(--lm-text-3)]">Read the post →</span>
     </div>

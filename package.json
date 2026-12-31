@@ -9,6 +9,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "check:conformance": "node scripts/site-conformance-check.mjs",
+    "sync:benchmarks": "node scripts/sync-benchmark-data.mjs",
+    "check:benchmarks": "node scripts/sync-benchmark-data.mjs --check",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "devDependencies": {

@@ -1,17 +1,360 @@
 ---
-// Legacy route: the benchmark measurements now live on /performance/.
-const target = '/performance/'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import rawSummary from '../data/benchmark-summary.json'
+import type { BenchmarkSummary } from '../data/benchmark-types'
+
+const summary = rawSummary as unknown as BenchmarkSummary
+const latest = summary.documented.latest_0_4_9
+const latestRaw = summary.latest_raw.datasets
+const runs = [...summary.runs].sort((a, b) => b.date_utc.localeCompare(a.date_utc))
+const strongLatestLosses = summary.losses.strong_matrix.filter((x) => x.series === 'latest')
+const strongMatrixDateLosses = summary.losses.strong_matrix.filter((x) => x.series === 'matrix_date')
+const rawRatioLosses = summary.losses.ratio_raw_baseline
+const rawCreateLosses = summary.losses.create_raw_baseline
+const rawExtractLosses = summary.losses.extract_raw_baseline
+const documentedLosses = summary.losses.documented
+const formatEntries = Object.entries(summary.formats)
+const harness = summary.harness
+const dates = [
+  ...runs.map((r) => r.date_utc.slice(0, 10)),
+  ...latest.map((r) => r.date),
+]
+const latestDate = dates.sort().at(-1) ?? ''
+
+const pct = (v: number, digits = 4) => `${v.toFixed(digits)}%`
+const pp = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(4)} pp`
+const num = (v: number | null | undefined, digits = 1) =>
+  v === null || v === undefined ? 'n/a' : v.toFixed(digits)
+const bytes = (v: number | undefined) => (v === undefined ? 'n/a' : v.toLocaleString('en-US'))
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Performance — LimniFS</title>
-    <link rel="canonical" href={target} />
-    <meta http-equiv="refresh" content={`0; url=${target}`} />
-    <meta name="robots" content="noindex" />
-  </head>
-  <body style="font-family: system-ui, sans-serif; padding: 2rem;">
-    <p>Performance results moved to <a href={target}>{target}</a>.</p>
-  </body>
-</html>
+
+<BaseLayout
+  title="Benchmarks — LimniFS"
+  description="The generated LimniFS benchmark dashboard: dated raw JSON runs, the documented engine 0.4.9 max-ratio rows, exact competitor flags and versions, and the published losses."
+>
+  <section class="relative overflow-hidden pt-32 pb-10">
+    <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
+      <span
+        class="absolute -right-8 top-8 font-[var(--lm-greek)] italic leading-none text-[var(--lm-accent)] opacity-[0.05]"
+        style="font-size: clamp(16rem, 35vw, 32rem);"
+      >λ</span>
+    </div>
+    <div class="relative mx-auto max-w-5xl px-6">
+      <p class="lm-eyebrow">λιμνη · BENCHMARKS</p>
+      <h1 class="mt-3">Measured, not asserted.</h1>
+      <p class="mt-6 max-w-3xl text-xl leading-relaxed text-[var(--lm-text-2)]">
+        Every table on this page is rendered from the JSON published by
+        <code>limnifs/limnifs</code> (<code>benchmarks/build_dashboard.py</code> reading the raw
+        <code>limnifs-bench</code> runs and <code>competitor_matrix.py</code> outputs). Docs
+        under <code>docs/prominence/</code> cite the section and date of every row; the raw
+        files carry the same record.
+      </p>
+      <p class="mt-4 font-[var(--lm-mono)] text-xs text-[var(--lm-text-3)]">
+        Latest measured date in this record: {latestDate}
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3 text-sm">
+        <a class="lm-btn lm-btn-primary" href="/compare/">Compare the formats</a>
+        <a class="lm-btn lm-btn-ghost" href={harness.competitor_matrix_script}>Harness: competitor_matrix.py</a>
+        <a class="lm-btn lm-btn-ghost" href={harness.reproduction_doc}>Reproduction guide</a>
+        <a class="lm-btn lm-btn-ghost" href={harness.bench_repo}>limnifs-bench</a>
+      </div>
+      <p class="mt-3 text-xs text-[var(--lm-text-3)]">
+        Generated from the committed raw JSON; do not edit numbers by hand. Full Markdown page:
+        <a class="font-medium text-[var(--lm-accent)]" href={harness.dashboard_doc}>docs/prominence/benchmark-dashboard.md</a> ·
+        canonical matrix: <a class="font-medium text-[var(--lm-accent)]" href={harness.matrix_doc}>docs/prominence/competitor-matrix.md</a> ·
+        <a class="font-medium text-[var(--lm-accent)]" href={harness.scorecard_doc}>docs/benchmark-scorecard.md</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">LATEST DOCUMENTED MAX-RATIO · ENGINE 0.4.9</p>
+    <h2>Latest exact rows.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The latest exact <code>max-ratio</code> rows recorded in dated sections of the scorecard
+      (<code>Engine 0.4.9 measurements — latest per corpus</code>, 2026-12-30; each row cites its
+      source section and they are not one same-day re-run). The raw JSON runs below predate the
+      0.4.x transform wave and are kept as the dated raw record.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Corpus</th>
+            <th class="text-right">Image bytes</th>
+            <th class="text-right">Ratio</th>
+            <th>Date</th>
+            <th>Source section</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            latest.map((row) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{row.corpus}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{bytes(row.bytes)}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(row.ratio_percent)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{row.date}</td>
+                <td class="text-xs text-[var(--lm-text-2)]">{row.section}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">LOSSES — PUBLISHED, NOT HIDDEN</p>
+    <h2>Where LimniFS loses.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      The same record includes the losses. Full flags, versions and bytes are in the
+      <a class="font-medium text-[var(--lm-accent)]" href="/compare/">comparison and matrix page</a>.
+    </p>
+
+    <h3 class="mt-8 text-lg font-semibold text-[var(--lm-text-1)]">Ratio — strong-competitor matrix (latest 0.4.9)</h3>
+    <div class="mt-4 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Corpus</th>
+            <th class="text-right">LimniFS max-ratio</th>
+            <th>Best tool</th>
+            <th class="text-right">Best ratio</th>
+            <th class="text-right">Gap</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            strongLatestLosses.map((x) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{x.corpus}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(x.limnifs_ratio_percent)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{x.best_tool}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(x.best_ratio_percent)}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs text-[var(--color-vermillion-deep)]">{pp(x.gap_pp)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{x.date}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-xs leading-relaxed text-[var(--lm-text-3)]">
+      At the 2026-12-28 matrix date the corpora were also behind ({strongMatrixDateLosses.length} rows):
+      {strongMatrixDateLosses.map((x) => `${x.corpus} ${pp(x.gap_pp)} vs ${x.best_tool}`).join('; ')}.
+    </p>
+
+    <h3 class="mt-8 text-lg font-semibold text-[var(--lm-text-1)]">Ratio — raw scorecard baseline (2026-12-14 evening run)</h3>
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      {rawRatioLosses.length} datasets in the full raw baseline where the best LimniFS profile lost to
+      the best competitor. This run predates the 0.4.x transform wave; it is kept as the dated raw
+      record in <code>benchmarks/scorecard/</code>.
+    </p>
+    <div class="mt-4 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[720px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th>LimniFS</th>
+            <th class="text-right">Ratio</th>
+            <th>Competitor</th>
+            <th class="text-right">Ratio</th>
+            <th class="text-right">Gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rawRatioLosses.map((x) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{x.dataset}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{x.limnifs_format}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(x.limnifs_ratio_percent)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{x.competitor_format}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(x.competitor_ratio_percent)}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs text-[var(--color-vermillion-deep)]">{pp(x.gap_pp)}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+      <article class="lm-card p-5">
+        <h3 class="text-base font-semibold text-[var(--lm-text-1)]">Create throughput — max-ratio vs tar+xz -6 (raw cells)</h3>
+        <ul class="mt-3 space-y-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">
+          {
+            rawCreateLosses.map((x) => (
+              <li>{x.dataset}: {num(x.limnifs_mbps)} vs {num(x.tar_xz_mbps)} MB/s ({x.factor_slower}× slower)</li>
+            ))
+          }
+        </ul>
+      </article>
+      <article class="lm-card p-5">
+        <h3 class="text-base font-semibold text-[var(--lm-text-1)]">Extract throughput — max-ratio vs tar+xz -6 (raw cells)</h3>
+        <ul class="mt-3 space-y-1 font-[var(--lm-mono)] text-xs text-[var(--lm-text-2)]">
+          {
+            rawExtractLosses.map((x) => (
+              <li>{x.dataset}: {num(x.limnifs_mbps)} vs {num(x.tar_xz_mbps)} MB/s ({x.factor_slower}× slower)</li>
+            ))
+          }
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="mt-8 text-lg font-semibold text-[var(--lm-text-1)]">Documented losses (dated record)</h3>
+    <div class="mt-4 grid gap-4">
+      {
+        documentedLosses.map((item) => (
+          <article class="lm-card p-5">
+            <p class="font-[var(--lm-mono)] text-xs text-[var(--lm-accent)]">{item.area} · {item.date}</p>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--lm-text-2)]">
+              <strong class="text-[var(--lm-text-1)]">{item.summary}</strong> {item.details}
+            </p>
+            <p class="mt-2 font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-3)]">{item.source}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">LATEST RAW PER DATASET</p>
+    <h2>Best LimniFS profile vs best competitor.</h2>
+    <p class="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--lm-text-2)]">
+      Latest raw measurement per (dataset, format, operation) cell across the committed runs; cells
+      can come from different runs/dates and the source run is recorded in the JSON. Ratio is % of
+      input, lower is better.
+    </p>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[860px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th class="text-right">Input MB</th>
+            <th>Best LimniFS</th>
+            <th class="text-right">Ratio</th>
+            <th>Best competitor</th>
+            <th class="text-right">Ratio</th>
+            <th class="text-right">Δ pp</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            latestRaw.map((d) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{d.dataset}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{num(d.input_mb)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{d.best_limnifs.format}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(d.best_limnifs.ratio_percent)}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{d.best_competitor.format}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pct(d.best_competitor.ratio_percent)}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{pp(d.ratio_gap_pp)}</td>
+                <td class="font-[var(--lm-mono)] text-xs" style={d.ratio_result === 'loss' ? 'color: var(--color-vermillion-deep)' : undefined}>
+                  {d.ratio_result.toUpperCase()}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">RAW JSON RUNS</p>
+    <h2>The committed runs.</h2>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Date (UTC)</th>
+            <th>Platform</th>
+            <th class="text-right">Iterations</th>
+            <th class="text-right">Rows</th>
+            <th class="text-right">Datasets</th>
+            <th>Engine</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            runs.map((r) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{r.id}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{r.date_utc}</td>
+                <td class="font-[var(--lm-mono)] text-xs">{r.platform}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{r.iterations}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{r.results_count}</td>
+                <td class="text-right font-[var(--lm-mono)] text-xs">{r.datasets.length}</td>
+                <td class="text-xs text-[var(--lm-text-2)]">{r.engine ?? 'not recorded'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2 text-xs text-[var(--lm-text-3)]">
+      Raw files live under <code>benchmarks/scorecard/</code> and <code>benchmarks/matrix/</code> in
+      <a class="font-medium text-[var(--lm-accent)]" href={harness.bench_repo}>limnifs/limnifs</a>; the
+      nightly and weekly measurement workflow is
+      <a class="font-medium text-[var(--lm-accent)]" href={harness.scorecard_ci}>benchmark-scorecard.yml</a>.
+    </p>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8">
+    <p class="lm-eyebrow mb-3">FORMATS, FLAGS AND VERSIONS</p>
+    <h2>Exact flags behind every row.</h2>
+    <div class="mt-6 overflow-x-auto">
+      <table class="lm-byte-table w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr>
+            <th>Format</th>
+            <th>Version</th>
+            <th>Exact flags</th>
+            <th>Extract flags</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            formatEntries.map(([id, meta]) => (
+              <tr>
+                <td class="font-[var(--lm-mono)] text-xs">{id}</td>
+                <td class="text-xs text-[var(--lm-text-2)]">{meta.version ?? 'n/a'}</td>
+                <td class="font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-2)]">{meta.flags}</td>
+                <td class="font-[var(--lm-mono)] text-[11px] text-[var(--lm-text-2)]">{meta.extract_flags ?? 'n/a'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 py-8 pb-20">
+    <p class="lm-eyebrow mb-3">RUN IT YOURSELF</p>
+    <h2>Reproduce the dashboard.</h2>
+    <div class="lm-card mt-6 overflow-x-auto p-5">
+      <pre class="m-0 border-0 rounded-none bg-transparent text-xs leading-relaxed"><code>{`# print every command, then build + run + rebuild the dashboard
+bash benchmarks/run_it_yourself.sh --dry-run
+bash benchmarks/run_it_yourself.sh
+
+# regenerate the committed artifacts from the committed raw JSON
+python3 benchmarks/build_dashboard.py
+python3 benchmarks/build_dashboard.py --check
+
+# the raw scorecard command behind the runs
+${summary.bench_command}`}</code></pre>
+    </div>
+    <p class="mt-3 text-sm text-[var(--lm-text-2)]">
+      Reproduction guide (prerequisites, expected outputs, independent-reproduction checklist):
+      <a class="font-medium text-[var(--lm-accent)]" href={harness.reproduction_doc}>docs/prominence/reproduction.md</a>.
+      The dashboard artifact is refreshed by
+      <a class="font-medium text-[var(--lm-accent)]" href={harness.dashboard_ci}>benchmark-dashboard.yml</a>
+      (informational, non-blocking).
+    </p>
+  </section>
+</BaseLayout>

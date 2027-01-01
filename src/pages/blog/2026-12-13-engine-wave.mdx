@@ -3,6 +3,7 @@ layout: ../../layouts/BlogPost.astro
 title: "The Backup-Engine Wave: Flat Vaults, Tiered Slabs, Universal Metadata, Real Erasure Coding"
 description: "Seven engine primitives landed for the Limnium backup product: a library verification API, stat-tuple carry-forward, slab storage-class hints, a flat-vault model with a deletable cuckoo drop registry and thin manifests, a cross-OS inode metadata superset with fidelity reports, exact stored-bytes accounting, and a production Reed-Solomon writer with offline repair — plus four fmt2 research spikes with go/no-go verdicts."
 pubDate: "2026-12-13"
+publishedAt: "2026-12-13T16:01:30+08:00"
 author: "LimniFS Team"
 tags: ["engine", "backup", "erasure-coding", "format", "research"]
 ---
@@ -15,9 +16,11 @@ cloud placement, metadata that survives round-trips across macOS,
 Linux, and Windows — and redundancy that actually repairs bitrot
 instead of just detecting it.
 
-That required seven new engine primitives. All of them are on `main`
-now, each landed as its own PR with tests and a spec companion where
-the wire format grew.
+That required seven new engine primitives. We landed all of them on
+`main` in their own PRs, with tests and a spec companion wherever the
+wire format grew. Whether you run a backup service or a single archive
+workstation, you can adopt them today without rewriting existing images:
+here is what landed and how to put it to work.
 
 ## 1. Library verification API (`limnifs-core::verify`)
 
@@ -132,8 +135,8 @@ readers still read everything they could before.
 
 ## Using the primitives today
 
-None of this sits behind a feature branch; it is in the engine, and the
-CLI surface is the same one the tests drive:
+None of this sits behind a feature branch; it is in the engine, and you
+can drive the same CLI surface the tests use:
 
 ```bash
 # write an image with erasure coding: 4 data shards, 2 parity shards
@@ -147,11 +150,22 @@ limni repair my.lim
 ```
 
 The writer-side switches are `WriteConfig` fields rather than CLI flags
-because they are policy, not per-command whims: `carry_forward` turns on
-stat-tuple carry-forward against a previous snapshot, and
-`capture_extended_metadata` opts a tree into the inode metadata superset
-— both off by default, so an image written without them is what it would
-have been before this wave. The verification primitives sit in
-`limnifs-core::verify`, so a storage product can audit a cold tier by
-sampled plan (`sample_plan` / `verify_sampled`, deterministic via
+because they are policy, not per-command whims: set `carry_forward` to
+turn on stat-tuple carry-forward against a previous snapshot, and
+`capture_extended_metadata` to opt a tree into the inode metadata
+superset — both off by default, so an image you write without them is
+what it would have been before this wave. The verification primitives sit
+in `limnifs-core::verify`, so your storage product can audit a cold tier
+by sampled plan (`sample_plan` / `verify_sampled`, deterministic via
 Floyd's algorithm) without shelling out to the CLI at all.
+
+## Limits and caveats
+
+None of these primitives changes the v1 wire format: the three new
+sections are optional, trailer-only additions, and a stock v1 reader
+skips them while still reproducing your manifest root. What you do not
+get yet is automatic placement or tiering: slab storage-class hints are
+advisory metadata that your storage layer still has to act on. The two
+negative fmt2 verdicts are the other boundary — the hashless chunker
+and absolute-offset LZ stay prototypes until their dedup and ratio gaps
+close, and you should not build a production layout on either yet.

@@ -3,6 +3,7 @@ layout: ../../layouts/BlogPost.astro
 title: "LimniFS v0.3.9 — Nine Releases Later: Every Hot Path Parallel, Every Path Gated"
 description: "Since v0.3.0 fixed the read path, nine patch releases in ~36 hours hardened the rest: three serial tails found and parallelized (Phase-1 hashing, dictionary re-compression, single-file extract decode), hard performance gates in CI for both read and create paths, a Windows test gate that caught a real bug on its first run, a self-healing release pipeline, and the omnizip 0.21.7 codec ride-in. The numbers, and how each is enforced."
 pubDate: "2026-08-27"
+publishedAt: "2026-08-27T19:39:14+08:00"
 author: "LimniFS Team"
 tags: ["release", "filesystem", "rust", "performance", "ci"]
 ---
@@ -72,6 +73,22 @@ The create gate exists because the read gates caught nothing on the
 write side: the v0.3.4 mmap-materialization bug (a full memcpy per
 file) would have sailed through CI. Now that class of regression is
 a red job, not a user report.
+
+You can run the same measurements on your own machine: the gates live
+in the `limnifs-bench` crate, and the release canary runs the same
+binary.
+
+```bash
+cargo run --release -p limnifs-bench -- readperf
+cargo run --release -p limnifs-bench -- createperf
+```
+
+The read benchmark checks the warm 8 KiB window against the 200 MB/s
+floor and sequential extract against the 100 MB/s floor; the create
+benchmark checks pack throughput against the 50 MB/s floor. The canary
+fails closed when a floor is missed, so the figure you reproduce
+locally is the figure the gate enforces. Absolute numbers vary with CPU
+and load; the floors are what have to hold.
 
 Two more gates worth naming:
 
